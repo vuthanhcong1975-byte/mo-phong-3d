@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Khám phá · Mô phỏng 3D bóc tách</title>
 <style>
-  :root { --bg:#e4eaf2; --card:#fff; --text:#1c1f24; --muted:#666c76; --line:#e4e2dc; --accent:#1c1f24; }
+  :root { --bg:#1f2933; --card:#fff; --text:#1c1f24; --muted:#666c76; --line:#e4e2dc; --accent:#1c1f24; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
 
@@ -40,6 +40,13 @@
   .empty { color: var(--muted); display: none; margin-top: 2rem; }
   footer { max-width: 1120px; margin: 0 auto; padding: 0 1.5rem 3rem; color: var(--muted); font-size: .85rem; }
 
+
+  /* nền tối: chữ ngoài thẻ chuyển sáng */
+  .hero h1, .group-head h2 { color:#f3f5f8; }
+  .hero p, .group-head span, footer, .empty { color:#aab4c2; }
+  .search { border-color:#3a4656; }
+  .card { border-color:#3a4656; box-shadow:0 6px 20px rgba(0,0,0,.35); }
+  .card:hover { box-shadow:0 12px 32px rgba(0,0,0,.5); }
   @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
