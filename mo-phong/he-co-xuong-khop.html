@@ -1,0 +1,1909 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280">
+<title>Hệ cơ – xương – khớp · Mô hình 3D bóc tách</title>
+<meta name="description" content="Mô hình 3D tương tác: các lớp cấu tạo khớp gối, cấu trúc vi thể cơ vân, cơ chế co cơ và đòn bẩy khớp khuỷu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbf8f4;--ink:#2a2421;--mute:#6e655f;--faint:#a59c94;--line:#ebe3d9;--card:rgba(255,255,255,.9);
+  --acc:#d6456f;--accd:#b3335a;--acc2:#fde8ee;--acc3:#f6c3d2;--pw:400px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:'Be Vietnam Pro','Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,select,input{font-family:inherit}
+button:focus{outline:none}button:focus-visible{outline:2px solid var(--acc3);outline-offset:2px}
+#app{position:fixed;inset:0;display:flex}
+#stage{position:relative;flex:1;min-width:0;overflow:hidden;
+  background:radial-gradient(120% 90% at 45% 40%,#fffdfa 0%,#fbf8f4 55%,#f4eee6 100%)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#gl.hov{cursor:pointer}
+#gl:active{cursor:grabbing}
+#lblLayer{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.ov{position:absolute;z-index:6;transition:opacity .3s}
+
+/* thẻ chương */
+#chHead{left:26px;top:22px;max-width:min(640px,calc(100% - 330px));pointer-events:none}
+#chHead .tagc{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.6px;color:var(--accd);background:var(--acc2);
+  border:1px solid var(--acc3);border-radius:999px;padding:4px 12px}
+#chHead h1{margin:10px 0 0;font-size:34px;line-height:1.15;font-weight:800;letter-spacing:-.4px;color:var(--ink);
+  text-shadow:0 1px 0 #fff,0 0 18px rgba(251,248,244,.9)}
+#chHead .st{margin-top:6px;font-size:16px;font-weight:600;color:var(--mute);text-shadow:0 0 12px #fbf8f4}
+/* thanh trên sân khấu */
+#topbar{right:18px;top:20px;display:flex;gap:8px}
+.tbtn{cursor:pointer;height:38px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.92);
+  backdrop-filter:blur(8px);font-size:14px;font-weight:650;color:var(--ink);box-shadow:0 4px 14px rgba(70,40,30,.07);display:inline-flex;align-items:center;gap:7px}
+.tbtn:hover{border-color:var(--acc3)}
+.tbtn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tbtn kbd{font:700 11px/1 inherit;font-family:inherit;opacity:.6}
+/* nhãn bộ phận (CSS2D) */
+.lb{position:absolute;width:0;height:0;pointer-events:none}
+.lb .dt{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#fff;border:2px solid #8d817a;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.lb .sm{position:absolute;left:-.75px;width:1.5px;background:#8d817a;opacity:.85}
+.lb .pl{position:absolute;left:0;transform:translateX(-50%);white-space:nowrap;pointer-events:auto;cursor:pointer;
+  background:#fff;border:1px solid #ddd3c8;border-radius:999px;padding:5px 13px;font-size:15px;font-weight:650;color:var(--ink);
+  box-shadow:0 3px 10px rgba(70,40,30,.10);transition:background .2s,color .2s,border-color .2s}
+.lb .pl small{font-size:12px;font-weight:500;color:var(--mute);margin-left:5px}
+.lb.grp .pl{background:#fff9fb;border-color:var(--acc3);font-weight:700}
+.lb.grp .pl b{color:var(--accd);margin-right:6px}
+.lb.sel .pl{background:var(--acc);border-color:var(--acc);color:#fff}
+.lb.sel .pl small{color:#ffe3ec}
+.lb.sel .dt{border-color:var(--acc)}
+.lb.sel .sm{background:var(--acc)}
+body.nolbl .lb{display:none!important}
+/* phụ đề */
+#sub{left:50%;bottom:34px;transform:translateX(-50%);width:min(1100px,calc(100% - 60px));text-align:center;pointer-events:none;opacity:0}
+#sub .tx{display:inline-block;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:18px;padding:14px 28px;
+  font-size:30px;line-height:1.35;font-weight:700;color:var(--ink);box-shadow:0 10px 34px rgba(70,40,30,.12)}
+#sub .tx em{font-style:normal;color:var(--accd)}
+body.rec #sub{opacity:1}
+/* số liệu trực tiếp trên sân khấu (chế độ quay, chương 3) */
+#hud{right:18px;top:72px;display:none;background:rgba(255,255,255,.93);border:1px solid var(--line);border-radius:16px;padding:12px 16px;
+  box-shadow:0 6px 22px rgba(70,40,30,.08);min-width:270px}
+body.rec.c3 #hud{display:block}
+#hud .r{display:flex;justify-content:space-between;gap:16px;font-size:15px;padding:3px 0}
+#hud .r span{color:var(--mute)}
+#hud .r b{font-variant-numeric:tabular-nums}
+#hud .ph{font-size:13px;font-weight:700;color:var(--accd);margin-bottom:4px}
+#veil{position:absolute;inset:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .3s;z-index:8}
+#veil.on{opacity:1}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;color:var(--mute);z-index:10;background:var(--bg)}
+#hint{left:26px;bottom:18px;font-size:12.5px;color:var(--faint);pointer-events:none}
+body.rec #hint{opacity:0}
+
+/* bảng phải */
+#panel{width:var(--pw);flex:none;overflow-y:auto;overflow-x:hidden;padding:22px 22px 26px;background:var(--card);backdrop-filter:blur(10px);
+  border-left:1px solid var(--line);box-shadow:-8px 0 30px rgba(70,40,30,.05);transition:margin .4s cubic-bezier(.65,0,.35,1);display:flex;flex-direction:column;gap:16px}
+body.rec #panel{margin-right:calc(-1 * var(--pw))}
+.mh h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.3px}
+.mh p{margin:5px 0 0;font-size:14px;line-height:1.5;color:var(--mute)}
+.trans{display:flex;align-items:center;gap:10px}
+.rb{cursor:pointer;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:15px;
+  display:grid;place-items:center;flex:none;box-shadow:0 2px 8px rgba(70,40,30,.06);transition:transform .12s,border-color .15s}
+.rb:hover{border-color:var(--acc3)}
+.rb:active{transform:scale(.94)}
+.rb.big{width:56px;height:56px;background:var(--acc);border-color:var(--acc);color:#fff;font-size:19px;box-shadow:0 6px 18px rgba(214,69,111,.35)}
+.rb.big:hover{background:var(--accd)}
+#prog{position:relative;flex:1;height:34px;min-width:60px}
+#prog .rail{position:absolute;left:0;right:0;top:14px;height:6px;border-radius:3px;background:#efe7dd;overflow:hidden}
+#progFill{display:block;height:100%;width:0;background:var(--acc);border-radius:3px}
+#progIn{position:absolute;inset:0;width:100%;height:34px;opacity:0;cursor:pointer;margin:0}
+#progLbl{position:absolute;right:0;top:-2px;font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+#chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;flex:none}
+.chip{flex:none;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:999px;height:36px;padding:0 15px;font-size:14px;font-weight:650;
+  color:var(--ink);white-space:nowrap;display:inline-flex;align-items:center;gap:8px}
+.chip b{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#efe7dd;color:var(--mute);font-size:12px}
+.chip:hover{border-color:var(--acc3)}
+.chip.on{background:var(--acc2);border-color:var(--acc3);color:var(--accd)}
+.chip.on b{background:var(--acc);color:#fff}
+.cc .tagc{display:inline-block;font-size:12px;font-weight:700;color:var(--accd);background:var(--acc2);border-radius:999px;padding:3px 10px}
+.cc h3{margin:8px 0 6px;font-size:21px;line-height:1.25;font-weight:800}
+.cc p{margin:0 0 10px;font-size:14.5px;line-height:1.6;color:#443c37}
+table.kv{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table.kv td{padding:7px 11px;border-top:1px solid #f2ece4;vertical-align:top;line-height:1.4}
+table.kv tr:first-child td{border-top:none}
+table.kv td:first-child{color:var(--mute);width:46%}
+table.kv td:last-child{font-weight:650}
+.sec{font-size:11.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--faint);margin:2px 0 8px;display:flex;align-items:center;gap:8px}
+.sec:after{content:"";flex:1;height:1px;background:var(--line)}
+.btn{cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;height:38px;padding:0 13px;
+  font-size:14px;font-weight:650;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.btn:hover{border-color:var(--acc3)}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.acc:hover{background:var(--accd)}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sl{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13.5px;color:var(--mute)}
+.sl input{flex:1;accent-color:var(--acc)}
+.sl b{min-width:44px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.lyr{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.ly{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer}
+.ly:hover{border-color:var(--acc3)}
+.ly .n{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:800;background:#efe7dd;color:var(--mute)}
+.ly .t{flex:1;min-width:0}
+.ly .t b{display:block;font-size:14px;line-height:1.3}
+.ly .t span{font-size:12.3px;color:var(--mute);line-height:1.35}
+.ly .s{font-size:11.5px;font-weight:700;color:var(--faint);white-space:nowrap}
+.ly.out{background:#fffafc;border-color:var(--acc3)}
+.ly.out .n{background:var(--acc);color:#fff}
+.ly.out .s{color:var(--accd)}
+.ly.cur{box-shadow:0 0 0 2px var(--acc3)}
+.live{display:grid;grid-template-columns:1fr auto;gap:7px 12px;font-size:14px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+.live span{color:var(--mute)}
+.live b{text-align:right;font-variant-numeric:tabular-nums}
+.live .bar{grid-column:1/-1;height:7px;border-radius:4px;background:#efe7dd;overflow:hidden;margin-top:-2px}
+.live .bar i{display:block;height:100%;background:var(--acc);border-radius:4px}
+.spd{display:flex;gap:5px;flex-wrap:wrap}
+.spd button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:999px;height:32px;padding:0 11px;font-size:13px;font-weight:650;color:var(--ink)}
+.spd button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.info{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 15px}
+.info .tg{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--accd);background:var(--acc2);border-radius:6px;padding:3px 8px}
+.info h4{margin:8px 0 2px;font-size:18px;line-height:1.3}
+.info .en{font-size:13px;color:var(--mute);margin-bottom:4px}
+.info dt{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mute);margin:11px 0 4px}
+.info dd{margin:0;font-size:14px;line-height:1.55;color:#443c37}
+.info table.kv{margin-top:4px}
+.hintc{font-size:13.5px;color:var(--mute);line-height:1.55;background:#fbf8f4;border:1px dashed #e3d8ca;border-radius:12px;padding:10px 12px}
+.note{margin-top:auto;font-size:12.5px;color:var(--faint);line-height:1.5;border-top:1px solid var(--line);padding-top:12px}
+.keys{font-size:12px;color:var(--faint);line-height:1.8}
+kbd{font:700 11px/1 inherit;font-family:inherit;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:2px 6px;background:#fff;color:var(--ink)}
+@media (max-width: 900px){
+  :root{--pw:100%}
+  #app{flex-direction:column}
+  #stage{flex:none;height:60vh}
+  #panel{width:100%;flex:1;min-height:0;border-left:none;border-top:1px solid var(--line);padding:16px}
+  body.rec #panel{margin-right:0;display:none}
+  body.rec #stage{height:100vh}
+  #chHead{left:14px;top:14px;max-width:calc(100% - 28px)}
+  #chHead h1{font-size:22px}
+  #chHead .st{font-size:13px}
+  #topbar{top:auto;bottom:12px;right:12px}
+  .tbtn{height:34px;font-size:13px;padding:0 12px}
+  .lb .pl{font-size:12px;padding:3px 9px}
+  #sub .tx{font-size:17px;padding:9px 14px}
+  #sub{bottom:58px}
+  #hint{display:none}
+  #hud{top:auto;bottom:110px;min-width:0}
+}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+}}
+</script>
+<style id="site-bg">html,body{background:#dfe6ef !important}</style><script id="site-frame">(function(){function c(){try{if(window.self!==window.top)return;if(matchMedia("(pointer:coarse)").matches&&innerHeight>innerWidth){var f=location.pathname.split("/").pop()||"";location.replace("/khung.html?f="+encodeURIComponent(f));}}catch(e){}}c();addEventListener("orientationchange",function(){setTimeout(c,300)});})();</script></head>
+<body>
+<main id="app">
+  <section id="stage">
+    <div id="lblLayer"></div>
+    <div id="chHead" class="ov"><span class="tagc" id="chTag">Chương 1</span><h1 id="chTitle">…</h1><div class="st" id="chSub"></div></div>
+    <div id="topbar" class="ov">
+      <button class="tbtn" id="bLbl" title="Ẩn / hiện nhãn (L)">🏷 <span>Ẩn nhãn</span></button>
+      <button class="tbtn" id="bRec" title="Chế độ quay: ẩn bảng phải, bật phụ đề (H)">🎬 <span>Chế độ quay</span> <kbd>H</kbd></button>
+    </div>
+    <div id="hud" class="ov"></div>
+    <div id="sub" class="ov"><span class="tx" id="subTx"></span></div>
+    <div id="hint" class="ov">Kéo để xoay · cuộn để phóng to · nhấn vào bộ phận để xem chi tiết</div>
+    <div id="veil"></div>
+    <div id="load">Đang dựng mô hình 3D…</div>
+  </section>
+  <aside id="panel">
+    <header class="mh">
+      <h2>Hệ cơ – xương – khớp</h2>
+      <p>Bóc tách khớp gối từng lớp, phóng to cấu trúc vi thể của cơ vân và xem cơ co làm khớp khuỷu chuyển động.</p>
+    </header>
+    <div class="trans">
+      <button class="rb" id="bPrev" title="Bước trước">◀</button>
+      <button class="rb big" id="bPlay" title="Phát / Dừng (Space)">▶</button>
+      <button class="rb" id="bNext" title="Bước sau">▶</button>
+      <div id="prog"><span id="progLbl"></span><div class="rail"><i id="progFill"></i></div><input id="progIn" type="range" min="0" max="1000" value="0" aria-label="Tiến trình"></div>
+    </div>
+    <nav id="chips"></nav>
+    <div id="content"></div>
+    <div class="keys"><kbd>Space</kbd> phát/dừng · <kbd>←</kbd><kbd>→</kbd> đổi chương · <kbd>H</kbd> chế độ quay · <kbd>T</kbd> tour tự động · <kbd>L</kbd> nhãn · <kbd>Esc</kbd> bỏ chọn</div>
+    <div class="note">Mô hình minh họa, tỷ lệ không đúng thực tế; số liệu là ước tính.</div>
+  </aside>
+</main>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+
+const APP = window.APP = {ready: false};
+// ================= TIỆN ÍCH =================
+const V3 = THREE.Vector3, V2 = THREE.Vector2;
+const $ = (s) => document.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (t) => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const sstep = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
+const seg = (T, a, b) => clamp((T - a) / (b - a));
+const fmt = (x, d = 1) => x.toFixed(d).replace('.', ',');
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const _v = new V3(), _v2 = new V3(), _q = new THREE.Quaternion(), _m4 = new THREE.Matrix4(), _s = new V3(), _e = new THREE.Euler();
+const XA = new V3(1, 0, 0), YA = new V3(0, 1, 0), ZA = new V3(0, 0, 1);
+
+// ================= CẢNH =================
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.domElement.id = 'gl';
+stage.prepend(renderer.domElement);
+const labelRenderer = new CSS2DRenderer({element: $('#lblLayer')});
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight('#ffffff', '#c9c2bb', 0.9));
+const keyL = new THREE.DirectionalLight('#ffffff', 1.7); keyL.position.set(1.5, 2.5, 2.5); scene.add(keyL);
+const rimL = new THREE.DirectionalLight('#dfe8ff', 0.8); rimL.position.set(-2, 1, -2); scene.add(rimL);
+const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 900);
+camera.position.set(30, 10, 60);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 8; controls.maxDistance = 260;
+controls.zoomSpeed = 0.9; controls.rotateSpeed = 0.8;
+
+// ================= VẬT LIỆU =================
+const ACC = new THREE.Color('#d6456f');
+function std(c, o = {}) {
+  const m = new THREE.MeshStandardMaterial({color: c, roughness: 0.55, metalness: 0, envMapIntensity: 0.6, ...o});
+  m.userData.op = m.transparent ? m.opacity : 1; m.userData.solid = !m.transparent;
+  m.userData.em = m.emissive.clone(); m.userData.emI = m.emissiveIntensity; m.userData.dw = m.depthWrite;
+  return m;
+}
+const tra = (c, op, o = {}) => std(c, {transparent: true, opacity: op, depthWrite: false, ...o});
+function ghost(col, a, o = {}) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: {uCol: {value: new THREE.Color(col)}, uA: {value: a}, uHl: {value: 0}, uAcc: {value: ACC}},
+    vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uA; uniform float uHl; uniform vec3 uAcc; varying vec3 vN; varying vec3 vV;
+void main(){ float f = pow(clamp(1.0-abs(dot(normalize(vN),normalize(vV))),0.0,1.0),2.2);
+  gl_FragColor = vec4(mix(uCol,uAcc,uHl*0.7), uA*(0.05+0.8*f) + uHl*uA*0.08);
+  #include <colorspace_fragment>
+}`,
+    transparent: true, depthWrite: false, side: o.side ?? THREE.FrontSide});
+  m.userData.op = a; m.userData.ghost = true;
+  return m;
+}
+function basic(c, op = 1, o = {}) { const m = new THREE.MeshBasicMaterial({color: c, transparent: op < 1, opacity: op, depthWrite: op >= 1, ...o}); m.userData.op = op; m.userData.col = m.color.clone(); m.userData.solid = op >= 1; return m; }
+function mesh(geo, mat, pos, parent) { const o = new THREE.Mesh(geo, mat); if (pos) o.position.set(...pos); if (parent) parent.add(o); return o; }
+function canvasTex(w, h, draw, rep) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); }
+  return t;
+}
+
+// ================= HÌNH HỌC =================
+// Lưới ống tổng quát: các vòng (tâm c, trục a, trục b, biên dạng 2D khép kín)
+function loftGeo(N, M, caps = true) {
+  const g = new THREE.BufferGeometry();
+  const nv = N * M + (caps ? 2 : 0);
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
+  const idx = [];
+  for (let i = 0; i < N - 1; i++) for (let j = 0; j < M; j++) {
+    const a = i * M + j, b = i * M + (j + 1) % M, c = (i + 1) * M + j, d = (i + 1) * M + (j + 1) % M;
+    idx.push(a, c, b, b, c, d);
+  }
+  if (caps) { const s = N * M, e = N * M + 1; for (let j = 0; j < M; j++) { idx.push(s, j, (j + 1) % M); idx.push(e, (N - 1) * M + (j + 1) % M, (N - 1) * M + j); } }
+  g.setIndex(idx); g.userData = {N, M, caps};
+  return g;
+}
+function loftWrite(g, rings) {
+  const {N, M, caps} = g.userData, p = g.attributes.position.array;
+  for (let i = 0; i < N; i++) {
+    const r = rings[i];
+    for (let j = 0; j < M; j++) {
+      const [u, w] = r.pts[j], k = (i * M + j) * 3;
+      p[k] = r.c.x + r.a.x * u + r.b.x * w; p[k + 1] = r.c.y + r.a.y * u + r.b.y * w; p[k + 2] = r.c.z + r.a.z * u + r.b.z * w;
+    }
+  }
+  if (caps) { const s = N * M * 3; const c0 = rings[0].c, c1 = rings[N - 1].c; p[s] = c0.x; p[s + 1] = c0.y; p[s + 2] = c0.z; p[s + 3] = c1.x; p[s + 4] = c1.y; p[s + 5] = c1.z; }
+  g.attributes.position.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox();
+  return g;
+}
+function framesAlong(pts, up = ZA) {
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const t = new V3().subVectors(pts[Math.min(i + 1, pts.length - 1)], pts[Math.max(i - 1, 0)]).normalize();
+    let a = new V3().crossVectors(up, t); if (a.lengthSq() < 1e-6) a.crossVectors(XA, t); a.normalize();
+    const b = new V3().crossVectors(t, a).normalize();
+    out.push({t, a, b});
+  }
+  return out;
+}
+const ellipse = (ra, rb, M) => [...Array(M)].map((_, j) => { const t = j / M * Math.PI * 2; return [Math.cos(t) * ra, Math.sin(t) * rb]; });
+// bắp cơ / gân dạng thoi theo đường cong; rf(t) -> [ra, rb]
+function tubeRings(pts, rf, segs = 40, M = 18, up = ZA, profile) {
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const P = curve.getSpacedPoints(segs), F = framesAlong(P, up);
+  return P.map((c, i) => { const [ra, rb] = rf(i / segs); return {c, a: F[i].a, b: F[i].b, pts: profile ? profile(ra, rb, M) : ellipse(ra, rb, M)}; });
+}
+function tubeGeo(pts, rf, segs = 40, M = 18, up = ZA, caps = true) { const g = loftGeo(segs + 1, M, caps); return loftWrite(g, tubeRings(pts, rf, segs, M, up)); }
+const bell = (t, p = 0.5, k = 0.8) => { const s = t < p ? t / p : (1 - t) / (1 - p); return Math.pow(Math.sin(clamp(s) * Math.PI / 2), k); };
+// dải bám nối hai điểm (dây chằng, gân)
+function bandBetween(a, b, ra, rb, M = 14, up = ZA, segs = 10) {
+  const pts = [a.clone(), a.clone().lerp(b, .5), b.clone()];
+  return tubeGeo(pts, () => [ra, rb], segs, M, up, true);
+}
+// vòng elip theo trục y (bao, mạc)
+function sleeveGeo(rows, M = 40) {
+  const g = loftGeo(rows.length, M, false);
+  return loftWrite(g, rows.map(([y, cx, cz, rx, rz]) => ({c: new V3(cx, y, cz), a: XA, b: ZA, pts: ellipse(rx, rz, M)})));
+}
+// đổi chiều mặt (khi lưới bị lộn)
+function flipGeo(g) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 2]; ix[i + 2] = t; } g.index.needsUpdate = true; g.computeVertexNormals(); return g; }
+
+// ================= BỘ PHẬN =================
+class Part {
+  constructor(id, info, obj) {
+    this.id = id; this.info = info; this.obj = obj || new THREE.Group();
+    this.fade = 1; this.fadeT = 1; this.hl = 0; this.mats = []; this.shell = false; this.pick = true; this.lbl = null; this.keep = false; this.extras = [];
+    this.obj.userData.part = this;
+  }
+  collect() {
+    this.mats = [];
+    this.obj.traverse((o) => {
+      if (o.isCSS2DObject) return;
+      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (!this.mats.includes(m)) this.mats.push(m); });
+      o.userData.part = this;
+    });
+    return this;
+  }
+  apply() {
+    const f = this.fade;
+    for (const m of this.mats) {
+      const b = m.userData.op ?? 1;
+      if (m.userData.ghost) { m.uniforms.uA.value = b * f; m.uniforms.uHl.value = this.hl; continue; }
+      const o = b * f; m.opacity = o;
+      if (m.userData.solid) {
+        const t = o < 0.995;
+        if (m.transparent !== t) { m.transparent = t; m.depthWrite = !t; m.needsUpdate = true; }
+      }
+      if (m.userData.em) { m.emissive.copy(m.userData.em).lerp(ACC, this.hl); m.emissiveIntensity = lerp(m.userData.emI, .55, this.hl); }
+      else if (m.userData.col) m.color.copy(m.userData.col).lerp(ACC, this.hl * .7);
+    }
+    this.obj.visible = f > 0.004;
+    for (const x of this.extras) x.visible = f > 0.004;
+  }
+  // gắn thêm lưới nằm ở nơi khác trong cây cảnh vào bộ phận này
+  add(...objs) {
+    for (const o of objs) { this.extras.push(o); o.traverse((c) => { c.userData.part = this; if (c.material) (Array.isArray(c.material) ? c.material : [c.material]).forEach((m) => { if (!this.mats.includes(m)) this.mats.push(m); }); }); }
+    return this;
+  }
+}
+// thông tin bộ phận
+const I = (ten, en, nhom, chucNang, cauTao, soLieu, ngan) => ({ten, en, nhom, chucNang, cauTao, soLieu: soLieu || {}, ngan: ngan || chucNang});
+
+// ================= NHÃN (CSS2DRenderer) =================
+const LBL = [];
+function makeLabel(parent, pos, text, opt = {}) {
+  const el = document.createElement('div'); el.className = 'lb' + (opt.grp ? ' grp' : '');
+  el.innerHTML = `<i class="sm"></i><i class="dt"></i><div class="pl">${text}</div>`;
+  const o = new CSS2DObject(el); o.center.set(0, 0); o.position.set(...pos); parent.add(o);
+  const r = {o, el, sm: el.children[0], pl: el.children[2], h: 40, ht: 40, w: 0, ph: 0, part: opt.part || null, pri: opt.pri || 0, want: false, ch: opt.ch ?? -1, key: opt.key || null, onClick: opt.onClick || null};
+  r.pl.addEventListener('pointerdown', (e) => e.stopPropagation());
+  r.pl.addEventListener('click', (e) => { e.stopPropagation(); if (r.onClick) r.onClick(); else if (r.part) APP.select(r.part, true); });
+  o.visible = false; LBL.push(r);
+  if (r.part && !r.part.lbl) r.part.lbl = r;
+  return r;
+}
+function effVisible(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
+const LV = [36, 72, 108, 144, 180, 216];
+let obst = [];
+function layoutLabels(W, H, sel) {
+  const vis = [];
+  for (const r of LBL) {
+    r.el.classList.toggle('sel', !!(sel && r.part === sel));
+    if (!effVisible(r.o)) continue;
+    r.o.getWorldPosition(_v); _v.project(camera);
+    if (_v.z < -1 || _v.z > 1) continue;
+    r.sx = (_v.x + 1) / 2 * W; r.sy = (1 - _v.y) / 2 * H;
+    if (!r.w) { r.w = r.pl.offsetWidth; r.ph = r.pl.offsetHeight; if (!r.w) continue; }
+    r.isSel = sel && r.part === sel ? 1 : 0;
+    vis.push(r);
+  }
+  vis.sort((a, b) => (b.isSel - a.isSel) || (b.pri - a.pri) || (a.sy - b.sy));
+  const placed = obst.slice();
+  const rect = (r, h) => { const x0 = r.sx - r.w / 2 - 6, x1 = r.sx + r.w / 2 + 6; return h > 0 ? {x0, x1, y0: r.sy - h - r.ph - 4, y1: r.sy - h + 4} : {x0, x1, y0: r.sy - h - 4, y1: r.sy - h + r.ph + 4}; };
+  const ok = (q) => q.y0 > 4 && q.y1 < H - 4 && q.x0 > -20 && q.x1 < W + 20 && !placed.some((p) => p.x0 < q.x1 && p.x1 > q.x0 && p.y0 < q.y1 && p.y1 > q.y0);
+  for (const r of vis) {
+    let best = null;
+    if (r.ht && ok(rect(r, r.ht))) best = r.ht;
+    else for (const h of [...LV, ...LV.map((x) => -x)]) if (ok(rect(r, h))) { best = h; break; }
+    if (best === null) best = r.ht || LV[0];
+    r.ht = best; placed.push(rect(r, best));
+    // dấu chấm cũng là vật cản nhỏ
+    placed.push({x0: r.sx - 6, x1: r.sx + 6, y0: r.sy - 6, y1: r.sy + 6});
+  }
+}
+function drawLabels() {
+  for (const r of LBL) {
+    if (!r.o.visible) continue;
+    const nh = r.h + (r.ht - r.h) * 0.22;
+    if (Math.abs(nh - r.h) < 0.2 && r._drawn) continue;
+    r.h = Math.abs(r.ht - nh) < 0.3 ? r.ht : nh; r._drawn = true;
+    const h = r.h, ph = r.ph || 30;
+    if (h >= 0) { r.sm.style.top = (-h) + 'px'; r.sm.style.height = h + 'px'; r.pl.style.top = (-h - ph) + 'px'; }
+    else { r.sm.style.top = '0px'; r.sm.style.height = (-h) + 'px'; r.pl.style.top = (-h) + 'px'; }
+  }
+}
+
+// ================= CAMERA BAY =================
+const FLY = {on: false};
+function flyTo(pos, tgt, dur = 1.5) {
+  FLY.on = true; FLY.t = 0; FLY.dur = dur;
+  FLY.t0 = controls.target.clone(); FLY.t1 = tgt.clone();
+  FLY.o0 = camera.position.clone().sub(controls.target); FLY.o1 = pos.clone().sub(tgt);
+}
+function stepFly(dt) {
+  if (!FLY.on) return;
+  FLY.t = Math.min(1, FLY.t + dt / FLY.dur); const k = ease(FLY.t);
+  controls.target.lerpVectors(FLY.t0, FLY.t1, k);
+  const l = lerp(FLY.o0.length(), FLY.o1.length(), k);
+  const d = FLY.o0.clone().normalize().lerp(FLY.o1.clone().normalize(), k);
+  if (d.lengthSq() < 1e-4) d.copy(FLY.o1).normalize();
+  camera.position.copy(controls.target).addScaledVector(d.normalize(), l);
+  if (FLY.t >= 1) FLY.on = false;
+}
+controls.addEventListener('start', () => { FLY.on = false; });
+// khoảng cách để khung cầu bán kính r vừa sân khấu
+function fitDist(r) {
+  const vf = THREE.MathUtils.degToRad(camera.fov) / 2, hf = Math.atan(Math.tan(vf) * camera.aspect);
+  return r / Math.sin(Math.min(vf, hf)) * 1.05;
+}
+function frame(center, r, dir) {
+  const d = (dir ? dir.clone() : camera.position.clone().sub(controls.target)).normalize();
+  flyTo(center.clone().addScaledVector(d, Math.max(fitDist(r), controls.minDistance + 1)), center);
+}
+
+// =====================================================================
+// CHƯƠNG 1 — CÁC LỚP CẤU TẠO KHỚP GỐI (đơn vị ≈ 1 cm; x+ phía ngoài, z+ phía trước, y+ lên trên)
+// =====================================================================
+const CH1 = {key: 'knee', tag: 'Chương 1 · Macro Teardown', title: 'Các lớp cấu tạo khớp gối', chip: 'Khớp gối',
+  group: new THREE.Group(), parts: [], layers: [], E: 0, Et: 0, nSteps: 5, minD: 14};
+scene.add(CH1.group);
+
+// ---------- đa giác 2D ----------
+function polyArea(P) { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p.x * q.y - q.x * p.y; } return a / 2; }
+function insetPoly(P, d) {
+  const s = polyArea(P) > 0 ? 1 : -1, n = P.length, out = [];
+  for (let i = 0; i < n; i++) {
+    const a = P[(i - 1 + n) % n], b = P[i], c = P[(i + 1) % n];
+    const e1 = new V2(b.x - a.x, b.y - a.y).normalize(), e2 = new V2(c.x - b.x, c.y - b.y).normalize();
+    const n1 = new V2(-e1.y * s, e1.x * s), n2 = new V2(-e2.y * s, e2.x * s);
+    const m = n1.clone().add(n2); const l = m.length(); if (l < 1e-6) { out.push(b.clone().addScaledVector(n1, d)); continue; }
+    m.divideScalar(l); const k = Math.min(2, 1 / Math.max(0.3, m.dot(n1)));
+    out.push(b.clone().addScaledVector(m, d * k));
+  }
+  return out;
+}
+function clipHalf(P, keep) { // keep(p) -> giá trị có dấu, giữ phần >=0
+  const out = [];
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length], fa = keep(a), fb = keep(b);
+    if (fa >= 0) out.push(a);
+    if ((fa >= 0) !== (fb >= 0)) { const t = fa / (fa - fb); out.push(new V2(lerp(a.x, b.x, t), lerp(a.y, b.y, t))); }
+  }
+  return out;
+}
+function inPoly(x, y, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if (((a.y > y) !== (b.y > y)) && (x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x)) c = !c; } return c; }
+const shapeOf = (P) => new THREE.Shape(P);
+function capsule2D(hw, y0, y1, roundBottom = true, roundTop = false) {
+  const s = new THREE.Shape(), r = hw;
+  if (roundBottom) { s.moveTo(-hw, y0 + r); s.absarc(0, y0 + r, r, Math.PI, 0, false); } else { s.moveTo(-hw, y0); s.lineTo(hw, y0); }
+  if (roundTop) { s.lineTo(hw, y1 - r); s.absarc(0, y1 - r, r, 0, Math.PI, false); } else { s.lineTo(hw, y1); s.lineTo(-hw, y1); }
+  s.closePath(); return s;
+}
+
+// ---------- xương dạng tấm bo tròn, bổ dọc theo mặt phẳng trán z = 0 ----------
+function boneShape(pts) { const s = new THREE.Shape(); s.moveTo(pts[0].x, pts[0].y); s.splineThru(pts.slice(1)); s.lineTo(pts[0].x, pts[0].y); return s; }
+function buildBone(pts, halfDepth) {
+  const shape = boneShape(pts);
+  let g = new THREE.ExtrudeGeometry(shape, {depth: 1.2, steps: 2, bevelEnabled: true, bevelThickness: 1.7, bevelSize: 0.6, bevelOffset: -0.6, bevelSegments: 7, curveSegments: 6});
+  g.translate(0, 0, -0.6);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * halfDepth(p.getY(i)) / 2.3);
+  g.deleteAttribute('normal'); g.deleteAttribute('uv');
+  g = mergeVertices(g, 1e-4); g.computeVertexNormals();
+  const ix = g.index.array, P = g.attributes.position, F = [], B = [];
+  for (let i = 0; i < ix.length; i += 3) { const z = P.getZ(ix[i]) + P.getZ(ix[i + 1]) + P.getZ(ix[i + 2]); (z > 0 ? F : B).push(ix[i], ix[i + 1], ix[i + 2]); }
+  const gF = g.clone(); gF.setIndex(F); const gB = g.clone(); gB.setIndex(B);
+  const cap = new THREE.ShapeGeometry(shape, 6);
+  const outline = shape.getPoints(6); if (outline.length > 1 && outline[0].distanceTo(outline[outline.length - 1]) < 1e-4) outline.pop();
+  return {full: g, front: gF, back: gB, cap, shape, outline};
+}
+// vỏ mỏng bám theo bề mặt (sụn, màng xương)
+function offsetShell(g, keepTri, d) {
+  const P = g.attributes.position, N = g.attributes.normal, ix = g.index.array, map = new Map(), pos = [], idx = [];
+  const va = new V3(), vb = new V3(), vc = new V3(), na = new V3(), nb = new V3(), nc = new V3();
+  const add = (k) => { if (!map.has(k)) { map.set(k, pos.length / 3); pos.push(P.getX(k) + N.getX(k) * d, P.getY(k) + N.getY(k) * d, P.getZ(k) + N.getZ(k) * d); } return map.get(k); };
+  for (let i = 0; i < ix.length; i += 3) {
+    const a = ix[i], b = ix[i + 1], c = ix[i + 2];
+    va.fromBufferAttribute(P, a); vb.fromBufferAttribute(P, b); vc.fromBufferAttribute(P, c);
+    na.fromBufferAttribute(N, a); nb.fromBufferAttribute(N, b); nc.fromBufferAttribute(N, c);
+    if (keepTri(va, vb, vc, na, nb, nc)) idx.push(add(a), add(b), add(c));
+  }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setIndex(idx); o.computeVertexNormals();
+  return o;
+}
+// tấm sụn: quét biên dạng mặt khớp theo chiều trước – sau (khớp với vát cạnh của xương)
+function cartSheet(outline, keep, zs, off) {
+  const runs = []; let run = null;
+  outline.forEach((p, i) => { if (keep(p)) { if (!run) { run = []; runs.push(run); } run.push(i); } else run = null; });
+  const T = [.32, .5, .68, .84, 1], rows = [];
+  T.forEach((t) => rows.push([-(0.6 + 1.7 * Math.cos(t * Math.PI / 2)), 0.6 * (1 - Math.sin(t * Math.PI / 2))]));
+  rows.push([0, 0]); [...T].reverse().forEach((t) => rows.push([0.6 + 1.7 * Math.cos(t * Math.PI / 2), 0.6 * (1 - Math.sin(t * Math.PI / 2))]));
+  const polys = rows.map(([, ins]) => insetPoly(outline, ins - off));
+  return mergeGeometries(runs.filter((r) => r.length > 3).map((r) => {
+    const N = rows.length, M = r.length, pos = [], idx = [];
+    rows.forEach(([zu], j) => r.forEach((k) => { const p = polys[j][k]; pos.push(p.x, p.y, zu * zs); }));
+    for (let j = 0; j < N - 1; j++) for (let i = 0; i < M - 1; i++) { const a = j * M + i, b = a + 1, c = a + M, d = c + 1; idx.push(a, b, c, b, d, c); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  }));
+}
+// bè xương xốp: mạng thanh đan chéo trong đa giác
+function trabeculae(P, seed, z, spacing = 0.42) {
+  const R = rng(seed), box = new THREE.Box2().setFromPoints(P), pts = new Map(), list = [];
+  const inner = insetPoly(P, 0.06);
+  for (let i = 0; ; i++) {
+    const y = box.min.y + i * spacing * 0.86; if (y > box.max.y) break;
+    for (let j = 0; ; j++) {
+      const x = box.min.x + (j + (i % 2) * 0.5) * spacing; if (x > box.max.x) break;
+      const p = new V2(x + (R() - .5) * spacing * .45, y + (R() - .5) * spacing * .45);
+      if (inPoly(p.x, p.y, inner)) pts.set(i + ',' + j, p);
+    }
+  }
+  for (const [k, p] of pts) {
+    const [i, j] = k.split(',').map(Number);
+    const nb = [[i + 1, j + (i % 2)], [i + 1, j - 1 + (i % 2)], [i + 2, j]];
+    nb.forEach(([a, b], n) => { const q = pts.get(a + ',' + b); if (q && (n < 2 || R() < .45)) list.push([p, q]); });
+  }
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const im = new THREE.InstancedMesh(geo, std('#f4ead8', {roughness: .5}), list.length);
+  list.forEach(([a, b], n) => {
+    const l = a.distanceTo(b), ang = Math.atan2(b.y - a.y, b.x - a.x);
+    _q.setFromAxisAngle(ZA, ang); _s.set(l + 0.06, 0.075 + R() * 0.04, 0.06);
+    _m4.compose(_v.set((a.x + b.x) / 2, (a.y + b.y) / 2, z), _q, _s); im.setMatrixAt(n, _m4);
+  });
+  im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere();
+  return im;
+}
+
+{
+  const G = CH1.group;
+  const L = (n, ten, mo, park) => { const grp = new THREE.Group(); G.add(grp); const o = {n, ten, mo, park: new V3(...park), grp, parts: []}; CH1.layers.push(o); return o; };
+  const L1 = L(1, 'Mạc cơ và cơ nông', 'Mô liên kết bao quanh các bó cơ lớn nằm ngay dưới da', [-56, 0, 0]);
+  const L2 = L(2, 'Cơ sâu và gân', 'Cơ ổn định sát xương; gân nối cơ vào màng xương', [-40, 0, 0]);
+  const L3 = L(3, 'Bao khớp và dây chằng', 'Giữ khớp vững, giới hạn biên độ; bao hoạt dịch tiết dịch khớp', [-27, 0, 0]);
+  const L4 = L(4, 'Sụn khớp và sụn chêm', 'Bề mặt trơn, giảm ma sát, hấp thụ lực nén', [-14, 0, 0]);
+  const L5 = L(5, 'Lõi xương (bổ dọc)', 'Màng xương, xương đặc, xương xốp, ống tủy và tủy xương', [15, 0, 0.5]);
+  const core = new THREE.Group(); G.add(core); CH1.core = core;
+  const P = (layer, id, info, obj, anchor, opt = {}) => {
+    const p = new Part(id, info, obj); (layer ? layer.grp : core).add(p.obj); p.collect(); p.layer = layer ? layer.n : 0;
+    Object.assign(p, opt); CH1.parts.push(p); if (layer) layer.parts.push(p); else (CH1.coreParts ||= []).push(p);
+    if (anchor) makeLabel(p.obj, anchor, info.ten, {part: p, ch: 0});
+    return p;
+  };
+  const V = (x, y, z) => new V3(x, y, z);
+
+  // ---------- XƯƠNG ----------
+  const femurPts = [
+    [1.45, 21], [1.45, 12], [1.7, 9.5], [2.5, 7.2], [3.6, 5.3], [4.25, 3.9], [4.35, 2.8], [4.1, 1.6], [3.5, .85], [2.6, .55], [1.7, .75], [1.12, 1.4], [.88, 2.3], [.42, 2.65],
+    [-.42, 2.65], [-.88, 2.3], [-1.12, 1.3], [-1.8, .55], [-2.7, .38], [-3.6, .7], [-4.3, 1.6], [-4.55, 2.8], [-4.4, 4], [-3.7, 5.4], [-2.6, 7.3], [-1.7, 9.5], [-1.45, 12], [-1.45, 21]].map(([x, y]) => new V2(x, y));
+  const tibiaPts = [
+    [-1.3, -21], [-1.3, -12], [-1.6, -9.5], [-2.6, -6.5], [-3.6, -4.2], [-4.1, -2.6], [-4.15, -1.4], [-3.85, -.78], [-2.8, -.56], [-1.6, -.6], [-.7, -.5], [0, -.42],
+    [.7, -.5], [1.9, -.64], [3.3, -.7], [3.95, -1.1], [4, -2.2], [3.7, -3.9], [2.8, -6], [1.7, -9], [1.3, -12], [1.3, -21]].map(([x, y]) => new V2(x, y));
+  const fem = buildBone(femurPts, (y) => lerp(2.9, 1.45, sstep((y - 4) / 7)));
+  const tib = buildBone(tibiaPts, (y) => lerp(2.55, 1.45, sstep((-3 - y) / 7)));
+  CH1.fem = fem; CH1.tib = tib;
+  const boneCol = '#efe4cf';
+
+  // Lớp 5a: nửa trước xương (tháo ra khi bổ dọc)
+  const fF = new THREE.Group();
+  mesh(fem.front, std(boneCol, {roughness: .62}), null, fF); mesh(fem.cap, std('#e9dcc4', {roughness: .7, side: THREE.DoubleSide}), null, fF);
+  P(L5, 'femur', I('Xương đùi', 'Femur', 'Lớp 5 · Lõi xương',
+    'Xương dài và khỏe nhất cơ thể; đầu dưới tạo hai lồi cầu khớp với mâm chày, mặt trước là ròng rọc cho xương bánh chè trượt.',
+    'Thân xương là ống xương đặc chứa tủy; hai đầu là xương xốp bọc lớp vỏ mỏng. Ở đây nửa trước được tách ra để lộ mặt cắt bổ dọc.',
+    {'Chiều dài': 'khoảng 45 cm (≈ 1/4 chiều cao)', 'Bề rộng hai lồi cầu': 'khoảng 7–9 cm', 'Lực nén khi đi bộ': 'khoảng 2–3 lần trọng lượng cơ thể'},
+    'Xương đùi — xương dài và khỏe nhất cơ thể'), fF, [0, 13, 1.45]);
+  const tF = new THREE.Group();
+  mesh(tib.front, std(boneCol, {roughness: .62}), null, tF); mesh(tib.cap, std('#e9dcc4', {roughness: .7, side: THREE.DoubleSide}), null, tF);
+  P(L5, 'tibia', I('Xương chày', 'Tibia', 'Lớp 5 · Lõi xương',
+    'Xương chịu lực chính của cẳng chân; mâm chày phẳng rộng đỡ hai lồi cầu xương đùi.',
+    'Đầu trên là xương xốp, thân là ống xương đặc; bờ trước nằm ngay dưới da.',
+    {'Chiều dài': 'khoảng 36–38 cm', 'Tỷ lệ chịu tải cẳng chân': 'khoảng 85–90 %', 'Mâm chày (ngang)': 'khoảng 7–8 cm'},
+    'Xương chày — xương chịu lực chính của cẳng chân'), tF, [0, -11, 1.4]);
+
+  // Lõi: nửa sau xương và các lớp mặt cắt
+  const osteonTex = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#e8d9bc'; g.fillRect(0, 0, w, h);
+    const R = rng(7);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+      const cx = (j + (i % 2) * .5) * 64 + 16 + R() * 8, cy = i * 64 + 32 + R() * 8;
+      for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(cx, cy, 26 - k * 6, 0, 7); g.strokeStyle = k % 2 ? 'rgba(170,140,100,.35)' : 'rgba(255,250,240,.6)'; g.lineWidth = 2.4; g.stroke(); }
+      g.beginPath(); g.arc(cx, cy, 4, 0, 7); g.fillStyle = '#c99a86'; g.fill();
+    }
+  }, [0.9, 0.9]);
+  const compact = new THREE.Group();
+  mesh(fem.back, std(boneCol, {roughness: .62}), null, compact); mesh(tib.back, std(boneCol, {roughness: .62}), null, compact);
+  const capM = std('#ffffff', {map: osteonTex, roughness: .75, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1});
+  mesh(fem.cap, capM, null, compact); mesh(tib.cap, capM, null, compact);
+  P(null, 'compact', I('Xương đặc', 'Compact bone · hệ thống Havers', 'Lớp 5 · Lõi xương',
+    'Lớp vỏ cứng chịu uốn, xoắn và nén; tạo thành thân xương dạng ống.',
+    'Gồm vô số osteon (hệ thống Havers): các lá xương đồng tâm quanh ống Havers chứa mạch máu và thần kinh; tế bào xương nằm trong các ổ giữa các lá.',
+    {'Đường kính osteon': 'khoảng 0,1–0,4 mm', 'Ống Havers': 'khoảng 50 µm', 'Thành phần': 'khoảng 60–70 % khoáng (hydroxyapatit), 20–30 % collagen, ~10 % nước', 'Tỷ lệ trong bộ xương': 'khoảng 80 % khối lượng'},
+    'Xương đặc — vỏ cứng tạo từ các osteon (hệ thống Havers)'), compact, [1.12, 16, 0.02]);
+
+  // xương xốp + tủy đỏ ở hai đầu xương
+  const fIn = insetPoly(fem.outline, 0.24), tIn = insetPoly(tib.outline, 0.22);
+  const fSp = clipHalf(fIn, (p) => 9.6 - p.y), tSp = clipHalf(tIn, (p) => p.y + 9.2);
+  const red = new THREE.Group();
+  const redM = std('#d97a80', {roughness: .7, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2});
+  mesh(new THREE.ShapeGeometry(shapeOf(fSp)), redM, [0, 0, 0.012], red); mesh(new THREE.ShapeGeometry(shapeOf(tSp)), redM, [0, 0, 0.012], red);
+  P(null, 'marrowR', I('Tủy đỏ', 'Red bone marrow', 'Lớp 5 · Lõi xương',
+    'Nơi sinh tế bào máu: hồng cầu, bạch cầu, tiểu cầu.',
+    'Nằm trong các hốc giữa bè xương xốp, giàu mạch máu dạng xoang. Ở người lớn tủy đỏ còn nhiều ở xương dẹt và đầu trên xương đùi; ở đầu gối phần lớn đã chuyển thành tủy vàng.',
+    {'Sản xuất': 'khoảng 2–3 triệu hồng cầu mỗi giây (ước tính)', 'Tổng tủy xương': 'khoảng 4–5 % khối lượng cơ thể', 'Vị trí': 'hốc xương xốp'},
+    'Tủy đỏ — sinh tế bào máu trong hốc xương xốp'), red, [2.3, -3.3, 0.02]);
+  const spongy = new THREE.Group();
+  spongy.add(trabeculae(fSp, 11, 0.045), trabeculae(tSp, 12, 0.045));
+  P(null, 'spongy', I('Xương xốp', 'Spongy bone · bè xương', 'Lớp 5 · Lõi xương',
+    'Làm nhẹ đầu xương mà vẫn chịu lực tốt, phân tán lực nén từ mặt khớp xuống thân xương.',
+    'Mạng bè xương đan chéo xếp theo đường chịu lực (định luật Wolff: xương tự tái cấu trúc theo tải trọng); hốc giữa các bè chứa tủy.',
+    {'Độ dày bè xương': 'khoảng 0,1–0,3 mm', 'Độ xốp': 'khoảng 50–90 %', 'Vị trí': 'hai đầu xương dài, thân đốt sống, xương dẹt'},
+    'Xương xốp — bè xương đan chéo theo đường chịu lực'), spongy, [-2.6, 3.4, 0.06]);
+  // ống tủy + tủy vàng
+  const yel = new THREE.Group(), yM = std('#f0d48a', {roughness: .55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4});
+  mesh(new THREE.ShapeGeometry(capsule2D(.8, 8.6, 21, true, false), 12), yM, [0, 0, 0.022], yel);
+  const tc = new THREE.ShapeGeometry(capsule2D(.74, 8.2, 21, true, false), 12); tc.rotateZ(Math.PI); mesh(tc, yM, [0, 0, 0.022], yel);
+  P(null, 'marrowY', I('Ống tủy và tủy vàng', 'Medullary cavity · yellow marrow', 'Lớp 5 · Lõi xương',
+    'Ống rỗng giữa thân xương giúp xương nhẹ mà vẫn cứng; tủy vàng dự trữ mỡ (năng lượng).',
+    'Lót bởi màng trong xương (endosteum). Khi mất máu nặng, tủy vàng có thể chuyển lại thành tủy đỏ để tăng sinh máu.',
+    {'Thành phần tủy vàng': 'chủ yếu là tế bào mỡ', 'Đường kính ống tủy (xương đùi)': 'khoảng 1–1,5 cm', 'Ở người lớn': 'tủy vàng chiếm khoảng một nửa tổng lượng tủy'},
+    'Ống tủy chứa tủy vàng — kho dự trữ mỡ'), yel, [0, 15.5, 0.03]);
+  // màng xương
+  const per = new THREE.Group(), perM = tra('#e597a5', .6, {side: THREE.DoubleSide});
+  const perKeep = (yMin, yMax) => (a, b, c, na, nb, nc) => Math.min(a.y, b.y, c.y) > yMin && Math.max(a.y, b.y, c.y) < yMax && Math.abs(na.y) < .85 && Math.abs(nb.y) < .85;
+  mesh(offsetShell(fem.back, perKeep(6.5, 20.8), 0.07), perM, null, per);
+  mesh(offsetShell(tib.back, perKeep(-20.8, -5), 0.07), perM, null, per);
+  const edge = (O, f) => { const pts = O.filter(f).map((p) => new V3(p.x, p.y, 0.03)); return pts; };
+  const tubeM = std('#e2899a', {roughness: .5});
+  const addEdge = (pts) => { if (pts.length < 2) return; pts.sort((a, b) => a.y - b.y); mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.07, 6), tubeM, null, per); };
+  addEdge(edge(fem.outline, (p) => p.x > 0 && p.y > 6.5 && p.y < 20.9)); addEdge(edge(fem.outline, (p) => p.x < 0 && p.y > 6.5 && p.y < 20.9));
+  addEdge(edge(tib.outline, (p) => p.x > 0 && p.y < -5 && p.y > -20.9)); addEdge(edge(tib.outline, (p) => p.x < 0 && p.y < -5 && p.y > -20.9));
+  P(null, 'perio', I('Màng xương', 'Periosteum', 'Lớp 5 · Lõi xương',
+    'Bao ngoài thân xương, nuôi xương, giúp xương dày lên và liền lại khi gãy; là nơi gân và dây chằng bám vào.',
+    'Hai lớp: lớp sợi bên ngoài và lớp sinh xương bên trong (chứa tế bào tạo xương). Giàu mạch máu và thần kinh nên va đập vào xương rất đau. Không phủ mặt khớp (chỗ đó là sụn).',
+    {'Độ dày': 'rất mỏng, dưới 1 mm', 'Gắn vào xương nhờ': 'sợi Sharpey (sợi collagen xuyên vào xương)', 'Mạch máu & thần kinh': 'rất phong phú'},
+    'Màng xương — bao ngoài giàu mạch máu và thần kinh'), per, [-1.52, 18.5, 0.04]);
+  // xương mác
+  const fib = new THREE.Group();
+  mesh(tubeGeo([V(3.72, -2.6, -1.95), V(3.55, -9, -1.6), V(3.3, -21, -1.25)], (t) => [.52 - t * .08, .52 - t * .08], 30, 14), std(boneCol, {roughness: .62}), null, fib);
+  const fh = mesh(new THREE.SphereGeometry(.95, 20, 14), std(boneCol, {roughness: .62}), [3.75, -2.75, -1.95], fib); fh.scale.set(1, 1.1, 1);
+  P(null, 'fibula', I('Xương mác', 'Fibula', 'Lớp 5 · Lõi xương',
+    'Xương mảnh phía ngoài cẳng chân, chủ yếu làm chỗ bám cho cơ và dây chằng, góp phần ổn định cổ chân.',
+    'Chỏm xương mác là nơi bám của dây chằng bên ngoài và cơ nhị đầu đùi; không tham gia trực tiếp vào khớp gối.',
+    {'Tỷ lệ chịu tải': 'khoảng 10–15 % (ước tính)', 'Chiều dài': 'gần bằng xương chày'},
+    'Xương mác — chỗ bám của dây chằng bên ngoài'), fib, [3.6, -10, -1.1]);
+
+  // ---------- LỚP 4: SỤN ----------
+  const cartM = () => tra('#a9cdd5', .82, {roughness: .3, side: THREE.DoubleSide});
+  const cF = cartSheet(fem.outline, (p) => p.y < 2.15 && Math.abs(p.x) > 1.12, 2.9 / 2.3, 0.26);
+  P(L4, 'cartF', I('Sụn khớp lồi cầu đùi', 'Articular (hyaline) cartilage', 'Lớp 4 · Sụn',
+    'Lớp sụn trơn bọc đầu xương, giúp hai mặt khớp trượt gần như không ma sát và phân tán áp lực.',
+    'Sụn hyaline: tế bào sụn nằm rải rác trong chất nền collagen type II và proteoglycan giữ nước. Không có mạch máu, thần kinh — được nuôi nhờ dịch khớp.',
+    {'Độ dày ở gối': 'khoảng 2–3 mm', 'Nước': 'khoảng 65–80 % khối lượng', 'Hệ số ma sát (có dịch khớp)': 'rất thấp, khoảng 0,001–0,03'},
+    'Sụn khớp — lớp trơn bọc đầu xương, không có mạch máu'), mesh(cF, cartM()), [2.5, 0.25, 2.3]);
+  const cT = cartSheet(tib.outline, (p) => p.y > -1.25 && Math.abs(p.x) > .6 && Math.abs(p.x) < 4.05, 2.55 / 2.3, 0.24);
+  P(L4, 'cartT', I('Sụn khớp mâm chày', 'Tibial articular cartilage', 'Lớp 4 · Sụn',
+    'Bọc mặt trên mâm chày, cùng sụn lồi cầu tạo mặt trượt êm.',
+    'Cấu tạo giống sụn lồi cầu đùi: sụn hyaline giàu nước, nuôi bằng khuếch tán từ dịch khớp khi khớp vận động.',
+    {'Độ dày': 'khoảng 2–3 mm', 'Thành phần chính': 'collagen type II, proteoglycan, nước'},
+    'Sụn mâm chày — mặt trượt phía dưới'), mesh(cT, cartM()), [-2.5, -0.45, 2.0]);
+  // sụn chêm: lăng trụ tam giác uốn theo mâm chày
+  const menisc = (cx, cz, rx, rz, a0, a1, h) => {
+    const n = 48, rings = [];
+    for (let i = 0; i <= n; i++) {
+      const t = lerp(a0, a1, i / n), c = new V3(cx + Math.cos(t) * rx, -0.47, cz + Math.sin(t) * rz);
+      const rad = new V3(Math.cos(t) * rz, 0, Math.sin(t) * rx).normalize();
+      const taper = Math.min(1, Math.min(i, n - i) / 5) * .55 + .45;
+      rings.push({c, a: rad, b: YA, pts: [[0, 0], [0, h * taper], [-0.95 * taper, 0.06], [-0.6 * taper, 0]]});
+    }
+    return loftWrite(loftGeo(n + 1, 4, true), rings);
+  };
+  const menM = () => std('#bcd8de', {roughness: .45});
+  P(L4, 'menM', I('Sụn chêm trong', 'Medial meniscus (hình chữ C)', 'Lớp 4 · Sụn',
+    'Đệm giữa lồi cầu đùi và mâm chày: tăng diện tiếp xúc, hấp thụ lực nén, giảm ma sát và giữ vững khớp.',
+    'Sụn sợi hình chữ C, dày ở bờ ngoài, mỏng ở bờ trong; dính vào bao khớp và dây chằng bên trong nên kém di động, dễ rách hơn sụn chêm ngoài.',
+    {'Tải trọng truyền qua sụn chêm': 'khoảng 50–85 % (tùy góc gập)', 'Bề dày bờ ngoài': 'khoảng 5–7 mm', 'Mạch máu': 'chỉ ở 1/3 ngoài (vùng đỏ)'},
+    'Sụn chêm trong — đệm hình chữ C hấp thụ lực nén'), mesh(menisc(-2.15, 0.1, 1.7, 2.05, .42, Math.PI * 2 - .42, .62), menM()), [-3.85, -0.05, 0.6]);
+  P(L4, 'menL', I('Sụn chêm ngoài', 'Lateral meniscus (gần chữ O)', 'Lớp 4 · Sụn',
+    'Cùng sụn chêm trong phân tán lực nén và ổn định khớp.',
+    'Sụn sợi gần hình chữ O, di động hơn sụn chêm trong.',
+    {'Hình dạng': 'gần tròn, khoảng 3/4–4/5 vòng', 'Thành phần': 'collagen type I là chủ yếu'},
+    'Sụn chêm ngoài — gần hình chữ O, di động hơn'), mesh(menisc(2.15, 0.1, 1.55, 1.8, -Math.PI + .3, Math.PI - .3, .6), menM()), [3.6, -0.05, 0.6]);
+
+  // ---------- LỚP 3: BAO KHỚP & DÂY CHẰNG ----------
+  const capsG = sleeveGeo([[7.2, 0, .2, 4.2, 3.4], [6.2, 0, .2, 4.9, 3.75], [4, 0, .1, 5.0, 3.85], [1.5, 0, 0, 5.05, 3.85], [-.5, 0, 0, 4.9, 3.75], [-2.5, 0, 0, 4.7, 3.55], [-3.8, 0, 0, 4.1, 3.1]]);
+  P(L3, 'caps', I('Bao khớp', 'Joint capsule', 'Lớp 3 · Bao khớp & dây chằng',
+    'Túi sợi bọc kín khớp, giữ các đầu xương với nhau và chứa dịch khớp bên trong.',
+    'Lớp sợi ngoài liên tục với màng xương, được tăng cường bởi các dây chằng; lớp trong là màng hoạt dịch.',
+    {'Thể tích ổ khớp gối': 'lớn nhất cơ thể', 'Cấu tạo': 'mô liên kết sợi đặc'},
+    'Bao khớp — túi sợi bọc kín khớp'), mesh(capsG, ghost('#a98fd0', .75, {side: THREE.DoubleSide})), [4.9, 5.2, 1.0], {shell: true});
+  const syn = new THREE.Group();
+  mesh(sleeveGeo([[8.4, 0, 1.3, 2.6, 1.7], [7.4, 0, .9, 4.3, 3.0], [4, 0, .1, 4.65, 3.55], [1.2, 0, 0, 4.7, 3.55], [-1.6, 0, 0, 4.4, 3.3], [-2.6, 0, 0, 4.1, 3.0]]), tra('#e8c27a', .2, {side: THREE.DoubleSide}), null, syn);
+  const dropG = new THREE.SphereGeometry(.13, 10, 8), dropM = tra('#f0cf7e', .85, {roughness: .2});
+  const RD = rng(5);
+  for (let i = 0; i < 26; i++) { const a = RD() * Math.PI * 2; const r = 1.6 + RD() * 2.3; mesh(dropG, dropM, [Math.cos(a) * r * 1.1, -0.15 + RD() * 0.35, Math.sin(a) * r * .75], syn); }
+  for (let i = 0; i < 14; i++) mesh(dropG, dropM, [(RD() - .5) * 3.2, 6.6 + RD() * 1.4, 1.6 + RD() * .9], syn);
+  P(L3, 'syn', I('Bao hoạt dịch và dịch khớp', 'Synovial membrane · synovial fluid', 'Lớp 3 · Bao khớp & dây chằng',
+    'Màng lót mặt trong bao khớp, tiết dịch khớp để bôi trơn và nuôi sụn.',
+    'Dịch khớp trong, nhớt nhờ acid hyaluronic và lubricin; mỗi lần khớp cử động, dịch bị ép vào – ra khỏi sụn như bọt biển, mang dưỡng chất cho tế bào sụn.',
+    {'Lượng dịch khớp gối bình thường': 'khoảng 1–4 ml', 'Độ nhớt': 'nhờ acid hyaluronic', 'Túi trên bánh chè': 'phần bao hoạt dịch kéo lên trên'},
+    'Bao hoạt dịch tiết dịch khớp — bôi trơn và nuôi sụn'), syn, [-1.2, 7.8, 2.5], {shell: true});
+  const lig = (a, b, ra, rb, col) => mesh(bandBetween(a, b, ra, rb, 14), std(col, {roughness: .45}));
+  P(L3, 'acl', I('Dây chằng chéo trước (ACL)', 'Anterior cruciate ligament', 'Lớp 3 · Bao khớp & dây chằng',
+    'Ngăn xương chày trượt ra trước so với xương đùi và hạn chế xoay quá mức.',
+    'Dải collagen nối mặt trong lồi cầu ngoài xương đùi với gai chày phía trước; bắt chéo với dây chằng chéo sau trong hố gian lồi cầu. Hay đứt khi xoay gối đột ngột.',
+    {'Chiều dài': 'khoảng 32–38 mm', 'Bề rộng': 'khoảng 10 mm', 'Lực chịu tối đa': 'khoảng 2.000 N'},
+    'Dây chằng chéo trước — chống xương chày trượt ra trước'), lig(V(.72, 2.15, -1.45), V(-.35, -.3, 1.15), .4, .3, '#9fc3e0'), [.75, 1.4, -.5], {pri: 1});
+  P(L3, 'pcl', I('Dây chằng chéo sau (PCL)', 'Posterior cruciate ligament', 'Lớp 3 · Bao khớp & dây chằng',
+    'Ngăn xương chày trượt ra sau; là trục ổn định chính của gối.',
+    'Dày và khỏe hơn ACL; đi từ mặt ngoài lồi cầu trong xương đùi xuống mặt sau mâm chày.',
+    {'Chiều dài': 'khoảng 38 mm', 'Độ khỏe': 'lớn hơn ACL (ước tính)'},
+    'Dây chằng chéo sau — chống xương chày trượt ra sau'), lig(V(-.95, 2.2, .45), V(.05, -1.0, -2.35), .44, .32, '#c3a8dc'), [-.7, 1.3, -.55], {pri: 1});
+  const mclG = tubeGeo([V(-4.62, 4.1, .25), V(-4.62, 1.3, .3), V(-4.42, -1.3, .45), V(-3.0, -6.3, .6)], (t) => [.17, 1.05 - t * .2], 24, 14);
+  P(L3, 'mcl', I('Dây chằng bên trong (MCL)', 'Medial collateral ligament', 'Lớp 3 · Bao khớp & dây chằng',
+    'Chống lực đẩy gối vẹo vào trong (valgus), giữ mặt trong khớp vững.',
+    'Dải dẹt rộng nối lồi cầu trong xương đùi với mặt trong xương chày; lớp sâu dính vào sụn chêm trong.',
+    {'Chiều dài': 'khoảng 8–10 cm', 'Hình dạng': 'dải dẹt rộng'},
+    'Dây chằng bên trong — chống vẹo gối vào trong'), mesh(mclG, std('#9fd1b0', {roughness: .45})), [-4.8, 1.0, .4]);
+  const lclG = tubeGeo([V(4.55, 3.5, -.4), V(4.62, .6, -1.0), V(4.05, -2.05, -1.85)], () => [.26, .26], 20, 12);
+  P(L3, 'lcl', I('Dây chằng bên ngoài (LCL)', 'Lateral collateral ligament', 'Lớp 3 · Bao khớp & dây chằng',
+    'Chống lực đẩy gối vẹo ra ngoài (varus).',
+    'Dây tròn nối lồi cầu ngoài xương đùi với chỏm xương mác, nằm ngoài bao khớp.',
+    {'Chiều dài': 'khoảng 5–6 cm', 'Hình dạng': 'dây tròn, đường kính khoảng 4–5 mm'},
+    'Dây chằng bên ngoài — chống vẹo gối ra ngoài'), mesh(lclG, std('#e8c27a', {roughness: .45})), [4.8, .9, -1.0]);
+
+  // ---------- LỚP 2: CƠ SÂU & GÂN ----------
+  const mus = (c) => std(c, {roughness: .58});
+  const tendonM = () => std('#ecdcc0', {roughness: .4});
+  P(L2, 'vint', I('Cơ rộng giữa', 'Vastus intermedius', 'Lớp 2 · Cơ sâu & gân',
+    'Đầu sâu của cơ tứ đầu, nằm sát mặt trước xương đùi; duỗi gối và giữ ổn định.',
+    'Bám trực tiếp lên thân xương đùi, sợi cơ chạy dọc xuống gân cơ tứ đầu.',
+    {'Thuộc nhóm': 'cơ tứ đầu đùi (đầu sâu)', 'Thần kinh': 'thần kinh đùi'},
+    'Cơ rộng giữa — cơ sâu sát xương đùi'), mesh(tubeGeo([V(0, 20.5, 2.1), V(0, 15, 2.2), V(0, 10.5, 2.45), V(0, 8.6, 2.75)], (t) => [1.9 * (.35 + .65 * bell(t, .4, .5)), .66 * (.3 + .7 * bell(t, .4, .5))], 36, 22), mus('#b75e57')), [0, 14, 2.88]);
+  P(L2, 'pop', I('Cơ khoeo', 'Popliteus', 'Lớp 2 · Cơ sâu & gân',
+    '“Mở khóa” khớp gối khi bắt đầu gập: xoay nhẹ xương chày vào trong.',
+    'Cơ dẹt nhỏ nằm sâu ở mặt sau khớp, đi chéo từ lồi cầu ngoài xương đùi tới mặt sau xương chày.',
+    {'Vị trí': 'sâu nhất ở hố khoeo', 'Vai trò': 'xoay mở khóa gối'},
+    'Cơ khoeo — mở khóa gối khi bắt đầu gập'), mesh(tubeGeo([V(4.0, 1.4, -1.5), V(2.7, -1.5, -3.0), V(0, -3.8, -3.0), V(-2.1, -5.6, -2.45)], (t) => [.95 * (.3 + .7 * bell(t, .6, .6)), .38], 30, 16), mus('#b75e57')), [.4, -3.7, -3.4]);
+  P(L2, 'sol', I('Cơ dép', 'Soleus', 'Lớp 2 · Cơ sâu & gân',
+    'Cơ ổn định sát xương chày – mác, giữ thăng bằng khi đứng và đẩy cơ thể khi bước.',
+    'Nằm dưới cơ bụng chân, nhiều sợi cơ co chậm (chịu mỏi tốt); cùng cơ bụng chân tạo gân gót.',
+    {'Sợi co chậm (type I)': 'khoảng 70–80 % (ước tính)', 'Gân chung': 'gân gót (Achilles)'},
+    'Cơ dép — cơ ổn định chịu mỏi ở cẳng chân'), mesh(tubeGeo([V(.8, -4.6, -2.65), V(.4, -9, -3.05), V(.2, -14, -2.95), V(0, -18.8, -2.9)], (t) => [2.05 * (.2 + .8 * bell(t, .45, .6)), .82 * (.3 + .7 * bell(t, .45, .6))], 36, 20), mus('#b75e57')), [-1.2, -12, -3.65]);
+  const patG = new THREE.Group();
+  const pat = mesh(new THREE.SphereGeometry(1, 28, 20), std(boneCol, {roughness: .6}), [.2, 3.4, 3.95], patG); pat.scale.set(1.95, 2.15, .95);
+  mesh(tubeGeo([V(.1, 10.4, 3.0), V(.15, 7.6, 3.55), V(.2, 5.6, 3.95)], (t) => [1.55 - t * .2, .32], 16, 16), tendonM(), null, patG);
+  mesh(tubeGeo([V(.2, 1.6, 4.1), V(.25, -1.3, 3.6), V(.3, -4.3, 2.55)], (t) => [1.2 - t * .25, .3], 16, 16), tendonM(), null, patG);
+  P(L2, 'patT', I('Gân cơ tứ đầu, bánh chè và gân bánh chè', 'Quadriceps tendon · patella · patellar ligament', 'Lớp 2 · Cơ sâu & gân',
+    'Gân là dải collagen bền chắc truyền lực từ bắp cơ tới xương. Xương bánh chè nằm trong gân, tăng cánh tay đòn cho cơ tứ đầu khi duỗi gối.',
+    'Gân cơ tứ đầu bọc lấy xương bánh chè rồi tiếp tục thành gân bánh chè bám vào lồi củ chày; sợi collagen của gân xuyên vào màng xương (sợi Sharpey).',
+    {'Gân bánh chè': 'dài khoảng 4–5 cm, rộng khoảng 2,5–3 cm', 'Collagen type I': 'khoảng 65–80 % khối lượng khô của gân', 'Sức bền kéo của gân': 'khoảng 50–100 MPa'},
+    'Gân và xương bánh chè — truyền lực cơ tứ đầu xuống xương chày'), patG, [.2, 4.6, 4.75]);
+
+  // ---------- LỚP 1: MẠC & CƠ NÔNG ----------
+  const quad = new THREE.Group(), qM = mus('#c86a62');
+  mesh(tubeGeo([V(.2, 21, 3.6), V(.2, 15, 4.25), V(.12, 10.6, 3.75)], (t) => [1.5 * (.3 + .7 * bell(t, .45, .6)), 1.12 * (.3 + .7 * bell(t, .45, .6))], 30, 18), qM, null, quad);
+  mesh(tubeGeo([V(3.0, 21, .6), V(3.55, 15, 1.0), V(3.35, 10.2, 1.9), V(2.0, 7.4, 3.2)], (t) => [1.25 * (.25 + .75 * bell(t, .4, .6)), 1.95 * (.25 + .75 * bell(t, .4, .6))], 36, 18), qM, null, quad);
+  mesh(tubeGeo([V(-3.0, 18.5, .7), V(-3.7, 12.5, 1.1), V(-3.75, 8, 2.55), V(-1.75, 5.9, 3.75)], (t) => [1.35 * (.25 + .75 * bell(t, .6, .6)), 1.85 * (.25 + .75 * bell(t, .6, .6))], 36, 18), qM, null, quad);
+  P(L1, 'quad', I('Cơ tứ đầu đùi', 'Quadriceps femoris', 'Lớp 1 · Mạc & cơ nông',
+    'Nhóm cơ duỗi gối mạnh nhất; giữ gối vững khi đứng, đi, lên cầu thang.',
+    'Bốn đầu: cơ thẳng đùi, cơ rộng ngoài, cơ rộng trong (lớp nông, thấy ở đây) và cơ rộng giữa (lớp sâu); cùng hội tụ vào gân cơ tứ đầu và xương bánh chè.',
+    {'Khối lượng': 'khoảng 1,5–2 kg mỗi bên (ước tính)', 'Thần kinh': 'thần kinh đùi (L2–L4)', 'Bám tận': 'xương bánh chè → lồi củ chày'},
+    'Cơ tứ đầu đùi — nhóm cơ duỗi gối mạnh nhất'), quad, [.3, 15.2, 5.35]);
+  const semit = new THREE.Group();
+  mesh(tubeGeo([V(-2.0, 21, -3.0), V(-2.25, 14, -3.4), V(-2.45, 8.6, -3.05)], (t) => [1.1 * (.3 + .7 * bell(t, .45, .6)), 1.15 * (.3 + .7 * bell(t, .45, .6))], 28, 16), mus('#c4706a'), null, semit);
+  mesh(tubeGeo([V(-2.45, 8.8, -3.05), V(-4.45, 3.6, -3.25), V(-4.75, 0, -1.4), V(-4.35, -3.6, 1.0), V(-3.0, -6.3, 2.05)], () => [.27, .27], 40, 10), tendonM(), null, semit);
+  P(L1, 'semit', I('Cơ bán gân', 'Semitendinosus', 'Lớp 1 · Mạc & cơ nông',
+    'Gập gối, duỗi háng và xoay cẳng chân vào trong.',
+    'Thuộc nhóm cơ ụ ngồi – cẳng chân (hamstring) mặt sau đùi; nửa dưới là gân dài và tròn (vì thế gọi là “bán gân”), bám vào mặt trong xương chày (chân ngỗng).',
+    {'Thần kinh': 'thần kinh ngồi (nhánh chày)', 'Đặc điểm': 'gân dài khoảng một nửa chiều dài cơ', 'Ứng dụng': 'gân hay được lấy để tái tạo dây chằng chéo trước'},
+    'Cơ bán gân — gập gối, gân dài bám mặt trong xương chày'), semit, [-2.4, 14.5, -4.55]);
+  const bicf = new THREE.Group();
+  mesh(tubeGeo([V(2.2, 21, -2.8), V(2.6, 14, -3.3), V(3.05, 8.2, -3.05)], (t) => [1.3 * (.3 + .7 * bell(t, .45, .6)), 1.3 * (.3 + .7 * bell(t, .45, .6))], 28, 16), mus('#c4706a'), null, bicf);
+  mesh(tubeGeo([V(3.05, 8.4, -3.05), V(4.5, 3.6, -3.15), V(4.85, 0, -2.75), V(4.15, -2.2, -2.2)], () => [.3, .3], 32, 10), tendonM(), null, bicf);
+  P(L1, 'bicf', I('Cơ nhị đầu đùi', 'Biceps femoris', 'Lớp 1 · Mạc & cơ nông',
+    'Gập gối và xoay cẳng chân ra ngoài.',
+    'Cơ ngoài cùng của nhóm hamstring, hai đầu, gân bám vào chỏm xương mác.',
+    {'Thần kinh': 'thần kinh ngồi', 'Bám tận': 'chỏm xương mác'},
+    'Cơ nhị đầu đùi — gập gối, bám chỏm xương mác'), bicf, [3.0, 13.5, -4.7]);
+  const gas = new THREE.Group(), gM = mus('#c26660');
+  mesh(tubeGeo([V(-2.0, 4.2, -3.25), V(-2.2, -1, -4.65), V(-1.6, -7, -5.4), V(-.8, -13, -4.45), V(-.25, -16.4, -3.6)], (t) => [1.45 * (.2 + .8 * bell(t, .38, .6)), 1.15 * (.2 + .8 * bell(t, .38, .6))], 40, 18), gM, null, gas);
+  mesh(tubeGeo([V(2.0, 4.2, -3.25), V(2.1, -1, -4.45), V(1.5, -7, -5.15), V(.7, -13, -4.35), V(.25, -16.4, -3.6)], (t) => [1.35 * (.2 + .8 * bell(t, .36, .6)), 1.1 * (.2 + .8 * bell(t, .36, .6))], 40, 18), gM, null, gas);
+  mesh(tubeGeo([V(0, -15.8, -3.65), V(0, -18.5, -3.3), V(0, -21, -3.0)], (t) => [.75 - t * .25, .32], 12, 12), tendonM(), null, gas);
+  P(L1, 'gastro', I('Cơ bụng chân', 'Gastrocnemius', 'Lớp 1 · Mạc & cơ nông',
+    'Gập gối và kiễng gót (gấp gan bàn chân) — đẩy cơ thể khi đi, chạy, nhảy.',
+    'Hai đầu bám vào mặt sau hai lồi cầu xương đùi, hợp lại thành gân gót (Achilles) — gân khỏe nhất cơ thể.',
+    {'Gân gót chịu lực khi chạy': 'khoảng 6–8 lần trọng lượng cơ thể (ước tính)', 'Số đầu': '2 (trong và ngoài)'},
+    'Cơ bụng chân — gập gối, kiễng gót'), gas, [1.7, -7, -6.25]);
+  const fasG = sleeveGeo([[21, 0, .35, 5.6, 5.55], [16, 0, .4, 5.75, 5.6], [10.5, 0, .5, 5.45, 5.15], [6, 0, .45, 5.4, 4.85], [2, 0, .3, 5.45, 4.95], [-1.5, 0, 0, 5.3, 4.75], [-5, .1, -1.2, 4.9, 5.0], [-8, .1, -1.85, 4.75, 4.95], [-13, .1, -1.45, 4.5, 4.3], [-17, .1, -1.0, 4.1, 3.55], [-21, .1, -.6, 3.8, 3.2]], 48);
+  P(L1, 'fascia', I('Mạc cơ', 'Deep fascia (mạc đùi, mạc cẳng chân)', 'Lớp 1 · Mạc & cơ nông',
+    'Bao bọc và ngăn cách các nhóm cơ, giúp cơ trượt lên nhau và truyền lực; giữ cơ đúng vị trí khi co.',
+    'Mô liên kết đặc giàu collagen nằm ngay dưới da và lớp mỡ; tách vào giữa các nhóm cơ tạo các vách gian cơ. Phía ngoài đùi dày lên thành dải chậu – chày.',
+    {'Độ dày': 'khoảng 1 mm (dải chậu – chày dày hơn)', 'Thành phần': 'collagen type I, ít sợi chun'},
+    'Mạc cơ — lớp mô liên kết bao quanh các nhóm cơ'), mesh(fasG, ghost('#d99a80', .42)), [5.55, 18, 1.4], {shell: true});
+
+  // nhãn tên lớp (hiện khi lớp đã được tháo ra)
+  CH1.layers.forEach((ly) => {
+    const y = ly.n === 5 ? 22.5 : 23.2;
+    const o = new THREE.Object3D(); o.position.set(0, y, 0); ly.grp.add(o);
+    ly.tag = makeLabel(o, [0, 0, 0], `<b>${ly.n}</b>${ly.n === 5 ? 'Nửa trước xương (đã bổ dọc)' : ly.ten}`, {grp: true, ch: 0, pri: -1, onClick: () => APP.goStep(ly.n)});
+    ly.tag.ht = -36;
+  });
+}
+
+CH1.layerP = (k, E) => clamp(E * 5 - (k - 1));
+CH1.explode = function (E) {
+  this.layers.forEach((ly) => {
+    const p = this.layerP(ly.n, E), k = ease(p), arc = Math.sin(Math.PI * k);
+    ly.grp.position.set(ly.park.x * k, ly.park.y * k + arc * 3.5, ly.park.z * k + arc * (ly.n === 5 ? 3 : 6));
+    ly.p = p;
+  });
+};
+CH1.focusN = () => Math.round(CH1.E * 5);
+CH1.steps = [
+  'Khớp gối nguyên vẹn: cơ, gân, dây chằng, sụn và xương lồng vào nhau',
+  'Lớp 1 — mạc cơ và các cơ nông nằm ngay dưới da',
+  'Lớp 2 — cơ sâu sát xương và gân nối cơ vào xương',
+  'Lớp 3 — bao khớp, bao hoạt dịch và bốn dây chằng giữ khớp vững',
+  'Lớp 4 — sụn khớp trơn và hai sụn chêm hấp thụ lực nén',
+  'Lớp 5 — bổ dọc xương: màng xương, xương đặc, xương xốp và tủy'];
+CH1.camFor = function (n) {
+  if (n <= 0) return {tgt: new V3(0, 2.5, 0), dir: new V3(.5, .2, 1), r: 21};
+  if (n >= 5) return {tgt: new V3(2.2, 2.0, 0), dir: new V3(.12, .1, 1), r: 16.5};
+  const px = this.layers[n - 1].park.x;
+  return {tgt: new V3(px * .5, 3.5, 0), dir: new V3(.22, .12, 1), r: Math.max(24, (Math.abs(px) + 14) / 2)};
+};
+CH1.labelsWant = function (r, n) {
+  const p = r.part;
+  if (!p) { // nhãn tên lớp
+    const ly = this.layers.find((l) => l.tag === r);
+    return ly && ly.p > .6 && (ly.n !== n || ly.n === 5) && (ly.n !== 5 || n === 5);
+  }
+  if (n === 0) return p.layer === 1;
+  if (n === 5) return p.layer === 0 && p.id !== 'fibula';
+  if (n === 4) return p.layer === 4 || (p.layer === 5) || p.id === 'fibula';
+  return p.layer === n;
+};
+CH1.content = () => ({
+  p: 'Lấy khớp gối làm trung tâm và bóc từ ngoài vào trong: mạc và cơ nông → cơ sâu và gân → bao khớp, dây chằng → sụn → lõi xương bổ dọc. Mỗi lớp tháo ra được xếp sang bên trái; nhấn “Lắp lại” để ráp ngược.',
+  kv: {'Loại khớp': 'khớp hoạt dịch, kiểu bản lề (có xoay nhẹ)', 'Biên độ gập gối': 'khoảng 0–140°', 'Lực nén khi đi bộ': 'khoảng 2–3 lần trọng lượng cơ thể', 'Lên cầu thang': 'khoảng 3–4 lần trọng lượng cơ thể', 'Số lớp bóc tách': '5 lớp'},
+});
+
+// =====================================================================
+// SARCOMERE — dùng chung cho chương 2 (lưới lục giác 3D) và chương 3 (mặt phẳng)
+// =====================================================================
+const COL = {act: '#8fc9a3', tm: '#6fa9cf', tn: '#c3a8dc', tnCa: '#f2c94c', mys: '#e2b46e', head: '#d9994f', z: '#8b7fb8', m: '#b9a7d8', site: '#c95b63', ca: '#f2c94c'};
+function buildSarc(opt) {
+  const u = opt.u, k = opt.k || u / 3.2, plane = opt.layout === 'plane';
+  const La = 1.0 * u, Lm = 1.6 * u;
+  const grp = new THREE.Group();
+  // vị trí sợi trên mặt cắt ngang (y, z)
+  let MY = [], AC = [];
+  if (plane) { MY = [[.62 * k * 1.3, 0], [-.62 * k * 1.3, 0]]; AC = [[1.24 * k * 1.3, 0], [0, 0], [-1.24 * k * 1.3, 0]]; }
+  else {
+    const a = 1.15; MY.push([0, 0]); for (let i = 0; i < 6; i++) MY.push([Math.cos(i * Math.PI / 3) * a, Math.sin(i * Math.PI / 3) * a]);
+    const seen = new Set();
+    for (const [y, z] of MY) for (let i = 0; i < 6; i++) {
+      const t = Math.PI / 6 + i * Math.PI / 3, p = [y + Math.cos(t) * a / Math.sqrt(3), z + Math.sin(t) * a / Math.sqrt(3)];
+      if (Math.hypot(...p) > a * 1.2) continue; const key = p.map((v) => Math.round(v * 100)).join(','); if (seen.has(key)) continue; seen.add(key); AC.push(p);
+    }
+  }
+  // --- sợi actin (2 chuỗi hạt xoắn) cho mỗi nửa ---
+  const beadG = new THREE.SphereGeometry(.078 * k, 8, 6), step = .118 * k, nB = Math.floor(La / step);
+  const mkHalf = (dir) => {
+    const g = new THREE.Group();
+    const im = new THREE.InstancedMesh(beadG, std(COL.act, {roughness: .45}), AC.length * nB * 2);
+    let n = 0;
+    AC.forEach(([y, z], f) => { for (let s = 0; s < 2; s++) for (let i = 0; i < nB; i++) {
+      const x = (i + .5) * step * dir, ph = i * step / (.37 * u) * Math.PI + s * Math.PI + f;
+      _m4.makeTranslation(x, y + Math.cos(ph) * .055 * k, z + Math.sin(ph) * .055 * k); im.setMatrixAt(n++, _m4);
+    } });
+    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); g.add(im);
+    // tropomyosin + troponin quay quanh trục sợi khi Ca²⁺ gắn
+    const tmM = std(COL.tm, {roughness: .4}), tnM = std(COL.tn, {roughness: .4}), trops = [];
+    AC.forEach(([y, z], f) => {
+      const holder = new THREE.Group(); holder.position.set(0, y, z); g.add(holder); trops.push(holder);
+      for (let s = 0; s < 2; s++) {
+        const pts = []; for (let i = 0; i <= 24; i++) { const x = i / 24 * La * .97 * dir; const ph = (plane ? 0 : x / (.37 * u) * Math.PI) + s * Math.PI + (plane ? Math.PI / 2 : f + Math.PI / 2); pts.push(new V3(x, Math.cos(ph) * .1 * k, Math.sin(ph) * .1 * k)); }
+        mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, .028 * k, 5), tmM, null, holder);
+        const tg = []; for (let i = 1; i <= 3; i++) { const p = pts[Math.round(i / 3.3 * 24)]; const sg = new THREE.SphereGeometry(.07 * k, 10, 8); sg.translate(p.x, p.y * 1.25, p.z * 1.25); tg.push(sg); }
+        mesh(mergeGeometries(tg), tnM, null, holder);
+      }
+    });
+    // vị trí gắn myosin trên actin (lộ ra khi tropomyosin dịch đi)
+    let sites = null;
+    if (plane) {
+      const sg = new THREE.SphereGeometry(.05 * k, 8, 6), cnt = [];
+      AC.forEach(([y]) => { for (let x = .3 * k; x < La * .95; x += .34 * k) for (const sy of [1, -1]) cnt.push([x * dir, y + sy * .085 * k]); });
+      sites = new THREE.InstancedMesh(sg, std(COL.site, {roughness: .5}), cnt.length);
+      cnt.forEach(([x, y], i) => { _m4.makeTranslation(x, y, .02); sites.setMatrixAt(i, _m4); }); sites.instanceMatrix.needsUpdate = true; sites.computeBoundingSphere(); g.add(sites);
+    }
+    grp.add(g);
+    return {g, beads: im, trops, tmM, tnM, sites};
+  };
+  const L = mkHalf(1), R = mkHalf(-1);
+  // --- vạch Z ---
+  const zM = tra(COL.z, plane ? .9 : .6, {roughness: .5, side: THREE.DoubleSide});
+  const zGeo = plane ? new THREE.BoxGeometry(.13 * k, (2.48 * 1.3 + .7) * k, .5 * k) : new THREE.CylinderGeometry(1.75, 1.75, .09, 6).rotateZ(Math.PI / 2);
+  const zL = mesh(zGeo, zM, null, grp), zR = mesh(zGeo, zM, null, grp);
+  // --- vạch M ---
+  const mM = tra(COL.m, .55, {side: THREE.DoubleSide});
+  const mL = mesh(plane ? new THREE.BoxGeometry(.08 * k, (1.24 * 1.3 + .8) * k, .3 * k) : new THREE.CylinderGeometry(1.3, 1.3, .05, 6).rotateZ(Math.PI / 2), mM, null, grp);
+  // --- sợi myosin + đầu myosin ---
+  const myG = new THREE.Group(); grp.add(myG);
+  const rodM = std(COL.mys, {roughness: .45}), rods = [];
+  MY.forEach(([y, z]) => { const c = new THREE.CylinderGeometry(.085 * k, .085 * k, Lm, 10).rotateZ(Math.PI / 2); c.translate(0, y, z); rods.push(c); });
+  myG.add(new THREE.Mesh(mergeGeometries(rods), rodM));
+  const hg1 = new THREE.CylinderGeometry(.022 * k, .022 * k, .2 * k, 5); hg1.translate(0, .1 * k, 0);
+  const hg2 = new THREE.SphereGeometry(1, 10, 8); hg2.scale(.065 * k, .12 * k, .065 * k); hg2.translate(0, .29 * k, 0);
+  const headG = mergeGeometries([hg1, hg2]);
+  const H = []; const hStep = plane ? .34 * k : .26 * k;
+  MY.forEach(([y, z], f) => {
+    for (let x = .16 * u; x < Lm / 2 - .05; x += hStep) for (const side of [1, -1]) {
+      const per = plane ? 2 : 3;
+      for (let c = 0; c < per; c++) {
+        const ang = plane ? (c === 0 ? 0 : Math.PI) : (c * 2 * Math.PI / 3 + x * 2.4 + f);
+        H.push({x: x * side, y, z, side, d: new V3(0, Math.cos(ang), Math.sin(ang)), ph: Math.random()});
+      }
+    }
+  });
+  const heads = new THREE.InstancedMesh(headG, std(COL.head, {roughness: .45}), H.length); myG.add(heads);
+  const tang = new V3(), q2 = new THREE.Quaternion();
+  const S = {grp, L, R, zL, zR, mL, myG, heads, u, La, Lm, plane, AC, MY, act: 0, T: 0};
+  S.update = (SL, act, dt, cyc = act) => {
+    const Zx = SL / 2 * u; S.Zx = Zx; S.act = act; S.T += dt;
+    L.g.position.x = -Zx; R.g.position.x = Zx; zL.position.x = -Zx; zR.position.x = Zx;
+    const tip = Zx - La; // vị trí đầu sợi actin (|x|)
+    for (const half of [L, R]) {
+      half.trops.forEach((h) => { h.rotation.x = act * .75; });
+      half.tnM.color.set(COL.tn).lerp(new THREE.Color(COL.tnCa), act); half.tnM.userData.em.set('#000000').lerp(new THREE.Color('#6b5200'), act * .5);
+    }
+    H.forEach((h, i) => {
+      const ax = Math.abs(h.x), over = ax > tip - .05;
+      let tilt = .55; // nghiêng về phía vạch Z (đã nạp năng lượng)
+      if (cyc > .02 && over) { const s = ((S.T * 1.6 + h.ph) % 1); tilt = s < .45 ? lerp(.55, -.55, ease(s / .45)) : lerp(-.55, .55, ease((s - .45) / .55)); tilt = lerp(.55, tilt, cyc); }
+      else tilt += Math.sin(S.T * 2 + h.ph * 6) * .04;
+      _q.setFromUnitVectors(YA, h.d); tang.crossVectors(XA, h.d).normalize();
+      q2.setFromAxisAngle(tang, -tilt * h.side); _q.premultiply(q2);
+      _v.set(h.x, h.y + h.d.y * .08 * k, h.z + h.d.z * .08 * k); _s.setScalar(1);
+      _m4.compose(_v, _q, _s); heads.setMatrixAt(i, _m4);
+    });
+    heads.instanceMatrix.needsUpdate = true;
+  };
+  S.update(opt.SL || 2.5, 0, 0);
+  heads.computeBoundingSphere();
+  return S;
+}
+
+// =====================================================================
+// CHƯƠNG 2 — CẤU TRÚC VI THỂ CỦA BẮP CƠ VÂN
+// =====================================================================
+const CH2 = {key: 'micro', tag: 'Chương 2 · Micro Teardown', title: 'Cấu trúc vi thể của bắp cơ vân', chip: 'Vi thể cơ',
+  group: new THREE.Group(), parts: [], levels: [], E: 0, Et: 0, nSteps: 4, minD: 4};
+scene.add(CH2.group); CH2.group.visible = false;
+{
+  const G = CH2.group;
+  const P = (id, info, obj, parent, anchor, opt = {}) => { const p = new Part(id, info, obj); if (parent) parent.add(p.obj); p.collect(); Object.assign(p, opt); CH2.parts.push(p); if (anchor) makeLabel(p.obj, anchor, info.ten, {part: p, ch: 1, pri: opt.pri || 0}); return p; };
+  const hexIn = (R, r, gap = 1.04) => { const out = [], d = r * 2 * gap; for (let i = -12; i <= 12; i++) for (let j = -12; j <= 12; j++) { const y = (j + (i % 2) * .5) * d, z = i * d * .866; if (Math.hypot(y, z) + r <= R) out.push([y, z]); } return out; };
+  const nearest = (L, y, z) => L.reduce((b, p, i) => (Math.hypot(p[0] - y, p[1] - z) < Math.hypot(L[b][0] - y, L[b][1] - z) ? i : b), 0);
+  const cylX = (r, len, seg = 24, open = false) => new THREE.CylinderGeometry(r, r, len, seg, 1, open).rotateZ(-Math.PI / 2);
+  // họa tiết
+  const striTex = (rep) => canvasTex(32, 512, (g, w, h) => {
+    const band = (a, b, c) => { g.fillStyle = c; g.fillRect(0, a * h, w, (b - a) * h); };
+    band(0, 1, '#f1d3cc'); band(.28, .72, '#c0605b'); band(.44, .56, '#cf7d76'); band(.495, .505, '#9d4a4a'); band(0, .012, '#6e5a8a'); band(.988, 1, '#6e5a8a');
+  }, [1, rep]);
+  const dotsTex = (n, col, bg, ring) => canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    const r = w / n / 2.3;
+    for (let i = 0; i < n * 1.2; i++) for (let j = 0; j < n + 1; j++) { const x = (j + (i % 2) * .5) * w / n, y = i * h / n * .87; if (Math.hypot(x - w / 2, y - h / 2) > w / 2 - r) continue; g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = col; g.fill(); }
+    if (ring) { g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 3, 0, 7); g.lineWidth = 6; g.strokeStyle = ring; g.stroke(); }
+  });
+  const capMats = (side, tex) => { const c = std('#ffffff', {map: tex, roughness: .6}); return [side, c, c]; };
+
+  // ---------- CẤP 1: BẮP CƠ ----------
+  const lv1 = new THREE.Group(); G.add(lv1); lv1.position.set(-16, 0, 0);
+  const FAS = hexIn(2.95, .58, 1.03), sFas = nearest(FAS, .9, 1.9);
+  const fasSide = std('#c86a62', {roughness: .55});
+  const fasIM = new THREE.InstancedMesh(cylX(.58, 10, 20), capMats(fasSide, dotsTex(7, '#c4635c', '#f1d6ca', '#f6e6dc')), FAS.length);
+  FAS.forEach(([y, z], i) => { _m4.compose(_v.set(1, y, z), _q.identity(), _s.setScalar(i === sFas ? 0.0001 : 1)); fasIM.setMatrixAt(i, _m4); });
+  fasIM.instanceMatrix.needsUpdate = true; lv1.add(fasIM);
+  const epiG = new THREE.Group(); lv1.add(epiG);
+  const epiShell = tubeGeo([new V3(-11.5, 0, 0), new V3(-8, 0, 0), new V3(-5, 0, 0), new V3(6, 0, 0)], (t) => { const r = lerp(.55, 3.3, sstep(t / .42)); return [r, r]; }, 40, 40, YA, false);
+  mesh(epiShell, tra('#e9c3b3', .5, {roughness: .5, side: THREE.DoubleSide}), null, epiG);
+  mesh(new THREE.CircleGeometry(3.3, 40).rotateY(Math.PI / 2), std('#f0d8cc', {roughness: .7, side: THREE.DoubleSide}), [5.98, 0, 0], epiG);
+  mesh(new THREE.TorusGeometry(3.3, .07, 8, 48).rotateY(Math.PI / 2), std('#e8bba8', {roughness: .5}), [6.0, 0, 0], epiG);
+  const epi = P('epi', I('Bắp cơ và màng ngoài cơ', 'Skeletal muscle · epimysium', 'Cấp 1 · Bắp cơ',
+    'Bắp cơ là cơ quan co rút; màng ngoài cơ (epimysium) bọc toàn bộ bắp, giữ hình dạng và truyền lực tới gân.',
+    'Epimysium là mô liên kết đặc; bên trong chia thành nhiều bó sợi cơ, xen giữa có mạch máu và thần kinh.',
+    {'Cơ vân trong cơ thể': 'khoảng 30–40 % khối lượng', 'Số sợi cơ (cơ nhị đầu)': 'hàng trăm nghìn (ước tính)', 'Số cơ vân': 'khoảng 600 cơ'},
+    'Bắp cơ — bao ngoài là màng ngoài cơ (epimysium)'), epiG, null, [-1, 3.3, .3], {shell: true});
+  const tendon2 = P('tendon2', I('Gân', 'Tendon', 'Cấp 1 · Bắp cơ',
+    'Nối bắp cơ vào xương, truyền lực co cơ thành chuyển động.',
+    'Các lớp màng cơ (epimysium, perimysium, endomysium) hội tụ và liền với sợi collagen của gân.',
+    {'Thành phần': 'collagen type I xếp song song', 'Độ giãn tối đa trước khi tổn thương': 'khoảng 4–8 % (ước tính)'},
+    'Gân nối bắp cơ vào xương'), mesh(tubeGeo([new V3(-15, 0, 0), new V3(-11, 0, 0), new V3(-7.5, 0, 0)], (t) => { const r = lerp(.35, 1.6, t * t); return [r, r * .7]; }, 20, 20, YA), std('#ecdcc0', {roughness: .4})), lv1, [-12.5, .6, 0]);
+  makeLabel(epiG, [6.0, -1.9, 2.0], 'Bó sợi cơ', {ch: 1, key: 'fasOnMus', onClick: () => APP.select(CH2.byId.fas, true)});
+
+  // ---------- CẤP 2: BÓ SỢI CƠ ----------
+  const lv2 = new THREE.Group(); G.add(lv2);
+  const FIB = hexIn(1.42, .24, 1.06), sFib = nearest(FIB, .55, .75);
+  const fibSide = std('#d0766d', {roughness: .5, map: striTex(26)});
+  const fibIM = new THREE.InstancedMesh(cylX(.24, 9, 14), capMats(fibSide, dotsTex(9, '#c96a63', '#f4ddd6', '#fbeee8')), FIB.length);
+  FIB.forEach(([y, z], i) => { _m4.compose(_v.set(0, y, z), _q.identity(), _s.setScalar(i === sFib ? 0.0001 : 1)); fibIM.setMatrixAt(i, _m4); });
+  fibIM.instanceMatrix.needsUpdate = true; lv2.add(fibIM);
+  const periG = new THREE.Group(); lv2.add(periG);
+  mesh(cylX(1.58, 9, 36, true), tra('#f0d6c6', .42, {side: THREE.DoubleSide}), null, periG);
+  for (const sx of [1, -1]) mesh(new THREE.CircleGeometry(1.57, 36).rotateY(sx * Math.PI / 2), std('#f3e0d6', {roughness: .7}), [4.49 * sx, 0, 0], periG);
+  const fas = P('fas', I('Bó sợi cơ và màng bó cơ', 'Fascicle · perimysium', 'Cấp 2 · Bó sợi cơ',
+    'Nhóm nhiều sợi cơ chạy song song, co cùng nhau; bó lớn cho lực mạnh, bó nhỏ cho cử động tinh.',
+    'Màng bó cơ (perimysium) bọc mỗi bó, chứa mạch máu và nhánh thần kinh đi vào từng sợi.',
+    {'Số sợi mỗi bó': 'khoảng 10 – vài trăm sợi', 'Đường kính bó': 'khoảng 0,5–2 mm (ước tính)'},
+    'Bó sợi cơ — nhiều sợi cơ bọc trong màng bó cơ'), periG, null, [4.5, 1.0, 1.0], {pri: 1});
+  fas.add(fasIM);
+  makeLabel(periG, [4.5, -.7, -.6], 'Sợi cơ', {ch: 1, key: 'fibOnFas', onClick: () => APP.select(CH2.byId.fib, true)});
+
+  // ---------- CẤP 3: SỢI CƠ (TẾ BÀO CƠ) ----------
+  const lv3 = new THREE.Group(); G.add(lv3);
+  const MF = hexIn(1.2, .155, 1.08), sMf = nearest(MF, .45, .5);
+  const mfSide = std('#d67f75', {roughness: .5, map: striTex(16)});
+  const mfIM = new THREE.InstancedMesh(cylX(.155, 8, 12), capMats(mfSide, dotsTex(6, '#a65a68', '#f1dcd6')), MF.length);
+  MF.forEach(([y, z], i) => { _m4.compose(_v.set(0, y, z), _q.identity(), _s.setScalar(i === sMf ? 0.0001 : 1)); mfIM.setMatrixAt(i, _m4); });
+  mfIM.instanceMatrix.needsUpdate = true; lv3.add(mfIM);
+  const sarcG = new THREE.Group(); lv3.add(sarcG);
+  mesh(cylX(1.36, 8, 40, true), tra('#e8a99c', .32, {side: THREE.DoubleSide, roughness: .4}), null, sarcG);
+  for (const sx of [1, -1]) mesh(new THREE.CircleGeometry(1.35, 40).rotateY(sx * Math.PI / 2), std('#f2dcd4', {roughness: .7}), [3.99 * sx, 0, 0], sarcG);
+  const fib = P('fib', I('Sợi cơ (tế bào cơ)', 'Muscle fiber · sarcolemma', 'Cấp 3 · Sợi cơ',
+    'Đơn vị tế bào của cơ: nhận xung thần kinh và co rút.',
+    'Tế bào hình trụ dài, nhiều nhân, màng tế bào gọi là màng sợi cơ (sarcolemma), bên ngoài có màng mỏng (endomysium). Bên trong chứa hàng trăm đến hàng nghìn tơ cơ và lưới nội cơ tương.',
+    {'Đường kính': 'khoảng 10–100 µm', 'Chiều dài': 'vài mm tới hơn 10 cm', 'Số nhân': 'hàng trăm nhân mỗi sợi'},
+    'Sợi cơ — tế bào hình trụ dài, nhiều nhân'), sarcG, null, [0, 1.36, .25], {pri: 1});
+  fib.add(fibIM);
+  // nhân
+  const nucG = new THREE.Group(); lv3.add(nucG);
+  [[-2.6, .4], [-.6, 2.3], [1.6, 4.1], [3.0, 1.0], [-3.4, 3.7], [.6, 5.5]].forEach(([x, a]) => { const m = mesh(new THREE.SphereGeometry(1, 20, 14), std('#9b8cc9', {roughness: .45}), [x, Math.cos(a) * 1.22, Math.sin(a) * 1.22], nucG); m.scale.set(.5, .16, .16); m.rotation.x = a; });
+  P('nuc', I('Nhân tế bào', 'Nuclei', 'Cấp 3 · Sợi cơ',
+    'Điều khiển tổng hợp protein (actin, myosin…) cho sợi cơ.',
+    'Sợi cơ hình thành do nhiều tế bào tiền thân hợp lại nên có nhiều nhân, nằm sát dưới màng sợi cơ.',
+    {'Vị trí': 'sát màng sợi cơ', 'Nguồn gốc': 'hợp bào từ nguyên bào cơ'},
+    'Nhiều nhân nằm sát màng sợi cơ'), nucG, null, [1.6, -.55, 1.2]);
+  // lưới nội cơ tương + ống T
+  const srG = new THREE.Group(); lv3.add(srG);
+  const outer = MF.filter(([y, z]) => Math.hypot(y, z) > .7);
+  const ringG = new THREE.TorusGeometry(.2, .028, 6, 14).rotateY(Math.PI / 2);
+  const srM = tra('#9fc3e0', .85, {roughness: .3});
+  const srIM = new THREE.InstancedMesh(ringG, srM, outer.length * 14); let ni = 0;
+  outer.forEach(([y, z]) => { for (let i = 0; i < 14; i++) { _m4.makeTranslation(-3.6 + i * .554, y, z); srIM.setMatrixAt(ni++, _m4); } });
+  srIM.instanceMatrix.needsUpdate = true; srIM.computeBoundingSphere(); srG.add(srIM);
+  const lg = outer.map(([y, z]) => { const c = cylX(.022, 7.4, 4); c.translate(0, y + .19, z); return c; });
+  mesh(mergeGeometries(lg), srM, null, srG);
+  const ttM = tra('#7fa7c9', .55, {roughness: .4});
+  for (let i = 0; i < 14; i++) mesh(new THREE.TorusGeometry(1.37, .016, 4, 40).rotateY(Math.PI / 2), ttM, [-3.6 + i * .554 + .14, 0, 0], srG);
+  P('sr', I('Lưới nội cơ tương và ống T', 'Sarcoplasmic reticulum · T-tubules', 'Cấp 3 · Sợi cơ',
+    'Kho dự trữ ion Ca²⁺. Khi điện thế lan vào ống T, lưới nội cơ tương mở kênh xả Ca²⁺ ra quanh tơ cơ để khởi động co cơ.',
+    'Mạng ống màng bao quanh từng tơ cơ; ống T là chỗ màng sợi cơ lõm sâu vào trong, nằm sát hai bể tận của lưới (bộ ba).',
+    {'Ca²⁺ bào tương khi nghỉ': 'khoảng 0,1 µM', 'Khi co': 'tăng khoảng 10–100 lần', 'Bơm thu hồi': 'bơm SERCA (dùng ATP)'},
+    'Lưới nội cơ tương — kho dự trữ Ca²⁺'), srG, null, [-1.1, 1.0, .95]);
+
+  // ---------- CẤP 4a: TƠ CƠ ----------
+  const lv4 = new THREE.Group(); G.add(lv4);
+  const myoG = new THREE.Group(); lv4.add(myoG);
+  const mfDisp = std('#ffffff', {map: striTex(3.5), roughness: .45});
+  mesh(cylX(.75, 7, 40), [mfDisp, ...capMats(null, canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#f2ddd6'; g.fillRect(0, 0, w, h); for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) { const x = (j + (i % 2) * .5) * 22, y = i * 19; if (Math.hypot(x - 128, y - 128) > 118) continue; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fillStyle = '#d9a75e'; g.fill(); g.beginPath(); g.arc(x + 11, y + 6, 3, 0, 7); g.fillStyle = '#6fae86'; g.fill(); } })).slice(1)], null, myoG);
+  const myo = P('myo', I('Tơ cơ (myofibril)', 'Myofibril', 'Cấp 4 · Tơ cơ',
+    'Bộ máy co rút của sợi cơ: chuỗi sarcomere nối tiếp nhau, cùng ngắn lại khi co.',
+    'Vân tối (dải A, chứa myosin) xen vân sáng (dải I, chỉ có actin) tạo vẻ “vân” của cơ vân; vạch Z chia tơ cơ thành từng sarcomere.',
+    {'Đường kính': 'khoảng 1–2 µm', 'Mỗi tơ cơ dài 1 cm chứa': 'khoảng 4.000 sarcomere', 'Dải A': 'khoảng 1,6 µm (không đổi khi co)'},
+    'Tơ cơ — chuỗi sarcomere nối tiếp, vân sáng xen vân tối'), myoG, null, [-2.6, .75, .1], {pri: 1});
+  myo.add(mfIM);
+  makeLabel(myoG, [-.57, -.72, .2], 'Dải A (vân tối)', {ch: 1, key: 'bandA', onClick: () => APP.select(myo, true)});
+  makeLabel(myoG, [.45 + .05, -.2, .73], 'Dải I (vân sáng)', {ch: 1, key: 'bandI', onClick: () => APP.select(myo, true)});
+  makeLabel(myoG, [1.0, .72, .1], 'Vạch Z', {ch: 1, key: 'bandZ', onClick: () => APP.select(CH2.byId.zl, true)});
+
+  // ---------- CẤP 4b: SARCOMERE ----------
+  const sc = buildSarc({u: 3.2, layout: 'hex', SL: 2.5});
+  const lv5 = new THREE.Group(); G.add(lv5); lv5.add(sc.grp); CH2.sarc = sc;
+  const zP = P('zl', I('Vạch Z (đĩa Z)', 'Z-disc', 'Cấp 4 · Sarcomere',
+    'Giới hạn hai đầu một sarcomere và neo các sợi actin.',
+    'Mạng protein (chủ yếu α-actinin) đan như lưới; khi co, hai vạch Z tiến lại gần nhau.',
+    {'Khoảng cách Z–Z (độ dài sarcomere)': 'khoảng 2,0–3,6 µm (ước tính)', 'Protein chính': 'α-actinin'},
+    'Vạch Z — ranh giới hai đầu sarcomere'), new THREE.Group(), lv5, null);
+  zP.add(sc.zL, sc.zR); makeLabel(sc.zR, [0, 1.75, .2], 'Vạch Z', {part: zP, ch: 1});
+  const aP = P('act', I('Sợi actin (sợi mảnh)', 'Thin filament · actin', 'Cấp 4 · Sarcomere',
+    'Sợi mảnh gắn vào vạch Z; bị đầu myosin bám vào và kéo trượt về giữa sarcomere.',
+    'Hai chuỗi phân tử actin hình cầu xoắn vào nhau; dọc rãnh xoắn có tropomyosin và troponin.',
+    {'Đường kính': 'khoảng 7 nm', 'Chiều dài': 'khoảng 1 µm', 'Số actin quanh 1 myosin': '6'},
+    'Sợi actin — sợi mảnh gắn vào vạch Z'), new THREE.Group(), lv5, null);
+  aP.add(sc.L.beads, sc.R.beads); makeLabel(sc.R.beads, [-1.2, .66, .55], 'Sợi actin', {part: aP, ch: 1, pri: 1});
+  const tP = P('tt', I('Troponin và tropomyosin', 'Troponin · tropomyosin', 'Cấp 4 · Sarcomere',
+    'Bộ “khóa” của sợi actin: khi cơ nghỉ, tropomyosin che các vị trí gắn myosin.',
+    'Tropomyosin là sợi dài nằm dọc rãnh actin; troponin gồm 3 tiểu phần, trong đó troponin C gắn Ca²⁺ làm tropomyosin dịch đi, mở khóa.',
+    {'Mỗi tropomyosin phủ': 'khoảng 7 phân tử actin', 'Troponin C gắn': 'tới 4 ion Ca²⁺ (cơ vân)'},
+    'Troponin và tropomyosin che vị trí gắn khi cơ nghỉ'), new THREE.Group(), lv5, null);
+  tP.add(...sc.L.trops, ...sc.R.trops); makeLabel(sc.L.trops[0], [1.6, .12, .12], 'Troponin – tropomyosin', {part: tP, ch: 1});
+  const mP = P('mys', I('Sợi myosin (sợi dày) và đầu cầu ngang', 'Thick filament · myosin heads', 'Cấp 4 · Sarcomere',
+    'Động cơ phân tử: đầu myosin dùng ATP để bám, gập và kéo sợi actin.',
+    'Mỗi sợi dày gồm khoảng 300 phân tử myosin; đuôi bó lại thành thân, đầu chĩa ra ngoài về phía actin (cầu ngang), vùng giữa trơn không có đầu.',
+    {'Đường kính': 'khoảng 15 nm', 'Chiều dài': 'khoảng 1,6 µm', 'Mỗi nhịp kéo': 'khoảng 5–10 nm, tiêu tốn 1 ATP'},
+    'Sợi myosin — đầu cầu ngang hướng về actin'), new THREE.Group(), lv5, null);
+  mP.add(sc.myG); makeLabel(sc.myG, [2.0, -1.15, .3], 'Sợi myosin', {part: mP, ch: 1, pri: 1}); makeLabel(sc.myG, [-2.3, 1.42, .25], 'Đầu myosin (cầu ngang)', {part: mP, ch: 1});
+  const mlP = P('ml', I('Vạch M', 'M-line', 'Cấp 4 · Sarcomere',
+    'Đường giữa sarcomere, giữ các sợi myosin thẳng hàng.',
+    'Gồm protein myomesin nối ngang các sợi dày; nằm giữa vùng H (chỉ có myosin).',
+    {'Vị trí': 'chính giữa sarcomere'},
+    'Vạch M — giữ các sợi myosin thẳng hàng'), new THREE.Group(), lv5, null);
+  mlP.add(sc.mL); makeLabel(sc.mL, [0, -1.3, .1], 'Vạch M', {part: mlP, ch: 1});
+
+  // ---------- cấp bậc & vị trí ----------
+  const SLOT = (p, s) => ({p: new V3(...p), s: new V3(...s)});
+  CH2.levels = [
+    {n: 0, obj: lv1, disp: SLOT([-16, 0, 0], [1, 1, 1]), ten: 'Bắp cơ', size: 'vài cm'},
+    {n: 1, obj: lv2, disp: SLOT([-1.6, 0, 0], [1, 1, 1]), len: 9, slot: SLOT([1, FAS[sFas][0], FAS[sFas][1]], [10 / 9, .58 / 1.58, .58 / 1.58]), ten: 'Bó sợi cơ', size: '≈ 1 mm'},
+    {n: 2, obj: lv3, disp: SLOT([8.2, 0, 0], [1, 1, 1]), len: 8, slot: SLOT([0, FIB[sFib][0], FIB[sFib][1]], [9 / 8, .24 / 1.36, .24 / 1.36]), ten: 'Sợi cơ', size: '10–100 µm'},
+    {n: 3, obj: lv4, disp: SLOT([17.2, 0, 0], [1, 1, 1]), len: 7, slot: SLOT([0, MF[sMf][0], MF[sMf][1]], [8 / 7, .155 / .75, .155 / .75]), ten: 'Tơ cơ', size: '1–2 µm'},
+    {n: 4, obj: lv5, disp: SLOT([27.6, 0, 0], [1, 1, 1]), len: 8, slot: SLOT([0, 0, 0], [2 / 8, .75 / 1.75, .75 / 1.75]), ten: 'Sarcomere', size: '2–3 µm'},
+  ];
+  CH2.levels.forEach((lv) => {
+    const o = new THREE.Object3D(); o.position.copy(lv.disp.p).add(new V3(0, [3.3, 1.6, 1.4, .8, 1.8][lv.n] + .2, 0)); G.add(o);
+    lv.tag = makeLabel(o, [0, 0, 0], `<b>${lv.n + 1}</b>${lv.ten}<small>${lv.size}</small>`, {grp: true, ch: 1, pri: -1, onClick: () => APP.goStep(Math.max(0, lv.n))});
+  });
+  CH2.byId = Object.fromEntries(CH2.parts.map((p) => [p.id, p]));
+}
+CH2.levelP = (k, E) => clamp(E * 4 - (k - 1));
+CH2.explode = function (E) {
+  const L = this.levels; L[0].obj.position.copy(L[0].disp.p); L[0].obj.scale.copy(L[0].disp.s);
+  for (let k = 1; k < L.length; k++) {
+    const lv = L[k], par = L[k - 1].obj, p = this.levelP(k, E); lv.p = p;
+    const sp = par.position.clone().add(lv.slot.p.clone().multiply(par.scale)), ss = lv.slot.s.clone().multiply(par.scale);
+    const a = ease(seg(p, 0, .32)), b = ease(seg(p, .25, 1));
+    const len = lv.len * ss.x;
+    const p1 = sp.clone().add(new V3(len * 1.05 * a, 0, 0));
+    lv.obj.position.lerpVectors(p1, lv.disp.p, b);
+    lv.obj.position.y += Math.sin(Math.PI * b) * 1.2; lv.obj.position.z += Math.sin(Math.PI * b) * 1.6;
+    lv.obj.scale.set(Math.exp(lerp(Math.log(ss.x), 0, b)), Math.exp(lerp(Math.log(ss.y), 0, b)), Math.exp(lerp(Math.log(ss.z), 0, b)));
+  }
+  L[0].p = 1;
+};
+CH2.focusN = () => Math.round(CH2.E * 4);
+CH2.steps = [
+  'Mặt cắt ngang bắp cơ: nhiều bó sợi cơ bọc trong màng ngoài cơ',
+  'Kéo ra một bó sợi cơ — hàng chục sợi cơ song song',
+  'Một sợi cơ là một tế bào dài, nhiều nhân, chứa tơ cơ và lưới nội cơ tương',
+  'Tơ cơ có vân sáng – tối lặp lại: mỗi đoạn giữa hai vạch Z là một sarcomere',
+  'Sarcomere: actin mảnh gắn vạch Z, myosin dày ở giữa với các đầu cầu ngang'];
+CH2.camFor = function (n) {
+  const T = [[-15, 0, 0, 11], [-5, 0, 0, 9.5], [7, 0, 0, 7.8], [16.5, 0, 0, 6.2], [27.6, 0, 0, 6.4]][clamp(n, 0, 4)];
+  return {tgt: new V3(T[0], T[1], T[2]), dir: n === 4 ? new V3(.42, .42, 1) : new V3(.75, .38, 1), r: T[3]};
+};
+CH2.labelsWant = function (r, n) {
+  if (r.key === 'fasOnMus') return n === 0;
+  if (r.key === 'fibOnFas') return n === 1;
+  if (r.key && r.key.startsWith('band')) return n === 3;
+  const p = r.part;
+  if (!p) { const lv = this.levels.find((l) => l.tag === r); return lv && lv.n !== n && (lv.n === 0 || lv.p > .7) && n > 0 && Math.abs(lv.n - n) <= 2; }
+  const map = {0: ['epi', 'tendon2'], 1: ['fas'], 2: ['fib', 'nuc', 'sr'], 3: ['myo'], 4: ['zl', 'act', 'tt', 'mys', 'ml']};
+  return (map[n] || []).includes(p.id);
+};
+CH2.content = () => ({
+  p: 'Phóng to mặt cắt một bắp cơ vân và kéo tách bốn cấp lồng nhau: bắp cơ → bó sợi cơ → sợi cơ (tế bào) → tơ cơ và sarcomere — đơn vị co rút nhỏ nhất.',
+  kv: {'Thứ bậc': 'bắp cơ → bó → sợi → tơ cơ → sarcomere', 'Đường kính sợi cơ': 'khoảng 10–100 µm', 'Đường kính tơ cơ': 'khoảng 1–2 µm', 'Độ dài sarcomere': 'khoảng 2,0–3,6 µm (ước tính)', 'Sợi actin / myosin': 'khoảng 7 nm / 15 nm'},
+});
+
+// =====================================================================
+// CHƯƠNG 3 — CƠ CHẾ CO CƠ VÀ ĐÒN BẨY KHỚP KHUỶU
+// (nhìn từ phía ngoài cánh tay: x+ phía trước, y+ lên trên, trục khuỷu = trục z tại gốc tọa độ)
+// =====================================================================
+const CH3 = {key: 'contract', tag: 'Chương 3 · Cơ chế vận động', title: 'Co cơ và đòn bẩy khớp khuỷu', chip: 'Co cơ & đòn bẩy',
+  group: new THREE.Group(), parts: [], E: 0, Et: 0, nSteps: 0, minD: 5, stage: -1, u: 0, TH0: 5, TH1: 120, CYC: 8};
+scene.add(CH3.group); CH3.group.visible = false;
+{
+  const G = CH3.group, V = (x, y, z) => new V3(x, y, z);
+  const P = (id, info, obj, parent, anchor, opt = {}) => { const p = new Part(id, info, obj); (parent || G).add(p.obj); p.collect(); Object.assign(p, opt); CH3.parts.push(p); if (anchor) makeLabel(p.obj, anchor, info.ten, {part: p, ch: 2, pri: opt.pri || 0}); return p; };
+  const boneM = () => std('#efe4cf', {roughness: .6});
+  const arm = new THREE.Group(); G.add(arm); CH3.arm = arm;
+  const fore = new THREE.Group(); arm.add(fore); CH3.fore = fore;
+
+  // ---------- XƯƠNG ----------
+  const hum = new THREE.Group(), hM = boneM();
+  mesh(new THREE.SphereGeometry(1.25, 24, 18), hM, [-.3, 15.6, 0], hum);
+  mesh(tubeGeo([V(-.15, 14.8, 0), V(.05, 8, 0), V(0, 2.2, 0)], (t) => { const r = .62 + .1 * Math.max(0, 1 - t * 4); return [r, r]; }, 30, 16), hM, null, hum);
+  const fl = mesh(new THREE.SphereGeometry(1, 24, 18), hM, [0, 1.35, 0], hum); fl.scale.set(.82, 1.25, 1.72);
+  mesh(new THREE.CylinderGeometry(.72, .72, 2.5, 28).rotateX(Math.PI / 2), hM, null, hum);
+  for (const z of [-1.75, 1.6]) mesh(new THREE.SphereGeometry(.38, 14, 10), hM, [0, 1.15, z], hum);
+  P('hum', I('Xương cánh tay', 'Humerus', 'Bộ xương khuỷu',
+    'Đòn cố định của hệ đòn bẩy; đầu dưới tạo ròng rọc và lồi cầu khớp với xương trụ, xương quay.',
+    'Xương dài, đầu trên khớp vai; đầu dưới có ròng rọc (khớp xương trụ) và chỏm con (khớp xương quay).',
+    {'Chiều dài': 'khoảng 30–33 cm', 'Vai trò trong đòn bẩy': 'giá đỡ nguyên ủy của cơ'},
+    'Xương cánh tay — giá đỡ cố định'), hum, arm, [.45, 9, .55]);
+  const uln = new THREE.Group(), uM = boneM();
+  const ol = mesh(new THREE.SphereGeometry(1, 20, 14), uM, [-.98, .45, -.45], uln); ol.scale.set(.5, .85, .55);
+  mesh(new THREE.TorusGeometry(1.14, .27, 12, 32, Math.PI * .85).rotateZ(Math.PI * .82), uM, [0, 0, -.45], uln);
+  mesh(tubeGeo([V(-.3, -1.05, -.45), V(-.15, -7, -.4), V(-.05, -13, -.35)], (t) => { const r = .44 - t * .14; return [r, r]; }, 30, 14), uM, null, uln);
+  mesh(new THREE.SphereGeometry(.4, 14, 10), uM, [-.05, -13.15, -.35], uln);
+  fore.add(uln);
+  P('uln', I('Xương trụ', 'Ulna', 'Bộ xương khuỷu',
+    'Tạo khớp bản lề với ròng rọc xương cánh tay; mỏm khuỷu là nơi bám của cơ tam đầu.',
+    'Khuyết ròng rọc ôm lấy ròng rọc xương cánh tay, chỉ cho phép gập – duỗi quanh một trục.',
+    {'Chiều dài': 'khoảng 25–27 cm', 'Mỏm khuỷu': 'điểm bám gân cơ tam đầu'},
+    'Xương trụ — bản lề khuỷu và mỏm khuỷu'), uln, fore, [-.45, -8.5, -.35]);
+  const rad = new THREE.Group(), rM = boneM();
+  mesh(new THREE.CylinderGeometry(.52, .52, .38, 24), rM, [.15, -1.15, .62], rad);
+  mesh(tubeGeo([V(.2, -1.3, .62), V(.35, -7, .5), V(.45, -13, .35)], (t) => { const r = .3 + t * .22; return [r, r]; }, 30, 14), rM, null, rad);
+  mesh(new THREE.SphereGeometry(.27, 12, 10), rM, [.5, -2.3, .58], rad);
+  fore.add(rad);
+  P('rad', I('Xương quay', 'Radius', 'Bộ xương khuỷu',
+    'Đòn chuyển động: nhận lực kéo của cơ nhị đầu ở lồi củ quay và xoay quanh trục khuỷu.',
+    'Chỏm xương quay tiếp khớp với chỏm con xương cánh tay; lồi củ quay cách trục khuỷu khoảng 4–5 cm.',
+    {'Chiều dài': 'khoảng 23–25 cm', 'Điểm đặt lực cơ nhị đầu': 'lồi củ quay, cách trục khoảng 4–5 cm'},
+    'Xương quay — điểm đặt lực của cơ nhị đầu'), rad, fore, [.75, -10, .5]);
+  // bàn tay + vật nặng
+  const hand = new THREE.Group(), skin = tra('#e2a98c', .78, {roughness: .6});
+  const palm = mesh(new THREE.SphereGeometry(1, 20, 16), skin, [.3, -15.2, 0], hand); palm.scale.set(.6, 1.7, 1.15);
+  const fing = mesh(new THREE.SphereGeometry(1, 20, 16), skin, [1.05, -16.6, 0], hand); fing.scale.set(.5, 1.15, 1.05); fing.rotation.z = .9;
+  const th = mesh(new THREE.CapsuleGeometry(.28, .9, 6, 10), skin, [1.0, -14.5, .9], hand); th.rotation.z = -.6;
+  mesh(new THREE.SphereGeometry(1.1, 24, 18), std('#9fb3c6', {roughness: .35}), [1.85, -15.7, 0], hand);
+  fore.add(hand);
+  P('hand', I('Bàn tay và vật nặng (tải)', 'Load', 'Hệ đòn bẩy',
+    'Điểm đặt của tải trọng: càng xa trục khuỷu, cơ càng phải sinh lực lớn.',
+    'Khuỷu là đòn bẩy loại 3: lực cơ đặt giữa trục và tải. Cánh tay đòn của tải (khoảng 30–35 cm) dài gấp khoảng 7–8 lần cánh tay đòn của cơ nhị đầu.',
+    {'Cánh tay đòn tải': 'khoảng 30–35 cm', 'Lực cơ cần': 'khoảng 7–8 × trọng lượng tải'},
+    'Vật nặng trong tay — đòn bẩy loại 3'), hand, fore, [1.85, -14.6, .4]);
+
+  // ---------- KHỚP ----------
+  P('cartE', I('Sụn khớp khuỷu', 'Articular cartilage', 'Khớp khuỷu',
+    'Lớp sụn trơn bọc ròng rọc và chỏm con, giúp xương trượt êm khi gập – duỗi.',
+    'Sụn hyaline không mạch máu, được dịch khớp nuôi dưỡng.',
+    {'Độ dày': 'khoảng 1–2 mm (ước tính)'},
+    'Sụn khớp giúp xương trượt êm'), mesh(new THREE.CylinderGeometry(.83, .83, 2.5, 32, 1, true).rotateX(Math.PI / 2), tra('#a9cdd5', .78, {side: THREE.DoubleSide, roughness: .3})), arm, [.55, -.6, 1.25]);
+  const capsE = P('capsE', I('Bao khớp và dịch khớp', 'Joint capsule · synovial fluid', 'Khớp khuỷu',
+    'Bao kín ổ khớp; dịch khớp bôi trơn để sụn trượt gần như không ma sát.',
+    'Màng hoạt dịch lót trong bao khớp tiết dịch nhớt giàu acid hyaluronic.',
+    {'Ma sát sụn – sụn': 'rất thấp, khoảng 0,001–0,03'},
+    'Dịch khớp bôi trơn ổ khớp'), mesh(new THREE.SphereGeometry(1, 28, 20), tra('#e8c27a', .18, {roughness: .2})), arm, [-1.2, -1.0, 1.3], {shell: true});
+  capsE.obj.scale.set(1.7, 1.95, 1.9);
+  const ligG = new THREE.Group(), ligM = std('#9fd1b0', {roughness: .45}), cyl1 = new THREE.CylinderGeometry(.13, .13, 1, 10);
+  const ligs = [[V(-.15, .95, -1.45), V(-.1, -1.75, -.78)], [V(.02, .95, 1.45), V(.25, -1.35, 1.1)]].map(([a, b]) => ({a, b, m: mesh(cyl1, ligM, null, ligG)}));
+  P('ligE', I('Dây chằng bên khuỷu', 'Collateral ligaments', 'Khớp khuỷu',
+    'Giữ trục xoay của khớp cố định, chống trật sang hai bên khi cẳng tay gập – duỗi.',
+    'Hai dây chằng bên (trong và ngoài) bám gần trục xoay nên gần như không đổi độ dài khi gập.',
+    {'Vị trí': 'hai bên khớp, sát trục xoay'},
+    'Dây chằng giữ trục xoay của khuỷu'), ligG, arm, null);
+  makeLabel(ligs[1].m, [0, -.2, .15], 'Dây chằng bên', {part: CH3.parts[CH3.parts.length - 1], ch: 2});
+
+  // ---------- CƠ (lưới cập nhật theo góc khớp) ----------
+  const M = 20, SEG = 36;
+  const bic = new THREE.Group(), bicM = std('#c86a62', {roughness: .55}), tenM = std('#ecdcc0', {roughness: .4});
+  const bicBelly = mesh(loftGeo(SEG + 1, M, true), bicM, null, bic), bicTen = mesh(loftGeo(13, 10, true), tenM, null, bic);
+  mesh(tubeGeo([V(.6, 15.2, .25), V(1.0, 13.3, .25), V(1.3, 11.5, .25)], () => [.17, .17], 12, 10), tenM, null, bic);
+  const bicP = P('bic', I('Cơ nhị đầu cánh tay (chủ vận)', 'Biceps brachii · agonist', 'Cơ vận động khuỷu',
+    'Cơ chủ vận khi gập khuỷu: co ngắn lại, kéo xương quay quay lên quanh trục khớp.',
+    'Hai đầu bám ở xương vai, bụng cơ nằm trước xương cánh tay, gân bám vào lồi củ quay. Khi co, bụng cơ ngắn lại và phồng lên vì thể tích gần như không đổi.',
+    {'Tỉ lệ đòn bẩy': 'khoảng 1 : 7–8', 'Rút ngắn tối đa': 'khoảng 30–40 % chiều dài (ước tính)', 'Thần kinh': 'thần kinh cơ bì'},
+    'Cơ nhị đầu (chủ vận) co ngắn, kéo cẳng tay gập lên'), bic, arm, null, {pri: 1});
+  CH3.bicLbl = makeLabel(bicBelly, [0, 0, 0], bicP.info.ten, {part: bicP, ch: 2, pri: 1});
+  const tri = new THREE.Group(), triM = std('#c27a72', {roughness: .55});
+  const triBelly = mesh(loftGeo(SEG + 1, M, true), triM, null, tri), triTen = mesh(loftGeo(17, 10, true), tenM, null, tri);
+  mesh(tubeGeo([V(-.75, 14.6, 0), V(-1.2, 13.4, 0), V(-1.55, 12.3, 0)], () => [.26, .3], 10, 10), tenM, null, tri);
+  const triP = P('tri', I('Cơ tam đầu cánh tay (đối kháng)', 'Triceps brachii · antagonist', 'Cơ vận động khuỷu',
+    'Cơ đối kháng khi gập khuỷu: giãn ra có kiểm soát để chuyển động mượt; khi duỗi khuỷu nó lại là cơ chủ vận.',
+    'Ba đầu ở mặt sau cánh tay hợp thành gân bám vào mỏm khuỷu xương trụ.',
+    {'Vai trò khi gập': 'giãn có kiểm soát (phanh)', 'Thần kinh': 'thần kinh quay'},
+    'Cơ tam đầu (đối kháng) giãn có kiểm soát'), tri, arm, null, {pri: 1});
+  CH3.triLbl = makeLabel(triBelly, [0, 0, 0], triP.info.ten, {part: triP, ch: 2, pri: 1});
+
+  // ---------- NƠRON VẬN ĐỘNG ----------
+  const neu = new THREE.Group(), nM = std('#e3c7a6', {roughness: .45});
+  const soma = mesh(new THREE.IcosahedronGeometry(.7, 2), nM, [8.5, 18.6, 1.8], neu);
+  for (let i = 0; i < 6; i++) { const c = mesh(new THREE.ConeGeometry(.14, 1.1, 6), nM, null, soma); const a = i * 1.05; c.position.set(Math.cos(a) * .75, Math.sin(a) * .75, 0); c.rotation.z = a - Math.PI / 2; }
+  const axon = mesh(new THREE.BufferGeometry(), nM, null, neu);
+  const pulse = mesh(new THREE.SphereGeometry(.34, 16, 12), std('#ffd166', {emissive: '#ffb703', emissiveIntensity: 1.2, transparent: true, opacity: .95}), null, neu);
+  const neuP = P('neuron', I('Nơron vận động', 'Motor neuron', 'Kích hoạt thần kinh – cơ',
+    'Dẫn xung điện từ não – tủy sống tới cơ; một nơron cùng các sợi cơ nó chi phối gọi là một đơn vị vận động.',
+    'Thân nơron nằm trong sừng trước tủy sống; sợi trục có bao myelin dẫn xung nhảy cóc rất nhanh, đầu tận cùng phân nhánh tới từng sợi cơ.',
+    {'Tốc độ dẫn truyền': 'khoảng 50–100 m/s', 'Sợi cơ / đơn vị vận động': 'vài sợi (cơ mắt) tới hàng nghìn (cơ chân)'},
+    'Xung điện chạy dọc nơron vận động tới cơ'), neu, arm, null);
+  makeLabel(soma, [0, .9, 0], 'Nơron vận động <small>từ tủy sống</small>', {part: neuP, ch: 2});
+  pulse.userData.noPick = true;
+
+  // ---------- KHUNG PHÓNG TO: KHE TIẾP HỢP ----------
+  const nmj = new THREE.Group(); nmj.position.set(26.5, 10.5, 0); G.add(nmj); CH3.nmj = nmj;
+  const ringTube = (rx, ry, col = '#d9cbbd') => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(new THREE.EllipseCurve(0, 0, rx, ry).getPoints(80).map((p) => new V3(p.x, p.y, 0)), true), 120, .06, 6, true), basic(col, .9));
+  nmj.add(ringTube(6.3, 6.3));
+  const stri6 = canvasTex(32, 512, (g, w, h) => { g.fillStyle = '#f0d0c8'; g.fillRect(0, 0, w, h); g.fillStyle = '#c96c64'; g.fillRect(0, h * .28, w, h * .44); g.fillStyle = '#7a6a96'; g.fillRect(0, 0, w, 6); }, [1, 7]);
+  const fibN = mesh(new THREE.CylinderGeometry(2, 2, 10.6, 40, 1, true).rotateZ(Math.PI / 2), tra('#ffffff', .62, {map: stri6, roughness: .5, side: THREE.DoubleSide}), [0, -1.7, 0], nmj);
+  const fibNP = P('fibN', I('Màng sợi cơ', 'Sarcolemma', 'Kích hoạt thần kinh – cơ',
+    'Nhận tín hiệu từ ACh, tạo điện thế hoạt động lan khắp bề mặt sợi cơ và đi sâu vào ống T.',
+    'Vùng màng dưới đầu tận thần kinh gấp nếp (tấm vận động) chứa dày đặc thụ thể ACh.',
+    {'Tốc độ lan điện thế trên sợi cơ': 'khoảng 3–5 m/s', 'Điện thế nghỉ': 'khoảng −90 mV'},
+    'Tín hiệu điện lan trên màng sợi cơ'), new THREE.Group(), nmj, null);
+  fibNP.add(fibN); makeLabel(fibN, [-3.6, -1.35, 1.3], 'Màng sợi cơ', {part: fibNP, ch: 2});
+  const srN = new THREE.Group(); nmj.add(srN);
+  const srNM = tra('#9fc3e0', .85, {roughness: .3});
+  for (let i = -4; i <= 4; i++) if (i !== 0) mesh(new THREE.TorusGeometry(2.1, .09, 8, 40).rotateY(Math.PI / 2), srNM, [i * 1.15, -1.7, 0], srN);
+  const srNP = P('srN', CH2.byId.sr.info, srN, nmj, null);
+  makeLabel(srN.children[5], [0, -1.6, 1.4], 'Lưới nội cơ tương <small>kho Ca²⁺</small>', {part: srNP, ch: 2});
+  const term = new THREE.Group(); nmj.add(term);
+  mesh(tubeGeo([V(-3.2, 5.6, 0), V(-1.0, 3.5, 0), V(0, 2.3, 0)], () => [.32, .32], 16, 12), std('#e3c7a6', {roughness: .45}), null, term);
+  mesh(tubeGeo([V(-3.4, 5.8, 0), V(-2.5, 4.9, 0)], () => [.52, .52], 6, 14), std('#f3ead8', {roughness: .5}), null, term);
+  const bout = mesh(new THREE.SphereGeometry(1, 32, 20), tra('#e3c7a6', .5, {roughness: .4}), [0, 1.48, 0], term); bout.scale.set(1.7, .78, 1.35);
+  for (let i = -2; i <= 2; i++) mesh(new THREE.BoxGeometry(.16, .3, 1.9), std('#e7b4ab', {roughness: .5}), [i * .5, .32, 0], term);
+  const nmjP = P('nmj', I('Khe tiếp hợp thần kinh – cơ', 'Neuromuscular junction', 'Kích hoạt thần kinh – cơ',
+    'Nơi đầu tận thần kinh truyền tín hiệu sang sợi cơ bằng chất dẫn truyền acetylcholine.',
+    'Đầu tận (cúc tận cùng) chứa túi ACh; khe hẹp ngăn cách với màng sợi cơ gấp nếp có thụ thể ACh.',
+    {'Bề rộng khe': 'khoảng 50 nm', 'Số túi ACh': 'hàng trăm nghìn mỗi đầu tận (ước tính)', 'Thời gian truyền qua khe': 'khoảng 0,5–1 ms'},
+    'Khe tiếp hợp thần kinh – cơ'), term, nmj, null, {pri: 1});
+  makeLabel(bout, [.9, .5, .3], 'Đầu tận thần kinh', {part: nmjP, ch: 2, pri: 1});
+  const achG = new THREE.Group(); nmj.add(achG);
+  const vesM = std('#c3a8dc', {roughness: .4}), achM = std('#5fae86', {roughness: .4, emissive: '#2c7a55', emissiveIntensity: .3});
+  const RV = rng(21), ves = [], ach = [];
+  for (let i = 0; i < 16; i++) ves.push(mesh(new THREE.SphereGeometry(.17, 12, 8), vesM, [(RV() - .5) * 2.2, 1.1 + RV() * .5, (RV() - .5) * 1.6], achG));
+  const achGeo = new THREE.SphereGeometry(.065, 8, 6);
+  for (let i = 0; i < 46; i++) { const m = mesh(achGeo, achM, null, achG); m.userData.p = [(RV() - .5) * 2.4, (RV() - .5) * 1.7, RV()]; ach.push(m); }
+  const achP = P('ach', I('Acetylcholine (ACh)', 'Acetylcholine', 'Kích hoạt thần kinh – cơ',
+    'Chất dẫn truyền thần kinh: được giải phóng vào khe, gắn thụ thể trên màng sợi cơ làm mở kênh ion, khởi phát điện thế.',
+    'Chứa trong các túi nhỏ ở đầu tận; xung điện tới làm Ca²⁺ vào đầu tận, túi hòa màng và xả ACh. Enzym acetylcholinesterase phân hủy ACh ngay sau đó.',
+    {'Mỗi túi chứa': 'khoảng 5.000–10.000 phân tử ACh', 'Bị phân hủy sau': 'khoảng 1 ms'},
+    'Túi ACh hòa màng, giải phóng acetylcholine vào khe'), achG, nmj, null);
+  makeLabel(ves[3], [0, 0, 0], 'Túi acetylcholine (ACh)', {part: achP, ch: 2});
+  const apM = std('#ffb3c6', {emissive: '#ff7aa2', emissiveIntensity: 1.0, transparent: true, opacity: .9});
+  const apRings = [1, -1].map(() => mesh(new THREE.TorusGeometry(2.08, .11, 8, 48).rotateY(Math.PI / 2), apM, [0, -1.7, 0], nmj));
+  apRings.forEach((r) => { r.userData.noPick = true; });
+  const caM = std(COL.ca, {emissive: '#e0a800', emissiveIntensity: .6, roughness: .3});
+  const caGeo = new THREE.SphereGeometry(.12, 10, 8), caN = [];
+  for (let i = 0; i < 40; i++) { const k = (i % 8) - 4 + (i % 8 >= 4 ? 1 : 0); const a = RV() * Math.PI * 2; const m = mesh(caGeo, caM, null, nmj); m.userData.h = {x: k * 1.15 + (RV() - .5) * .3, a, r: 1.4 + RV() * .5}; caN.push(m); }
+  const caP = P('ca', I('Ion Ca²⁺', 'Calcium ions', 'Kích hoạt thần kinh – cơ',
+    'Tín hiệu “bật công tắc” co cơ: gắn vào troponin, làm lộ vị trí gắn myosin trên actin.',
+    'Được lưới nội cơ tương xả ra khi điện thế lan vào ống T; được bơm SERCA (tốn ATP) thu hồi khi hết xung, cơ thư giãn.',
+    {'Nồng độ khi nghỉ': 'khoảng 0,1 µM', 'Khi co': 'khoảng 1–10 µM (ước tính)'},
+    'Ca²⁺ được giải phóng — công tắc khởi động co cơ'), new THREE.Group(), nmj, null);
+  caP.add(...caN); makeLabel(caN[9], [0, 0, 0], 'Ion Ca²⁺', {part: caP, ch: 2});
+  CH3.nmjTag = makeLabel(nmj, [0, 6.3, 0], '<b>🔍</b>Phóng to: khe tiếp hợp thần kinh – cơ', {grp: true, ch: 2, pri: -1, onClick: () => APP.setStage(0)});
+
+  // ---------- KHUNG PHÓNG TO: SARCOMERE ----------
+  const sar = new THREE.Group(); sar.position.set(27, -6.3, 0); G.add(sar); CH3.sarG = sar;
+  sar.add(ringTube(8.6, 4.4));
+  const sc = buildSarc({u: 2.6, k: 1.55, layout: 'plane', SL: 3.2}); sar.add(sc.grp); CH3.sarc = sc;
+  const mk = (id, src, objs, anchorObj, anchor, text, pri = 0) => { const p = P(id, CH2.byId[src].info, new THREE.Group(), sar, null); p.add(...objs); makeLabel(anchorObj, anchor, text, {part: p, ch: 2, pri}); return p; };
+  mk('z3', 'zl', [sc.zL, sc.zR], sc.zR, [0, 2.4, 0], 'Vạch Z', 1);
+  mk('act3', 'act', [sc.L.beads, sc.R.beads, sc.L.sites, sc.R.sites], sc.L.beads, [1.4, 1.61, .1], 'Sợi actin', 1);
+  mk('tt3', 'tt', [...sc.L.trops, ...sc.R.trops], sc.R.trops[2], [-1.5, -.12, .12], 'Troponin – tropomyosin');
+  mk('mys3', 'mys', [sc.myG], sc.myG, [-1.2, -.8, .1], 'Đầu myosin (cầu ngang)', 1);
+  const caS = [], caSM = std(COL.ca, {emissive: '#e0a800', emissiveIntensity: .6, roughness: .3});
+  const tnPos = [];
+  [sc.L, sc.R].forEach((h) => h.trops.forEach((tr) => tr.children.filter((c, i) => i % 2 === 1).forEach((c) => { c.geometry.computeBoundingBox(); })));
+  for (let i = 0; i < 30; i++) { const m = mesh(caGeo, caSM, null, sar); m.userData.h = {x: (RV() - .5) * 14, y: (RV() > .5 ? 1 : -1) * (2.4 + RV() * 1.3), ph: RV() * 6, tn: i}; caS.push(m); }
+  const caP2 = P('ca3', CH3.parts.find((p) => p.id === 'ca').info, new THREE.Group(), sar, null); caP2.add(...caS);
+  makeLabel(caS[4], [0, 0, 0], 'Ion Ca²⁺', {part: caP2, ch: 2});
+  CH3.sarTag = makeLabel(sar, [0, 4.4, 0], '<b>🔍</b>Phóng to: một sarcomere trong cơ nhị đầu', {grp: true, ch: 2, pri: -1, onClick: () => APP.setStage(1)});
+
+  // ---------- đường dẫn tới khung phóng to ----------
+  const dashM = new THREE.LineDashedMaterial({color: '#b3a597', dashSize: .45, gapSize: .3, transparent: true, opacity: .8});
+  const mkLine = () => { const g = new THREE.BufferGeometry().setFromPoints([new V3(), new V3()]); const l = new THREE.Line(g, dashM); G.add(l); return l; };
+  const lnN = mkLine(), lnS = mkLine();
+  // cung góc khớp + mũi tên lực
+  const arcM = tra('#e8c27a', .55, {side: THREE.DoubleSide}); const arc = mesh(new THREE.RingGeometry(2.6, 2.85, 40, 1, -Math.PI / 2, .1), arcM, [0, 0, 1.6], arm); arc.userData.noPick = true;
+  const arrow = new THREE.ArrowHelper(new V3(0, 1, 0), new V3(), 2, 0xb5524c, .7, .45); arm.add(arrow);
+  CH3.angLbl = makeLabel(arc, [0, 0, 0], 'Góc khớp', {ch: 2, key: 'ang'});
+
+  // ---------- trạng thái động ----------
+  const rot = (p, th) => new V3(p.x * Math.cos(th) - p.y * Math.sin(th), p.x * Math.sin(th) + p.y * Math.cos(th), p.z);
+  const INS_B = V(.62, -2.4, .5), INS_T = V(-1.15, .9, -.1), B1 = V(1.3, 11.6, .25), T1 = V(-1.55, 12.3, 0);
+  const bellyRings = (P1, B2, rmax, bulgeDir, bulge, inner, sgn) => {
+    const m1 = P1.clone().lerp(B2, .33).addScaledVector(bulgeDir, bulge), m2 = P1.clone().lerp(B2, .66).addScaledVector(bulgeDir, bulge * .9);
+    const rings = tubeRings([P1, m1, m2, B2], (t) => { const r = rmax * (.22 + .78 * bell(t, .5, .7)); return [r * .92, r * 1.08]; }, SEG, M, ZA);
+    rings.forEach((r, i) => { if (r.c.y > .9) { const ra = Math.abs(r.pts[0][0]); if (sgn > 0) r.c.x = Math.max(r.c.x, inner + ra); else r.c.x = Math.min(r.c.x, -inner - ra); } });
+    return rings;
+  };
+  CH3.L0 = {};
+  CH3.pose = function (thDeg, act) {
+    const key = thDeg.toFixed(2) + '|' + (this.bicOff || 0).toFixed(3) + '|' + act.toFixed(2);
+    if (key === this._key) return; this._key = key;
+    const th = THREE.MathUtils.degToRad(thDeg); fore.rotation.z = th; this.th = thDeg;
+    // cơ nhị đầu
+    const Ib = rot(INS_B, th), B2 = B1.clone().lerp(Ib, .78).add(V(.6, 0, 0));
+    const Lb = B1.distanceTo(B2); this.L0.b ||= Lb;
+    const rB = 1.1 * Math.pow(this.L0.b / Lb, .9);
+    loftWrite(bicBelly.geometry, bellyRings(B1, B2, rB, V(1, 0, 0), .3 + (1 - Lb / this.L0.b) * 2.2, .72, 1));
+    loftWrite(bicTen.geometry, tubeRings([B2, B2.clone().lerp(Ib, .5).add(V(.12, 0, 0)), Ib], () => [.2, .2], 12, 10, ZA));
+    const mid = bicBelly.geometry.attributes.position; // tâm nhãn
+    const ringMid = Math.floor(SEG * .45) * M; let best = 0, bv = -1e9;
+    for (let j = 0; j < M; j++) { const x = mid.getX(ringMid + j), z = mid.getZ(ringMid + j); if (x + z * .7 > bv) { bv = x + z * .7; best = j; } }
+    this.nmjPt = new V3(mid.getX(ringMid + best), mid.getY(ringMid + best), mid.getZ(ringMid + best));
+    CH3.bicLbl.o.position.copy(this.nmjPt).add(V(.0, -2.2, 0));
+    this.bicRatio = Lb / this.L0.b;
+    // cơ tam đầu
+    const It = rot(INS_T, th), B2t = T1.clone().lerp(It, .7).add(V(-.5, 0, 0));
+    const Lt = T1.distanceTo(B2t); this.L0.t ||= Lt;
+    const rT = 1.24 * Math.pow(this.L0.t / Lt, .9);
+    loftWrite(triBelly.geometry, bellyRings(T1, B2t, rT, V(-1, 0, 0), .25, .72, -1));
+    const dB = new V3(B2t.x, B2t.y, 0).normalize(), dI = new V3(It.x, It.y, 0).normalize(), W = dB.clone().add(dI).normalize().multiplyScalar(1.85);
+    loftWrite(triTen.geometry, tubeRings([B2t, B2t.clone().lerp(W, .55), W, It], () => [.24, .3], 16, 10, ZA));
+    CH3.triLbl.o.position.copy(T1.clone().lerp(B2t, .5)).add(V(-rT * .95, 0, .4));
+    this.triRatio = Lt / this.L0.t;
+    // dây chằng
+    ligs.forEach((l, i) => { const a = l.a, b = i === 0 ? rot(l.b, th) : rot(l.b, th); const d = b.clone().sub(a); l.m.position.copy(a).addScaledVector(d, .5); l.m.scale.set(1, d.length(), 1); l.m.quaternion.setFromUnitVectors(YA, d.normalize()); });
+    // cung góc
+    arc.geometry.dispose(); arc.geometry = new THREE.RingGeometry(2.6, 2.85, 40, 1, -Math.PI / 2, Math.max(.02, th));
+    const am = -Math.PI / 2 + th / 2; CH3.angLbl.o.position.set(Math.cos(am) * 2.75, Math.sin(am) * 2.75, 0);
+    CH3.angLbl.pl.innerHTML = `Góc khớp <small>${Math.round(thDeg)}°</small>`; CH3.angLbl.w = 0;
+    // mũi tên lực kéo của gân
+    const fd = B2.clone().sub(Ib).normalize(); arrow.position.copy(Ib); arrow.setDirection(fd); arrow.setLength(.6 + act * 2.4, .55, .4); arrow.visible = act > .05;
+    // sợi trục thần kinh tới điểm tiếp hợp
+    const off = this.bicOff || 0;
+    const end = this.nmjPt.clone().add(V(off, 0, 0));
+    const pts = [V(8.5, 18.6, 1.8), V(6.4, 16.2, 2.3), V(4.2, 12.6, 2.4), end.clone().add(V(.7, 1.5, .4)), end];
+    this.axCurve = new THREE.CatmullRomCurve3(pts);
+    axon.geometry.dispose(); axon.geometry = new THREE.TubeGeometry(this.axCurve, 60, .13, 6);
+    lnN.geometry.setFromPoints([end, nmj.position.clone().add(V(-6.3, 0, 0))]); lnN.computeLineDistances();
+    const bm = T1; // noop
+    const sp = B1.clone().lerp(B2, .5).add(V(rB * .9 + off, 0, .3));
+    lnS.geometry.setFromPoints([sp, sar.position.clone().add(V(-8.6, 0, 0))]); lnS.computeLineDistances();
+  };
+  CH3.parts.forEach((p) => { if (p.id === 'neuron') p.add(); });
+  CH3.ref = {pulse, ves, ach, apRings, caN, caS, bout, fibN, bic, tri, neu, arc, arrow, bicM, sc, capsE, cartE: CH3.parts.find((p) => p.id === 'cartE'), ligG};
+  CH3.pose(CH3.TH0, 0);
+  CH3.byId = Object.fromEntries(CH3.parts.map((p) => [p.id, p]));
+}
+// thời gian biểu một chu kỳ (giây, ở tốc độ 1×)
+CH3.timeline = function (u) {
+  const a = seg(u, 1.3, 1.9) * (1 - seg(u, 5.2, 5.8));
+  const th = u < 5.4 ? lerp(this.TH0, this.TH1, ease(seg(u, 1.6, 4.4))) : lerp(this.TH1, this.TH0, ease(seg(u, 5.6, 7.8)));
+  const cyc = a * (u < 5.2 ? 1 : 0);
+  let ph, st;
+  if (u < 1.3) { ph = 'Kích hoạt thần kinh – cơ: xung điện tới khe tiếp hợp, giải phóng ACh'; st = 0; }
+  else if (u < 1.9) { ph = 'Điện thế lan trên màng sợi cơ — lưới nội cơ tương xả Ca²⁺'; st = 0; }
+  else if (u < 4.4) { ph = 'Sợi trượt: myosin kéo actin — cơ nhị đầu co, cẳng tay gập'; st = 1; }
+  else if (u < 5.2) { ph = 'Giữ co: cầu ngang tiếp tục bám – kéo, khớp đứng yên'; st = 2; }
+  else if (u < 5.8) { ph = 'Ngừng xung: Ca²⁺ được bơm về lưới nội cơ tương'; st = 2; }
+  else { ph = 'Thư giãn: myosin nhả actin, cẳng tay hạ xuống'; st = 2; }
+  return {a, th, cyc, ph, st, SL: lerp(3.2, 2.1, (th - this.TH0) / (this.TH1 - this.TH0))};
+};
+CH3.short = ['Kích hoạt', 'Ca²⁺ giải phóng', 'Sợi trượt – co', 'Giữ co', 'Ca²⁺ bơm về', 'Thư giãn'];
+CH3.phaseIdx = (u) => (u < 1.3 ? 0 : u < 1.9 ? 1 : u < 4.4 ? 2 : u < 5.2 ? 3 : u < 5.8 ? 4 : 5);
+CH3.run = function (dt, playing, speed) {
+  if (playing) this.u = (this.u + dt * speed) % this.CYC;
+  const u = this.u, tl = this.timeline(u); this.tl = tl;
+  const R = this.ref, E = this.E;
+  this.bicOff = E * 3.2;
+  this.pose(tl.th, tl.a);
+  R.bic.position.x = E * 3.2; R.tri.position.x = -E * 3.2; R.neu.position.x = 0;
+  R.capsE.obj.position.z = E * 4.5; R.cartE.obj.position.z = E * 2.6; R.ligG.position.z = E * 0;
+  R.bicM.color.set('#c86a62').lerp(new THREE.Color('#d8544c'), tl.a * .6);
+  // xung thần kinh
+  const sp = seg(u, 0, .95);
+  R.pulse.visible = u < 1.0; if (R.pulse.visible) { R.pulse.position.copy(this.axCurve.getPointAt(Math.min(1, sp))).add(new V3(0, 0, 0)); R.pulse.position.x -= 0; }
+  // túi ACh & phân tử ACh
+  const rel = seg(u, .85, 1.3), back = seg(u, 1.6, 2.4);
+  R.ves.forEach((v, i) => { const k = clamp(rel * 1.6 - (i % 5) * .12); v.scale.setScalar(1 - .6 * k * (1 - back)); v.position.y = lerp(1.1 + (i % 4) * .14, .82, k * (1 - back)); });
+  R.ach.forEach((m) => { const [x, z, d] = m.userData.p; const k = clamp((u - .9 - d * .35) / .5); m.visible = k > 0 && u < 2.2; m.position.set(x * (.4 + k * .6), lerp(.78, .44, k), z * (.4 + k * .6)); });
+  // điện thế hoạt động lan trên sợi cơ
+  const w = seg(u, 1.1, 1.85); R.apRings.forEach((r, i) => { r.visible = w > 0 && w < 1; r.position.x = (i ? -1 : 1) * w * 5.2; });
+  // Ca²⁺ trong khung khe tiếp hợp
+  R.caN.forEach((m) => { const h = m.userData.h; const k = clamp((tl.a - .02) * 1.2) ; const rr = lerp(2.05, h.r * .55, k); m.visible = tl.a > .02 || seg(u, 1.15, 1.9) > 0 && u < 2; m.position.set(h.x, -1.7 + Math.cos(h.a) * rr, Math.sin(h.a) * rr); m.scale.setScalar(.5 + .5 * k); });
+  // sarcomere
+  R.sc.update(tl.SL, tl.a, dt * (playing ? speed : 0), tl.cyc);
+  const sc = R.sc, tps = [];
+  [sc.L, sc.R].forEach((half, hi) => half.trops.forEach((tr) => { const x0 = half.g.position.x; tps.push(new V3(x0 + (hi ? -1 : 1) * sc.La * .45, tr.position.y + .12, .25)); }));
+  R.caS.forEach((m, i) => {
+    const h = m.userData.h, t = tps[i % tps.length], k = ease(clamp(tl.a * 1.3 - (i % 5) * .06));
+    const fx = h.x + Math.sin(this.T3 * .7 + h.ph) * .3, fy = h.y + Math.cos(this.T3 * .9 + h.ph) * .2;
+    m.position.set(lerp(fx, t.x + (i % 3 - 1) * .35, k), lerp(fy, t.y, k), lerp(.3, t.z, k));
+  });
+  this.T3 = (this.T3 || 0) + dt;
+};
+CH3.camFor = function (st) {
+  const T = {'-1': [11.5, 3.2, 0, 22.5, [.16, .1, 1]], 0: [19, 11, 0, 11, [.12, .1, 1]], 1: [28, -6.3, 0, 7.9, [.05, .12, 1]], 2: [4.6, 2.2, 0, 18, [.28, .1, 1]]}[st];
+  return {tgt: new V3(T[0], T[1], T[2]), dir: new V3(...T[4]), r: T[3]};
+};
+CH3.stages = [
+  {ten: 'Kích hoạt thần kinh – cơ', mo: 'Xung điện từ não theo nơron vận động tới khe tiếp hợp, giải phóng acetylcholine (ACh). Tín hiệu điện lan trên màng sợi cơ làm lưới nội cơ tương giải phóng Ca²⁺.', u: 0},
+  {ten: 'Thuyết sợi trượt', mo: 'Ca²⁺ gắn troponin, tropomyosin dịch đi để lộ vị trí gắn trên actin. Đầu myosin dùng ATP bám vào actin, gập góc kéo actin trượt về giữa sarcomere; hai vạch Z tiến lại gần. Hàng triệu sarcomere cùng rút ngắn làm cả bắp cơ co lại.', u: 1.25},
+  {ten: 'Đòn bẩy khớp đối kháng', mo: 'Cơ nhị đầu (chủ vận) co, cơ tam đầu (đối kháng) giãn có kiểm soát. Lực qua gân kéo xương quay quanh trục khớp; sụn và dịch khớp giúp trượt êm, dây chằng giữ trục xoay. Khi ngừng xung, Ca²⁺ được bơm về lưới nội cơ tương, myosin nhả actin, cơ thư giãn.', u: 1.25},
+];
+CH3.labelsWant = function (r, st) {
+  if (r.key === 'ang') return st === 2 || st === -1;
+  if (r === this.nmjTag) return st !== 0;
+  if (r === this.sarTag) return st !== 1;
+  const p = r.part; if (!p) return false;
+  const map = {'-1': ['bic', 'tri', 'neuron', 'hum', 'rad'], 0: ['neuron', 'nmj', 'ach', 'srN', 'ca', 'fibN'], 1: ['z3', 'act3', 'tt3', 'mys3', 'ca3'], 2: ['bic', 'tri', 'hum', 'rad', 'uln', 'cartE', 'ligE', 'hand']};
+  return map[st].includes(p.id);
+};
+CH3.content = () => ({
+  p: 'Ba giai đoạn nối tiếp nhau trong vài phần mười giây: tín hiệu thần kinh → Ca²⁺ mở khóa sợi actin → myosin kéo actin trượt → cơ ngắn lại kéo xương quay quanh khớp. Nhấn ▶ để chạy, “Tiếp theo” để chuyển giai đoạn.',
+  kv: {'Tốc độ dẫn truyền thần kinh': 'khoảng 50–100 m/s', 'Bề rộng khe tiếp hợp': 'khoảng 50 nm', 'Mỗi nhịp cầu ngang': 'kéo khoảng 5–10 nm, tốn 1 ATP', 'Kiểu đòn bẩy khuỷu': 'loại 3 (lực ở giữa trục và tải)', 'Biên độ gập khuỷu': 'khoảng 0–145°'},
+});
+
+// =====================================================================
+// ĐIỀU KHIỂN, GIAO DIỆN, TOUR, VÒNG LẶP
+// =====================================================================
+const CHS = [CH1, CH2, CH3];
+CHS.forEach((C, i) => { C.idx = i; C.group.visible = i === 0; C.byId ||= Object.fromEntries(C.parts.map((p) => [p.id, p])); });
+const S = {ci: 0, sel: null, labels: true, rec: false, playing: false, speed: 1, dwell: 0, tour: null, subOverride: null, pendingCam: null};
+APP.S = S; APP.CHS = CHS;
+const el = {panel: $('#panel'), content: $('#content'), chips: $('#chips'), play: $('#bPlay'), prev: $('#bPrev'), next: $('#bNext'), progIn: $('#progIn'), progFill: $('#progFill'), progLbl: $('#progLbl'),
+  chTag: $('#chTag'), chTitle: $('#chTitle'), chSub: $('#chSub'), sub: $('#subTx'), hud: $('#hud'), veil: $('#veil'), bLbl: $('#bLbl'), bRec: $('#bRec')};
+const cur = () => CHS[S.ci];
+
+// ---------- camera ----------
+function camGo(c, dur = 1.6) { const d = c.dir.clone().normalize(); flyTo(c.tgt.clone().addScaledVector(d, Math.max(fitDist(c.r), cur().minD)), c.tgt, dur); }
+function camJump(c) { const d = c.dir.clone().normalize(); controls.target.copy(c.tgt); camera.position.copy(c.tgt).addScaledVector(d, fitDist(c.r) * 1.18); camGo(c, 1.4); }
+function stepNow() { const C = cur(); return C.nSteps ? Math.round(C.Et * C.nSteps) : C.stage; }
+
+// ---------- chọn bộ phận ----------
+function partBox(p) {
+  const b = new THREE.Box3(); p.obj.updateWorldMatrix(true, true);
+  if (p.obj.children.length) b.expandByObject(p.obj);
+  p.extras.forEach((x) => { x.updateWorldMatrix(true, true); b.expandByObject(x); });
+  return b;
+}
+function select(p, fly = true) {
+  S.sel = p || null; S.subOverride = null;
+  if (p && fly) {
+    const b = partBox(p); if (!b.isEmpty()) {
+      const s = b.getBoundingSphere(new THREE.Sphere());
+      const dir = camera.position.clone().sub(controls.target).normalize();
+      const r = Math.max(s.radius * 1.5, 4.5);
+      flyTo(s.center.clone().addScaledVector(dir, Math.max(fitDist(r), cur().minD)), s.center, 1.3);
+    }
+  }
+  renderInfo();
+}
+APP.select = select;
+
+// ---------- bước tháo lắp ----------
+function goStep(n, cam = true) {
+  const C = cur(); if (!C.nSteps) return;
+  n = clamp(n, 0, C.nSteps); C.Et = n / C.nSteps; S.sel = null; S.subOverride = null; S.pendingCam = null;
+  if (cam) camGo(C.camFor(n));
+  renderInfo(); buildContent();
+}
+APP.goStep = goStep;
+function reassemble() {
+  const C = cur(); if (!C.nSteps) return;
+  C.Et = 0; S.sel = null; S.subOverride = null;
+  camGo(C === CH1 ? {tgt: new V3(-22, 1, 0), dir: new V3(.3, .16, 1), r: 36} : {tgt: new V3(5, 0, 0), dir: new V3(.6, .35, 1), r: 24}, 1.6);
+  S.pendingCam = {ch: S.ci, cam: C.camFor(0)};
+  buildContent(); renderInfo();
+}
+function setStage(i) {
+  if (S.ci !== 2) return;
+  CH3.stage = i; S.sel = null; S.subOverride = null;
+  if (i >= 0) { CH3.u = CH3.stages[i].u; S.playing = true; }
+  camGo(CH3.camFor(i)); buildContent(); renderInfo(); syncPlay();
+}
+APP.setStage = setStage;
+
+// ---------- đổi chương ----------
+function setChapter(i, instant = false, after) {
+  i = (i + CHS.length) % CHS.length;
+  const go = () => {
+    CHS.forEach((C, k) => { C.group.visible = k === i; });
+    S.ci = i; S.sel = null; S.playing = false; S.dwell = 0; S.subOverride = null; S.pendingCam = null;
+    const C = cur(); controls.minDistance = C.minD;
+    if (C.nSteps) { C.explode(C.E); camJump(C.camFor(Math.round(C.E * C.nSteps))); } else { CH3.run(0, false, 1); camJump(CH3.camFor(CH3.stage)); }
+    document.body.classList.toggle('c3', i === 2);
+    [...el.chips.children].forEach((b, k) => b.classList.toggle('on', k === i));
+    buildContent(); renderInfo(); syncPlay();
+    if (after) after();
+  };
+  if (instant) go(); else { el.veil.classList.add('on'); setTimeout(() => { go(); requestAnimationFrame(() => el.veil.classList.remove('on')); }, 300); }
+}
+APP.setChapter = setChapter;
+
+// ---------- giao diện bảng phải ----------
+CHS.forEach((C, i) => { const b = document.createElement('button'); b.className = 'chip' + (i === 0 ? ' on' : ''); b.innerHTML = `<b>${i + 1}</b>${C.chip}`; b.onclick = () => { stopTour(); if (i !== S.ci) setChapter(i); }; el.chips.appendChild(b); });
+const kvHTML = (o) => `<table class="kv">${Object.entries(o).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
+function buildContent() {
+  const C = cur(), c = C.content();
+  let h = `<div class="cc"><span class="tagc">${C.tag}</span><h3>${C.title}</h3><p>${c.p}</p>${kvHTML(c.kv)}</div>`;
+  if (C.nSteps) {
+    const n = stepNow();
+    h += `<div><div class="sec">Tháo ra – lắp lại</div><div class="row">
+      <button class="btn" id="sPrev" title="Lắp lại một lớp">⏮ Lắp 1 lớp</button>
+      <button class="btn acc" id="sNext" title="Tháo lớp tiếp theo">⏭ ${C === CH1 ? 'Tháo lớp' : 'Tách cấp'}</button>
+      <button class="btn" id="sAsm" title="Đưa các lớp về đúng vị trí theo chiều ngược">↺ Lắp lại</button></div>
+      <div class="sl">Bóc tách<input id="eSl" type="range" min="0" max="100" value="${Math.round(C.E * 100)}"><b id="eVal">${Math.round(C.E * 100)} %</b></div>
+      <div class="lyr" id="lyr">`;
+    if (C === CH1) C.layers.forEach((ly) => { h += `<div class="ly${n >= ly.n ? ' out' : ''}${n === ly.n ? ' cur' : ''}" data-n="${ly.n}"><div class="n">${ly.n}</div><div class="t"><b>${ly.ten}</b><span>${ly.mo}</span></div><div class="s">${n >= ly.n ? 'Đã tháo' : 'Trên khớp'}</div></div>`; });
+    else C.levels.forEach((lv) => { h += `<div class="ly${n >= lv.n ? ' out' : ''}${n === lv.n ? ' cur' : ''}" data-n="${lv.n}"><div class="n">${lv.n + 1}</div><div class="t"><b>${lv.ten}</b><span>${['Bao ngoài: màng ngoài cơ (epimysium)', 'Nhóm sợi cơ trong màng bó cơ (perimysium)', 'Tế bào hình trụ dài, nhiều nhân, chứa Ca²⁺ trong lưới nội cơ tương', 'Chuỗi sarcomere nối tiếp, vân sáng – tối', 'Actin, myosin, troponin – tropomyosin giữa hai vạch Z'][lv.n]}</span></div><div class="s">${lv.size}</div></div>`; });
+    h += `</div></div>`;
+  } else {
+    h += `<div><div class="sec">Ba giai đoạn</div><div class="lyr" style="margin-top:0">${CH3.stages.map((s, i) => `<div class="ly${CH3.stage === i ? ' out cur' : ''}" data-st="${i}"><div class="n">${i + 1}</div><div class="t"><b>${s.ten}</b><span>${s.mo}</span></div></div>`).join('')}</div>
+      <div class="row" style="margin-top:10px"><button class="btn acc" id="stNext">Tiếp theo ›</button><button class="btn" id="stAll">Toàn cảnh</button></div></div>
+      <div><div class="sec">Tốc độ</div><div class="spd">${[.25, .5, 1, 1.5, 2, 3].map((v) => `<button data-v="${v}" class="${S.speed === v ? 'on' : ''}">${String(v).replace('.', ',')}×</button>`).join('')}</div></div>
+      <div><div class="sec">Số liệu trực tiếp</div><div class="live" id="live"></div></div>
+      <div><div class="sec">Tách cơ khỏi xương</div><div class="sl" style="margin-top:0">Bóc tách<input id="eSl" type="range" min="0" max="100" value="${Math.round(CH3.Et * 100)}"><b id="eVal">${Math.round(CH3.Et * 100)} %</b></div></div>`;
+  }
+  h += `<div><div class="sec">Bộ phận đang chọn</div><div id="info"></div></div>`;
+  el.content.innerHTML = h;
+  const q = (s) => el.content.querySelector(s);
+  if (C.nSteps) {
+    q('#sPrev').onclick = () => { stopTour(); goStep(stepNow() - 1); };
+    q('#sNext').onclick = () => { stopTour(); goStep(stepNow() + 1); };
+    q('#sAsm').onclick = () => { stopTour(); reassemble(); };
+    el.content.querySelectorAll('.ly').forEach((d) => d.onclick = () => { stopTour(); goStep(+d.dataset.n); });
+  } else {
+    el.content.querySelectorAll('.ly').forEach((d) => d.onclick = () => { stopTour(); setStage(+d.dataset.st); });
+    q('#stNext').onclick = () => { stopTour(); setStage((CH3.stage + 1) % 3); };
+    q('#stAll').onclick = () => { stopTour(); setStage(-1); };
+    el.content.querySelectorAll('.spd button').forEach((b) => b.onclick = () => { S.speed = +b.dataset.v; el.content.querySelectorAll('.spd button').forEach((x) => x.classList.toggle('on', x === b)); });
+  }
+  const sl = q('#eSl');
+  sl.oninput = () => { stopTour(); const v = sl.value / 100; C.Et = v; if (C.nSteps) C.E = v; S.pendingCam = null; q('#eVal').textContent = sl.value + ' %'; };
+  sl.onchange = () => { if (C.nSteps) buildContentSoft(); };
+  renderInfo();
+}
+function buildContentSoft() { // cập nhật trạng thái danh sách lớp mà không dựng lại toàn bộ
+  const C = cur(); if (!C.nSteps) return; const n = Math.round(C.E * C.nSteps);
+  el.content.querySelectorAll('#lyr .ly').forEach((d) => { const k = +d.dataset.n; d.classList.toggle('out', n >= k && (C === CH1 ? k > 0 : k > 0)); d.classList.toggle('cur', n === k); const s = d.querySelector('.s'); if (C === CH1) s.textContent = n >= k ? 'Đã tháo' : 'Trên khớp'; });
+}
+function renderInfo() {
+  const box = el.content.querySelector('#info'); if (!box) return;
+  const p = S.sel;
+  if (!p) { box.innerHTML = `<div class="hintc">Nhấn vào một bộ phận trên mô hình (hoặc vào nhãn) để xem chức năng, cấu tạo và số liệu. Camera sẽ bay tới bộ phận đó.</div>`; return; }
+  const f = p.info;
+  box.innerHTML = `<div class="info"><span class="tg">${f.nhom}</span><h4>${f.ten}</h4><div class="en">${f.en}</div>
+    <dl><dt>Chức năng</dt><dd>${f.chucNang}</dd><dt>Cấu tạo</dt><dd>${f.cauTao}</dd></dl>
+    ${Object.keys(f.soLieu).length ? `<dt style="font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mute);margin:11px 0 4px">Số liệu</dt>${kvHTML(f.soLieu)}` : ''}
+    <div class="row" style="margin-top:12px"><button class="btn" id="iDes">Bỏ chọn</button></div></div>`;
+  box.querySelector('#iDes').onclick = () => select(null);
+}
+function syncPlay() { el.play.textContent = S.playing || (S.tour && S.tour.on) ? '❚❚' : '▶'; }
+
+// ---------- nút điều khiển ----------
+function togglePlay() {
+  if (S.tour && S.tour.on) { S.tour.on = false; syncPlay(); return; }
+  S.playing = !S.playing; S.dwell = 0;
+  const C = cur();
+  if (S.playing && C.nSteps && C.Et >= 1 && C.E >= 1) reassemble();
+  if (S.playing && S.ci === 2 && CH3.stage === -1) CH3.stage = -1;
+  syncPlay();
+}
+el.play.onclick = () => togglePlay();
+el.prev.onclick = () => { stopTour(); const C = cur(); if (C.nSteps) goStep(stepNow() - 1); else setStage(CH3.stage <= 0 ? 2 : CH3.stage - 1); };
+el.next.onclick = () => { stopTour(); const C = cur(); if (C.nSteps) goStep(stepNow() + 1); else setStage((CH3.stage + 1) % 3); };
+el.progIn.oninput = () => { stopTour(); const v = el.progIn.value / 1000, C = cur(); if (C.nSteps) { C.E = C.Et = v; S.pendingCam = null; } else CH3.u = v * CH3.CYC * .999; };
+el.progIn.onchange = () => buildContentSoft();
+function setLabels(on) { S.labels = on; document.body.classList.toggle('nolbl', !on); el.bLbl.classList.toggle('on', !on); el.bLbl.querySelector('span').textContent = on ? 'Ẩn nhãn' : 'Hiện nhãn'; }
+function setRec(on) { S.rec = on; document.body.classList.toggle('rec', on); el.bRec.classList.toggle('on', on); }
+el.bLbl.onclick = () => setLabels(!S.labels);
+el.bRec.onclick = () => setRec(!S.rec);
+APP.setRec = setRec; APP.setLabels = setLabels;
+
+// ---------- chọn bằng chuột ----------
+const ray = new THREE.Raycaster(), ndc = new V2();
+function pickAt(cx, cy) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObject(cur().group, true);
+  let shell = null;
+  for (const h of hits) {
+    if (h.object.userData.noPick || !effVisible(h.object)) continue;
+    const p = h.object.userData.part; if (!p || p.fade < .15) continue;
+    if (p.shell) { shell ||= p; continue; }
+    return p;
+  }
+  return shell;
+}
+let down = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { down = {x: e.clientX, y: e.clientY}; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) { down = null; return; }
+  down = null; const p = pickAt(e.clientX, e.clientY); stopTour();
+  select(p && p === S.sel ? null : p, true);
+});
+let hovT = 0;
+renderer.domElement.addEventListener('pointermove', (e) => { if (e.buttons || performance.now() - hovT < 60) return; hovT = performance.now(); renderer.domElement.classList.toggle('hov', !!pickAt(e.clientX, e.clientY)); });
+
+// nút không giữ focus, để phím Space không bấm lại nút vừa nhấn
+addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b) b.blur(); });
+// ---------- bàn phím ----------
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+  const k = e.key.toLowerCase();
+  if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); stopTour(); setChapter(S.ci + 1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); stopTour(); setChapter(S.ci - 1); }
+  else if (k === 'h') setRec(!S.rec);
+  else if (k === 'l') setLabels(!S.labels);
+  else if (k === 't') { if (S.tour && S.tour.on) stopTour(); else { setRec(true); tour.play(); } }
+  else if (e.key === 'Escape') { stopTour(); select(null); }
+});
+
+// ---------- TOUR quay video ----------
+const TOUR = [
+  {ch: 0, E: 0, chu: 'Khớp gối — nơi <em>cơ, gân, dây chằng, sụn và xương</em> cùng phối hợp để ta đứng và bước đi', dur: 6.5, name: 'Tổng quan'},
+  {ch: 0, E: .2, chu: 'Lớp ngoài: <em>mạc cơ</em> bọc các cơ nông — cơ tứ đầu duỗi gối, cơ bán gân gập gối', dur: 6.5, name: 'Lớp ngoài'},
+  {ch: 0, E: .4, chu: 'Lớp 2: cơ sâu sát xương và <em>gân</em> — dải collagen nối cơ vào xương', dur: 6},
+  {ch: 0, E: .6, sel: 'acl', chu: '<em>Dây chằng chéo trước</em> và chéo sau bắt chéo trong lòng khớp, giữ gối không trượt', dur: 6.5},
+  {ch: 0, E: .8, chu: '<em>Sụn khớp</em> trơn và hai <em>sụn chêm</em> hấp thụ lực nén ở mỗi bước chân', dur: 6},
+  {ch: 0, E: 1, chu: 'Bổ dọc xương: <em>màng xương, xương đặc, xương xốp</em> và tủy xương', dur: 6.5, name: 'Xương'},
+  {ch: 0, E: 1, sel: 'spongy', chu: 'Bè <em>xương xốp</em> đan chéo theo đường chịu lực; hốc giữa các bè chứa tủy đỏ', dur: 6},
+  {ch: 1, E: 0, chu: 'Phóng to một bắp cơ: hàng chục <em>bó sợi cơ</em> bọc trong màng ngoài cơ', dur: 5.5},
+  {ch: 1, E: .5, chu: 'Mỗi <em>sợi cơ</em> là một tế bào dài nhiều nhân, chứa tơ cơ và kho Ca²⁺', dur: 6.5},
+  {ch: 1, E: 1, chu: '<em>Sarcomere</em>: actin mảnh gắn vạch Z, myosin dày ở giữa với các đầu cầu ngang', dur: 7, name: 'Sarcomere'},
+  {ch: 2, stage: 0, chu: 'Xung thần kinh tới khe tiếp hợp, giải phóng <em>acetylcholine</em> — lưới nội cơ tương xả <em>Ca²⁺</em>', dur: 8, name: 'Co cơ'},
+  {ch: 2, stage: 1, chu: 'Ca²⁺ mở khóa actin — <em>đầu myosin</em> bám, gập, kéo actin trượt về giữa sarcomere', dur: 8},
+  {ch: 2, stage: 2, chu: '<em>Cơ nhị đầu</em> co, <em>cơ tam đầu</em> giãn có kiểm soát — cẳng tay gập quanh trục khuỷu', dur: 9},
+  {ch: 0, E: 1, Et: 0, chu: '<em>Lắp lại</em>: từng lớp trở về đúng vị trí theo thứ tự ngược', dur: 10, name: 'Lắp lại'},
+];
+function applyTourStep(st) {
+  const C = CHS[st.ch];
+  const doIt = () => {
+    S.subOverride = st.chu; S.sel = null;
+    if (C.nSteps) {
+      const target = st.Et ?? st.E;
+      if (st.Et !== undefined) C.E = st.E; else if (Math.abs(C.E - target) > 1 / C.nSteps + .01) C.E = target;
+      C.Et = target; C.explode(C.E);
+      if (st.Et !== undefined) { camGo(C === CH1 ? {tgt: new V3(-22, 1, 0), dir: new V3(.3, .16, 1), r: 36} : C.camFor(0)); S.pendingCam = {ch: st.ch, cam: C.camFor(0)}; }
+      else if (st.sel) { setTimeout(() => { if (S.tour) { select(C.byId[st.sel], true); S.subOverride = st.chu; } }, 1500); camGo(C.camFor(Math.round(target * C.nSteps))); }
+      else camGo(C.camFor(Math.round(target * C.nSteps)));
+      S.playing = false;
+    } else { CH3.stage = st.stage; CH3.u = CH3.stages[st.stage].u; S.playing = true; camGo(CH3.camFor(st.stage)); }
+    buildContent(); syncPlay();
+  };
+  if (st.ch !== S.ci) setChapter(st.ch, false, doIt); else doIt();
+}
+const tour = window.tour = {
+  steps: TOUR,
+  go(i) { i = clamp(i, 0, TOUR.length - 1); S.tour ||= {on: false, i: 0, t: 0}; S.tour.i = i; S.tour.t = 0; applyTourStep(TOUR[i]); return i; },
+  next() { return this.go((S.tour ? S.tour.i : -1) + 1); },
+  prev() { return this.go((S.tour ? S.tour.i : 1) - 1); },
+  play(ms) { S.tour = {on: true, i: 0, t: 0, ms: ms || null}; applyTourStep(TOUR[0]); syncPlay(); },
+  stop() { stopTour(); },
+};
+function stopTour() { if (S.tour) { S.tour = null; S.subOverride = null; syncPlay(); } }
+APP.tour = tour;
+
+// độ mờ của bộ phận khác khi đang chọn một bộ phận
+function dimFor(p, s) {
+  if (S.ci === 0) {
+    const lp = p.layer || 6, ls = s.layer || 6; // lõi xương (0) coi là trong cùng
+    if (lp < ls && CH1.layerP(p.layer, CH1.E) < .5) return .08; // lớp ngoài còn nằm trên khớp
+    if (!p.layer && !s.layer) return .5;
+  }
+  return p.shell ? .28 : .35;
+}
+// ---------- vòng lặp ----------
+const clock = new THREE.Clock();
+let uiT = 0, lastStep = -1, lastCI = -1;
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); labelRenderer.setSize(w, h);
+  camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage); resize();
+function updateObstacles() {
+  const sr = stage.getBoundingClientRect(); obst = [];
+  for (const id of ['#chHead', '#topbar', '#hud', '#sub .tx', '#hint']) {
+    const n = $(id); if (!n || n.offsetParent === null) continue; const cs = getComputedStyle(n.closest('.ov') || n); if (cs.opacity === '0' || cs.display === 'none') continue;
+    const r = n.getBoundingClientRect(); if (!r.width) continue;
+    obst.push({x0: r.left - sr.left - 6, x1: r.right - sr.left + 6, y0: r.top - sr.top - 6, y1: r.bottom - sr.top + 6});
+  }
+}
+function liveHTML(tl) {
+  const st = ['Co (rút ngắn)', 'Giãn có kiểm soát'];
+  const flexing = CH3.u > 1.6 && CH3.u < 4.4, rel = CH3.u > 5.6;
+  return {
+    rows: [['Góc khớp khuỷu', `${Math.round(tl.th)}°`], ['Giai đoạn', CH3.short[CH3.phaseIdx(CH3.u)]], ['Độ dài sarcomere (ước tính)', `≈ ${fmt(tl.SL, 2)} µm`],
+      ['Ca²⁺ quanh tơ cơ', tl.a > .5 ? 'cao' : tl.a > .05 ? 'đang thay đổi' : 'thấp (nghỉ)'], ['Cơ nhị đầu', flexing ? st[0] : tl.a > .5 ? 'Co giữ' : 'Thư giãn'], ['Cơ tam đầu', flexing ? st[1] : rel ? 'Dài ra → ngắn lại' : 'Nghỉ']],
+    bar: (tl.th - CH3.TH0) / (CH3.TH1 - CH3.TH0),
+  };
+}
+function updateUI(dt) {
+  const C = cur();
+  // tiến trình
+  let prog, plbl;
+  if (C.nSteps) { prog = C.E; const n = Math.round(C.E * C.nSteps); plbl = C === CH1 ? `Lớp ${n}/5` : `Cấp ${n + 1}/5`; }
+  else { prog = CH3.u / CH3.CYC; plbl = `${fmt(CH3.u, 1)} / ${CH3.CYC} s`; }
+  el.progFill.style.width = (prog * 100).toFixed(1) + '%'; if (document.activeElement !== el.progIn) el.progIn.value = Math.round(prog * 1000); el.progLbl.textContent = plbl;
+  // tiêu đề chương trên sân khấu
+  let sub = '';
+  if (C === CH1) { const n = CH1.focusN(); sub = n === 0 ? 'Khớp gối nguyên vẹn · 5 lớp' : `Đã tháo lớp ${n}: ${CH1.layers[n - 1].ten}`; }
+  else if (C === CH2) { const n = CH2.focusN(); sub = `Cấp ${n + 1}/5 · ${CH2.levels[n].ten} (${CH2.levels[n].size})`; }
+  else sub = CH3.stage >= 0 ? `Giai đoạn ${CH3.stage + 1}/3 · ${CH3.stages[CH3.stage].ten}` : 'Toàn cảnh · cánh tay, khe tiếp hợp và sarcomere';
+  if (el.chTag.textContent !== C.tag) el.chTag.textContent = C.tag;
+  if (el.chTitle.textContent !== C.title) el.chTitle.textContent = C.title;
+  if (el.chSub.textContent !== sub) el.chSub.textContent = sub;
+  // phụ đề
+  let s;
+  if (S.subOverride) s = S.subOverride;
+  else if (S.sel) s = S.sel.info.ngan.replace(/^([^—]+)—/, '<em>$1</em>—');
+  else if (C.nSteps) s = C.steps[C.focusN()];
+  else s = CH3.tl ? CH3.tl.ph : '';
+  if (el.sub.innerHTML !== s) el.sub.innerHTML = s;
+  // số liệu trực tiếp
+  if (C === CH3 && CH3.tl) {
+    const L = liveHTML(CH3.tl), box = el.content.querySelector('#live');
+    if (box) box.innerHTML = L.rows.map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('') + `<div class="bar"><i style="width:${(L.bar * 100).toFixed(0)}%"></i></div>`;
+    if (S.rec) el.hud.innerHTML = `<div class="ph">${CH3.short[CH3.phaseIdx(CH3.u)]}</div>` + L.rows.slice(0, 3).filter((r, i) => i !== 1).map(([a, b]) => `<div class="r"><span>${a}</span><b>${b}</b></div>`).join('');
+  }
+  const eV = el.content.querySelector('#eVal'), eS = el.content.querySelector('#eSl');
+  if (eV && document.activeElement !== eS) { const v = Math.round((C.nSteps ? C.E : CH3.Et) * 100); eS.value = v; eV.textContent = v + ' %'; }
+  const n = C.nSteps ? Math.round(C.E * C.nSteps) : CH3.stage;
+  if (n !== lastStep || S.ci !== lastCI) { lastStep = n; lastCI = S.ci; buildContentSoft(); }
+}
+let frameN = 0;
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(.05, clock.getDelta()); frameN++;
+  const C = cur();
+  // bóc tách
+  if (C.nSteps) {
+    const rate = 1 / C.nSteps / 1.35;
+    if (C.E !== C.Et) { const d = C.Et - C.E; C.E += Math.sign(d) * Math.min(Math.abs(d), rate * dt); }
+    C.explode(C.E);
+    // tự chạy tháo – lắp
+    if (S.playing && !(S.tour && S.tour.on)) {
+      if (C.E === C.Et) { S.dwell += dt; if (S.dwell > 2.4) { S.dwell = 0; if (C.Et >= 1) reassemble(); else goStep(stepNow() + 1); } }
+    }
+    if (S.pendingCam && S.pendingCam.ch === S.ci && C.E === 0 && C.Et === 0) { camGo(S.pendingCam.cam); S.pendingCam = null; }
+  } else {
+    CH3.E += (CH3.Et - CH3.E) * Math.min(1, dt * 5);
+    CH3.run(dt, S.playing, S.speed);
+  }
+  if (C === CH2) CH2.sarc.update(2.5, 0, dt);
+  // tour
+  if (S.tour && S.tour.on) {
+    S.tour.t += dt; const st = TOUR[S.tour.i], dur = S.tour.ms ? S.tour.ms / 1000 : st.dur;
+    if (S.tour.t > dur) { if (S.tour.i < TOUR.length - 1) tour.go(S.tour.i + 1); else { S.tour.on = false; syncPlay(); } }
+  }
+  // độ mờ khi chọn
+  for (const p of C.parts) {
+    const t = S.sel ? (p === S.sel ? 1 : dimFor(p, S.sel)) : 1;
+    const nf = p.fade + (t - p.fade) * Math.min(1, dt * 7), nh = p.hl + ((S.sel === p ? 1 : 0) - p.hl) * Math.min(1, dt * 7);
+    if (Math.abs(nf - p.fade) > 1e-4 || Math.abs(nh - p.hl) > 1e-4 || p._first !== true) { p.fade = Math.abs(nf - t) < .002 ? t : nf; p.hl = Math.abs(nh - (S.sel === p ? 1 : 0)) < .002 ? (S.sel === p ? 1 : 0) : nh; p.apply(); p._first = true; }
+  }
+  stepFly(dt); controls.update();
+  renderer.render(scene, camera);
+  // nhãn
+  const n = C.nSteps ? C.focusN() : CH3.stage, small = stage.clientWidth < 640;
+  for (const r of LBL) {
+    let want = false;
+    if (S.labels && r.ch === S.ci) {
+      if (S.sel) want = r.part === S.sel || (!r.part && r.o.parent && C.labelsWant(r, n) && r.el.classList.contains('grp'));
+      else want = C.labelsWant(r, n);
+      if (want && r.part && r.part.fade < .5 && r.part !== S.sel) want = false;
+      if (want && small && r.part && r.part !== S.sel && !(r.pri >= 1)) want = false; // màn hình hẹp: chỉ nhãn chính
+    }
+    if (r.o.visible !== want) { r.o.visible = want; if (want) { r.w = 0; r._drawn = false; } }
+  }
+  if (frameN % 4 === 0) updateObstacles();
+  labelRenderer.render(scene, camera);
+  layoutLabels(stage.clientWidth, stage.clientHeight, S.sel);
+  drawLabels();
+  uiT += dt; if (uiT > .1) { uiT = 0; updateUI(); }
+}
+
+// ---------- khởi động ----------
+setChapter(0, true);
+CH1.parts.concat(CH2.parts, CH3.parts).forEach((p) => p.apply());
+$('#load').style.display = 'none';
+APP.ready = true;
+APP.select = select; APP.goStep = goStep; APP.reassemble = reassemble;
+loop();
+</script>
+</body>
+</html>
