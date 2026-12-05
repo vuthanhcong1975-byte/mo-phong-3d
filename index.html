@@ -47,6 +47,12 @@
   .search { border-color:#3a4656; }
   .card { border-color:#3a4656; box-shadow:0 6px 20px rgba(0,0,0,.35); }
   .card:hover { box-shadow:0 12px 32px rgba(0,0,0,.5); }
+
+  .tabs { display:flex; gap:.5rem; flex-wrap:wrap; margin-top:1.25rem; }
+  .tab { appearance:none; border:1px solid #3a4656; background:transparent; color:#d6dce5; font:inherit; font-size:.95rem; font-weight:600; padding:.55rem 1rem; border-radius:999px; cursor:pointer; display:inline-flex; align-items:center; gap:.45rem; transition:background .2s,color .2s,border-color .2s; }
+  .tab .dot { width:9px; height:9px; border-radius:50%; background:var(--c,#aab4c2); }
+  .tab:hover { border-color:#6b7a8f; }
+  .tab.active { background:#f3f5f8; color:#1c1f24; border-color:#f3f5f8; }
   @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -59,10 +65,11 @@
   <h1>Khám phá</h1>
   <p>Xoay, chạm và tìm hiểu từng mô hình 3D: từ tế bào đến động cơ, từ nguyên tử đến bảng tuần hoàn.</p>
   <input class="search" id="q" type="search" placeholder="Bạn muốn khám phá gì?" aria-label="Tìm mô phỏng">
+  <nav class="tabs" id="tabs" aria-label="Nhóm mô phỏng"></nav>
 </header>
 <main id="content"></main>
 <p class="empty" id="empty">Chưa có mô phỏng nào khớp với từ khóa này.</p>
-<footer>Mô phỏng 3D bóc tách · Nhấp vào thẻ để mở mô hình.<br>Trên điện thoại: xoay ngang máy để xem rõ hơn, dùng hai ngón tay để phóng to.</footer>
+<footer>Mô phỏng 3D bóc tách · Nhấp vào thẻ để mở mô hình.</footer>
 
 <script>
   // Dữ liệu lấy từ data.json. Cần chạy qua máy chủ (xem hướng dẫn) để fetch hoạt động.
@@ -105,10 +112,25 @@
           }), { threshold: 0.12 })
         : null;
 
+      let current = 'all';
+      const tabs = document.getElementById('tabs');
+      function buildTabs() {
+        const list = [{id:'all', name:'Tất cả'}].concat(data.groups);
+        tabs.innerHTML = '';
+        list.forEach(g => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'tab' + (g.id === current ? ' active' : '');
+          if (g.color) { b.style.setProperty('--c', g.color); b.innerHTML = '<span class="dot"></span>'; }
+          b.appendChild(document.createTextNode(g.name));
+          b.addEventListener('click', () => { current = g.id; buildTabs(); render(q.value.trim().toLowerCase());
+            document.getElementById('content').scrollIntoView({behavior:'smooth', block:'start'}); });
+          tabs.appendChild(b);
+        });
+      }
       function render(filter) {
         content.innerHTML = '';
         let shown = 0;
-        data.groups.forEach(g => {
+        data.groups.filter(g => current === 'all' || g.id === current).forEach(g => {
           const items = data.items.filter(it => it.group === g.id &&
             (it.title + ' ' + (it.desc || '')).toLowerCase().includes(filter));
           if (!items.length) return;
@@ -131,6 +153,7 @@
       }
 
       q.addEventListener('input', e => render(e.target.value.trim().toLowerCase()));
+      buildTabs();
       render('');
     });
 </script>
