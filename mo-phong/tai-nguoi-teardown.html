@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tai người – mô hình 3D bóc tách cơ quan thính giác</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--acc:#d6456f;--acc2:#fbe3ea;--ink:#1f1a1c;--mut:#6b6064;--line:#eee5e1;--bg:#fbf8f4}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:var(--ink)}
+button{font-family:inherit}
+#stage{position:fixed;left:0;top:0;bottom:0;right:400px;overflow:hidden;background:radial-gradient(ellipse at 42% 40%,#fffdfa 0%,#fbf8f4 55%,#f5efe7 100%)}
+#stage canvas{position:absolute;inset:0;display:block;touch-action:none;outline:none}
+body.rec #stage{right:0}
+body.rec #panel{display:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+.lb{position:absolute;left:0;top:0;will-change:transform;display:none}
+.lb .dot{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #8b8085;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.lb .stem{position:absolute;left:-.5px;width:1.4px;background:#8b8085;opacity:.85}
+.lb .pill{position:absolute;left:0;top:0;white-space:nowrap;background:#fff;border:1.3px solid #d9cfcb;border-radius:999px;padding:5px 13px;font-size:15px;font-weight:600;color:#2a2326;box-shadow:0 2px 8px rgba(60,30,40,.10);line-height:1.2}
+.lb .pill em{font-style:normal;font-size:11px;font-weight:700;color:var(--acc);margin-left:5px;letter-spacing:.02em;text-transform:uppercase}
+.lb.sel .pill,.lb.cur .pill{background:var(--acc);border-color:var(--acc);color:#fff}
+.lb.sel .pill em,.lb.cur .pill em{color:#ffe1ea}
+.lb.sel .dot,.lb.cur .dot{border-color:var(--acc);background:var(--acc)}
+.lb.sel .stem,.lb.cur .stem{background:var(--acc)}
+.lb.done .pill{border-color:var(--acc);color:var(--acc)}
+.lb.done .dot{border-color:var(--acc)}
+.lb.dim{opacity:.45}
+.lb.reso .pill{background:#fff5f8;border-color:var(--acc);color:var(--acc);font-weight:700}
+.lb.reso .dot{background:var(--acc);border-color:#fff}
+.lb.small .pill{font-size:13.5px;padding:4px 11px}
+#chap{position:absolute;left:28px;top:24px;z-index:4;pointer-events:none;max-width:56%}
+#chap .tag{display:inline-block;background:var(--acc2);color:var(--acc);font-weight:700;font-size:13px;letter-spacing:.09em;padding:5px 13px;border-radius:999px;text-transform:uppercase}
+#chapTitle{font-size:34px;font-weight:800;margin:9px 0 0;line-height:1.15;letter-spacing:-.01em}
+#tools{position:absolute;right:20px;top:22px;display:flex;gap:8px;z-index:4}
+.tb{border:1.3px solid #e2d8d4;background:rgba(255,255,255,.92);color:var(--ink);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(60,30,40,.06)}
+.tb:hover{border-color:var(--acc)}
+.tb.on{background:var(--acc);border-color:var(--acc);color:#fff}
+body.rec #tools .tb:not(#tRec){display:none}
+body.rec #tRec{opacity:.35}
+#cap{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);max-width:min(90%,1100px);width:max-content;text-align:center;background:rgba(255,255,255,.93);border:1px solid rgba(0,0,0,.05);border-radius:18px;padding:12px 26px;font-size:21px;font-weight:600;line-height:1.35;box-shadow:0 8px 28px rgba(60,30,40,.10);z-index:4;pointer-events:none;transition:opacity .25s}
+#cap:empty{opacity:0;padding:0}
+#cap b{color:var(--acc)}
+body.rec #cap{font-size:33px;padding:16px 34px;bottom:44px;border-radius:22px}
+body.rec #chapTitle{font-size:40px}
+#hint{position:absolute;left:28px;bottom:22px;font-size:12.5px;color:var(--mut);z-index:4;pointer-events:none}
+body.rec #hint{display:none}
+#panel{position:fixed;right:0;top:0;bottom:0;width:400px;overflow-y:auto;background:rgba(255,255,255,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-left:1px solid rgba(0,0,0,.06);box-shadow:-6px 0 26px rgba(60,40,30,.06);padding:22px 22px 18px;z-index:6}
+#panel h1{font-size:25px;font-weight:800;margin:0;line-height:1.2;letter-spacing:-.01em}
+#panel header p{font-size:14.5px;color:var(--mut);margin:6px 0 0;line-height:1.5}
+.ctl{display:flex;align-items:center;gap:10px;margin:18px 0 6px}
+.rb{width:42px;height:42px;border-radius:50%;border:1.3px solid #e2d8d4;background:#fff;font-size:15px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;flex:none;padding:0}
+.rb:hover{border-color:var(--acc)}
+.rb.big{width:56px;height:56px;background:var(--acc);border-color:var(--acc);color:#fff;font-size:19px;box-shadow:0 6px 16px rgba(214,69,111,.32)}
+.prog{flex:1;height:7px;background:#f1e9e6;border-radius:9px;overflow:hidden}
+#progBar{height:100%;width:0;background:var(--acc);border-radius:9px;transition:width .2s}
+#progTxt{font-size:12.5px;color:var(--mut);min-width:74px;text-align:right;font-variant-numeric:tabular-nums}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 12px;margin:0 -22px;padding-left:22px;padding-right:22px;scrollbar-width:thin}
+.chip{flex:none;border:1.3px solid #e2d8d4;background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer;color:var(--ink);white-space:nowrap}
+.chip:hover{border-color:var(--acc)}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip small{font-weight:500;opacity:.7;margin-right:4px}
+section.box{border-top:1px solid var(--line);padding:14px 0 6px}
+.kick{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--acc);font-weight:700}
+section.box h2{font-size:21px;margin:4px 0 6px;line-height:1.25;font-weight:800}
+section.box h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:14px 0 6px;font-weight:700}
+section.box p{font-size:15px;line-height:1.55;margin:0 0 8px;color:#2d2629}
+table.kv{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:14px}
+table.kv td{border-top:1px solid var(--line);padding:6px 2px;vertical-align:top;line-height:1.4}
+table.kv td:first-child{color:var(--mut);width:44%;padding-right:10px}
+table.kv td:last-child{font-weight:600;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.btn{border:1.3px solid #e2d8d4;background:#fff;color:var(--ink);border-radius:999px;padding:7px 13px;font-size:13.5px;font-weight:600;cursor:pointer}
+.btn:hover{border-color:var(--acc)}
+.btn.on,.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.big-read{font-size:30px;font-weight:800;color:var(--acc);font-variant-numeric:tabular-nums;line-height:1.1}
+.big-read small{font-size:14px;color:var(--mut);font-weight:600;margin-left:6px}
+.scale{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut);margin-top:-2px}
+ol.steps{margin:6px 0;padding:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;display:flex;align-items:center;gap:9px;font-size:14px;padding:4px 6px;border-radius:9px;color:#7b7175;cursor:pointer}
+ol.steps li:before{content:counter(s);width:22px;height:22px;border-radius:50%;border:1.3px solid #ddd2ce;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;flex:none;background:#fff}
+ol.steps li.done{color:var(--ink)}
+ol.steps li.done:before{border-color:var(--acc);color:var(--acc)}
+ol.steps li.cur{background:var(--acc2);color:var(--acc);font-weight:700}
+ol.steps li.cur:before{background:var(--acc);border-color:var(--acc);color:#fff}
+.plist h4{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:10px 0 4px}
+.plist .row{margin:4px 0}
+.sp-toggle{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}
+.sp-toggle .btn{padding:8px 4px;font-size:13.5px;text-align:center}
+.rng{margin:8px 0 4px}
+.rr{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}
+.rr .rn{width:84px;flex:none;color:var(--mut);font-weight:600}
+.rr.on .rn{color:var(--acc)}
+.rt{position:relative;flex:1;height:14px;background:#f3ece9;border-radius:7px}
+.rt i{position:absolute;top:0;bottom:0;border-radius:7px;background:#d9cbc6}
+.rr.on .rt i{background:var(--acc)}
+.rt b{position:absolute;top:-4px;bottom:-4px;width:2px;background:#2a2326;border-radius:2px}
+.rt .us{position:absolute;top:0;bottom:0;right:0;background:repeating-linear-gradient(45deg,rgba(111,169,207,.16) 0 4px,transparent 4px 8px);border-radius:0 7px 7px 0}
+.rax{position:relative;height:16px;margin-left:92px;font-size:10.5px;color:var(--mut)}
+.rax span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.why{background:#fff5f8;border-left:3px solid var(--acc);border-radius:8px;padding:10px 12px;font-size:14.5px;line-height:1.55;margin:8px 0}
+.refs{font-size:12px;color:var(--mut);line-height:1.5;margin:8px 0}
+.refs li{margin:2px 0}
+.note{font-size:12.5px;color:var(--mut);background:#f7f2ef;border-radius:8px;padding:8px 10px;line-height:1.45;margin:8px 0}
+#partBox[hidden]{display:none}
+footer{border-top:1px solid var(--line);margin-top:10px;padding-top:12px;font-size:12.5px;color:var(--mut);line-height:1.5}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mut);margin:6px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-2px;border:1px solid rgba(0,0,0,.08)}
+@media (max-width:820px){
+  html,body{overflow:auto;height:auto}
+  #stage{position:relative;right:auto;width:100%;height:60vh;min-height:340px}
+  #panel{position:relative;width:100%;bottom:auto;top:auto;border-left:0;box-shadow:none}
+  #chap{left:14px;top:14px}#chapTitle{font-size:22px}
+  #tools{right:10px;top:auto;bottom:12px}#hint{display:none}
+  #cap{font-size:15px;bottom:60px;padding:8px 14px}
+  .lb .pill{font-size:12.5px;padding:3px 9px}
+  body.rec #stage{height:100vh}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="chap"><span class="tag" id="chapTag">Chương 1</span><h2 id="chapTitle">Lắp ráp</h2></div>
+  <div id="tools">
+    <button class="tb" id="tLbl" title="Phím L">Ẩn nhãn</button>
+    <button class="tb" id="tX" title="Phím X">Xuyên thấu</button>
+    <button class="tb" id="tRec" title="Phím H">Chế độ quay</button>
+  </div>
+  <div id="labels"></div>
+  <div id="cap"></div>
+  <div id="hint">Kéo: xoay · Cuộn: phóng to · Chuột phải: dời · Bấm vào bộ phận để xem chi tiết</div>
+</div>
+<aside id="panel">
+  <header>
+    <h1>Tai người – từ âm thanh tới não</h1>
+    <p>Mô hình 3D bóc tách cơ quan thính giác: cấu tạo, đường truyền âm thanh và so sánh với tai động vật.</p>
+  </header>
+  <div class="ctl">
+    <button class="rb" id="bPrev" title="Lùi (←)">◀</button>
+    <button class="rb big" id="bPlay" title="Phát / dừng (Space)">▶</button>
+    <button class="rb" id="bNext" title="Tiến (→)">▶</button>
+    <div class="prog"><div id="progBar"></div></div>
+    <span id="progTxt"></span>
+  </div>
+  <nav id="chips"></nav>
+  <section class="box" id="chapBox">
+    <div class="kick" id="cKick"></div>
+    <h2 id="cTitle"></h2>
+    <p id="cDesc"></p>
+    <div id="cCtl"></div>
+    <table class="kv" id="cKv"></table>
+  </section>
+  <section class="box" id="partBox" hidden>
+    <div class="kick" id="pKick"></div>
+    <h2 id="pName"></h2>
+    <div id="pBody"></div>
+  </section>
+  <footer>Mô hình minh họa, tỷ lệ không đúng thực tế; số liệu là ước tính.<br>Phím tắt: Space phát/dừng · ←/→ bước · Shift+←/→ đổi chương · H chế độ quay · X xuyên thấu · L nhãn · T tour tự động.</footer>
+</aside>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = s => document.querySelector(s);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const PI = Math.PI, TAU = PI * 2;
+const clamp01 = t => Math.max(0, Math.min(1, t));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const SNAP = /snap/.test(location.search + location.hash);
+const ACC = new THREE.Color('#d6456f'), AMBER = new THREE.Color('#ff9a3c');
+
+// ================= RENDERER / SCENE =================
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight('#ffffff', '#c9c2bb', 0.9));
+const key = new THREE.DirectionalLight('#ffffff', 1.7); key.position.set(1.5, 2.5, 2.5); scene.add(key);
+const rim = new THREE.DirectionalLight('#dfe8ff', 0.8); rim.position.set(-2, 1, -2); scene.add(rim);
+const camera = new THREE.PerspectiveCamera(36, 1.5, 0.05, 300);
+camera.position.set(-0.4, 1.4, 16.5);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.minDistance = 1.2; controls.maxDistance = 40;
+controls.target.set(1, 0.25, 0);
+
+// ================= MATERIALS =================
+const std = (c, o = {}) => {
+  const m = new THREE.MeshStandardMaterial({color: c, roughness: 0.55, metalness: 0, envMapIntensity: 0.6, ...o});
+  m.userData.op = m.transparent ? m.opacity : 1; return m;
+};
+const tra = (c, op, o = {}) => std(c, {transparent: true, opacity: op, depthWrite: false, ...o});
+const ghostMat = (col, a) => {
+  const m = new THREE.ShaderMaterial({
+    uniforms: {uCol: {value: new THREE.Color(col)}, uA: {value: a}},
+    vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uA; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(clamp(1.0-abs(dot(normalize(vN),normalize(vV))),0.0,1.0),2.2); gl_FragColor = vec4(uCol, uA*(0.035+0.75*f)); }`,
+    transparent: true, depthWrite: false});
+  m.userData.a0 = a; return m;
+};
+const COL = {
+  skin: '#e2a98c', skinD: '#d0907a', cart: '#a9cdd5', bone: '#efe4cf', muscle: '#b5524c', mucosa: '#d9717b',
+  membrane: '#9fc3e0', peri: '#a9d3e8', endo: '#c3a8dc', nerve: '#e8c27a', corti: '#9fd1b0', bm: '#f3dfb2',
+  brain: '#ecc9bd', stem: '#e6cdb0', nuc: '#e8a07a'
+};
+
+// ================= GEOMETRY HELPERS =================
+const curve = (pts, closed = false) => new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : V(...p)), closed, 'catmullrom', 0.5);
+function sweepFrames(n, rad, fn, capEnd = false) {
+  const pos = [], idx = [];
+  for (let i = 0; i <= n; i++) {
+    const {c, a, b, r} = fn(i / n);
+    for (let j = 0; j <= rad; j++) {
+      const t = j / rad * TAU, ca = Math.cos(t), sa = Math.sin(t);
+      pos.push(c.x + r * (ca * a.x + sa * b.x), c.y + r * (ca * a.y + sa * b.y), c.z + r * (ca * a.z + sa * b.z));
+    }
+  }
+  for (let i = 0; i < n; i++) for (let j = 0; j < rad; j++) {
+    const a = i * (rad + 1) + j, b = a + rad + 1; idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  if (capEnd) {
+    const {c} = fn(1); const ci = pos.length / 3; pos.push(c.x, c.y, c.z);
+    const base = n * (rad + 1); for (let j = 0; j < rad; j++) idx.push(base + j, base + j + 1, ci);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+function sweep(cur, r, n = 64, rad = 16) {
+  const fr = cur.computeFrenetFrames(n, false);
+  return sweepFrames(n, rad, u => {
+    const i = Math.round(u * n);
+    return {c: cur.getPointAt(u), a: fr.normals[i], b: fr.binormals[i], r: typeof r === 'function' ? r(u) : r};
+  });
+}
+const tube = (pts, r, mat, n = 64, rad = 14) => new THREE.Mesh(sweep(curve(pts), r, n, rad), mat);
+function mesh(geo, mat, pos, scl, rot) {
+  const m = new THREE.Mesh(geo, mat);
+  if (pos) m.position.set(...pos); if (scl) m.scale.set(...scl); if (rot) m.rotation.set(...rot);
+  return m;
+}
+const sph = (r, ws = 28, hs = 20) => new THREE.SphereGeometry(r, ws, hs);
+const spindle = (a, b) => u => a + (b - a) * Math.sin(u * PI);
+
+// ================= PART SYSTEM =================
+const PARTS = [], P = {};
+function defPart(d) {
+  const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner); scene.add(g);
+  const p = Object.assign({lvl: 1, step: 0, dir: [0, 0, 0], dist: 0, xr: 1, ghost: false, nhom: '', soLieu: {}}, d,
+    {g, inner, off: inner, mats: new Set(), meshes: [], f: -1, glowKey: '', anchor: new THREE.Object3D(), bb: new THREE.Box3()});
+  p.dirV = V(...p.dir); if (p.dirV.lengthSq() > 0) p.dirV.normalize();
+  g.add(p.anchor); if (d.labelAt) p.anchor.position.set(...d.labelAt);
+  if (!p.nhan) p.nhan = p.ten;
+  PARTS.push(p); P[p.id] = p; return p;
+}
+function pivotPart(p, pv) {
+  p.inner.position.copy(pv); p.off = new THREE.Group(); p.off.position.copy(pv).negate(); p.inner.add(p.off);
+}
+function regMesh(p, o) {
+  if (!o.isMesh) return;
+  o.userData.part = p; p.meshes.push(o);
+  const m = o.material;
+  if (!m.userData.reg) {
+    m.userData.reg = true; m.userData.tr = m.transparent; m.userData.dw = m.depthWrite;
+    if (m.userData.op === undefined) m.userData.op = m.opacity;
+    if (m.emissive) m.userData.em = m.emissive.clone();
+  }
+  p.mats.add(m);
+}
+function add(p, obj, parent) { (parent || p.off).add(obj); obj.traverse(o => regMesh(p, o)); return obj; }
+function clearPart(p) {
+  const kill = []; p.off.children.forEach(c => kill.push(c));
+  kill.forEach(c => { p.off.remove(c); c.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); });
+  p.meshes = []; p.mats = new Set(); p.f = -1; p.glowKey = '';
+}
+function setF(p, f) {
+  if (Math.abs(f - p.f) < 0.002) return; p.f = f;
+  p.g.visible = f > 0.01;
+  for (const m of p.mats) {
+    if (m.uniforms) { m.uniforms.uA.value = m.userData.a0 * f; continue; }
+    const o = m.userData.op * f; m.opacity = o;
+    const t = m.userData.tr || o < 0.999;
+    if (t !== m.transparent) { m.transparent = t; m.needsUpdate = true; }
+    m.depthWrite = t ? (m.userData.tr ? m.userData.dw : false) : true;
+  }
+}
+function setGlow(p, col, k) {
+  const key = col ? col.getHexString() + (k).toFixed(2) : '';
+  if (key === p.glowKey) return; p.glowKey = key;
+  for (const m of p.mats) {
+    if (!m.emissive) continue;
+    if (col) m.emissive.copy(col).multiplyScalar(k); else m.emissive.copy(m.userData.em);
+  }
+}
+function computeBB(p) {
+  const save = p.g.position.clone(); p.g.position.set(0, 0, 0); p.g.updateMatrixWorld(true);
+  p.bb.makeEmpty();
+  const root = p.bbRoot ? p.bbRoot() : p.off;
+  root.traverse(o => { if (o.isMesh && o.visible) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); p.bb.union(b); } });
+  p.g.position.copy(save); p.g.updateMatrixWorld(true);
+}
+
+// ================= PART DATA + BUILD =================
+// ---- Xương thái dương (bao ngoài, ghost)
+defPart({id: 'xuongthaidong', ten: 'Xương thái dương', nhom: 'Bao ngoài', step: 0, ghost: true, xr: 0.3, labelAt: [-0.9, 1.55, 0.6],
+  chucNang: 'Khối xương bọc và bảo vệ tai giữa, tai trong. Phần đá (xương đá) là một trong những phần xương cứng nhất cơ thể.',
+  coChe: 'Tai giữa và tai trong nằm khoét sâu trong xương đá nên các cấu trúc rất mảnh được che chắn khỏi va đập. Mô hình vẽ dạng “bóng ma” để nhìn xuyên vào trong.',
+  soLieu: {'Vị trí': 'Hai bên hộp sọ, quanh lỗ tai', 'Gồm': 'Phần trai, phần đá, phần chũm, phần nhĩ', 'Chứa': 'Tai giữa, tai trong, đoạn dây VII và VIII'}});
+add(P.xuongthaidong, mesh(sph(1, 48, 32), ghostMat('#c9b48e', 0.9), [-0.35, 0.1, 0], [2.25, 1.65, 1.6]));
+add(P.xuongthaidong, mesh(sph(1, 36, 24), ghostMat('#c9b48e', 0.7), [-0.9, -0.95, -0.5], [0.95, 0.85, 0.85]));
+
+// ---- Vành tai (5 biến thể theo loài)
+defPart({id: 'vanhtai', ten: 'Vành tai', nhom: 'Tai ngoài', step: 1, dir: [-1, 0.15, 0.35], dist: 2.0, xr: 0.6, camDir: [-0.75, 0.2, 0.75],
+  chucNang: 'Gom sóng âm và hướng vào ống tai; các nếp gấp tạo “dấu vân tay âm thanh” giúp đoán âm đến từ trên, dưới, trước hay sau.',
+  coChe: 'Sóng âm phản xạ trên các gờ (gờ luân, gờ đối luân, xoăn tai) rồi hòa với sóng đi thẳng vào ống tai. Tùy hướng tới, một số tần số cao (khoảng 5–10 kHz) được tăng hoặc bị khử – não học cách đọc sự khác biệt đó.',
+  soLieu: {'Cấu tạo': 'Sụn đàn hồi phủ da, có nhiều nếp gấp (dái tai không có sụn)', 'Chiều cao': 'khoảng 6–6,5 cm', 'Cộng hưởng xoăn tai': 'khoảng 5 kHz', 'Cơ vành tai': 'Có nhưng gần như thoái hóa'}});
+const pinnaRoot = new THREE.Group();
+pinnaRoot.position.set(-3.62, 0.05, 0.05); pinnaRoot.rotation.y = -PI / 2 + 0.95;
+P.vanhtai.off.add(pinnaRoot);
+const PIN = {};
+function shapeFrom(pts) { const s = new THREE.Shape(); s.moveTo(...pts[0]); for (let i = 1; i < pts.length; i++) s.lineTo(...pts[i]); s.closePath(); return s; }
+{ // Người
+  const g = new THREE.Group();
+  const outline = curve([[0.32, -0.25], [0.38, 0.25], [0.35, 0.8], [0.2, 1.35], [-0.1, 1.7], [-0.5, 1.78], [-0.85, 1.55], [-1.05, 1.1], [-1.1, 0.5], [-1.0, -0.1], [-0.85, -0.6], [-0.7, -1.0], [-0.45, -1.3], [-0.15, -1.35], [0.05, -1.15], [0.15, -0.8], [0.25, -0.5]].map(p => [p[0], p[1], 0]), true)
+    .getPoints(80).map(v => [v.x, v.y]);
+  const plate = new THREE.ExtrudeGeometry(shapeFrom(outline), {depth: 0.1, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.05, bevelSegments: 3, curveSegments: 4});
+  g.add(mesh(plate, tra('#e9b49a', 0.82, {side: THREE.DoubleSide}), [0, 0, -0.05]));
+  const ridge = std('#dc9c80', {roughness: 0.6});
+  g.add(tube([[0.3, 0.3, 0.1], [0.36, 0.8, 0.12], [0.2, 1.32, 0.13], [-0.1, 1.64, 0.13], [-0.5, 1.7, 0.13], [-0.82, 1.5, 0.13], [-1.0, 1.1, 0.13], [-1.04, 0.5, 0.13], [-0.95, -0.1, 0.13], [-0.78, -0.62, 0.12]], 0.11, ridge, 90, 12));
+  g.add(tube([[-0.3, -0.58, 0.1], [-0.6, -0.1, 0.11], [-0.66, 0.5, 0.11], [-0.5, 1.0, 0.1], [-0.25, 1.3, 0.09]], 0.08, ridge, 50, 10));
+  g.add(tube([[-0.62, 0.72, 0.1], [-0.3, 0.95, 0.1], [0.02, 1.08, 0.09]], 0.06, ridge, 30, 10));
+  g.add(tube([[0.3, 0.32, 0.1], [0.1, 0.3, 0.1], [-0.12, 0.22, 0.08]], 0.055, ridge, 20, 10));
+  g.add(mesh(new THREE.CircleGeometry(0.46, 40), std('#bf7f69', {roughness: 0.7}), [-0.12, -0.02, 0.07], [0.82, 1.05, 1]));
+  g.add(mesh(new THREE.CircleGeometry(0.14, 24), std('#5e3a30'), [0.05, -0.05, 0.075]));
+  g.add(mesh(sph(1, 16, 12), ridge, [0.33, -0.14, 0.11], [0.12, 0.2, 0.1]));
+  g.add(mesh(sph(1, 16, 12), ridge, [-0.48, -0.6, 0.11], [0.14, 0.1, 0.08]));
+  PIN.nguoi = g;
+}
+function halfShell(prof, mat, seg = 40) {
+  return new THREE.Mesh(new THREE.LatheGeometry(prof.map(p => new THREE.Vector2(p[0], p[1])), seg, PI / 2, PI), mat);
+}
+{ // Mèo
+  const g = new THREE.Group(), sw = new THREE.Group(); g.add(sw); sw.position.y = -0.35;
+  sw.add(halfShell([[0.62, 0], [0.66, 0.35], [0.56, 0.9], [0.37, 1.45], [0.16, 1.9], [0.02, 2.15]], tra('#e6b3a5', 0.95, {side: THREE.DoubleSide})));
+  sw.add(halfShell([[0.66, 0], [0.7, 0.35], [0.6, 0.9], [0.41, 1.46], [0.19, 1.92], [0.03, 2.2]], tra('#c9a27e', 0.9, {side: THREE.BackSide})));
+  g.add(mesh(new THREE.CircleGeometry(0.13, 20), std('#5e3a30'), [0, 0, 0.02]));
+  PIN.meo = g; g.userData.sw = sw;
+}
+{ // Chó
+  const g = new THREE.Group(), sw = new THREE.Group(); g.add(sw); sw.position.y = -0.4;
+  sw.add(halfShell([[0.8, 0], [0.82, 0.5], [0.66, 1.2], [0.44, 1.9], [0.2, 2.5], [0.02, 2.8]], tra('#e9b9a5', 0.95, {side: THREE.DoubleSide})));
+  sw.add(halfShell([[0.85, 0], [0.87, 0.5], [0.7, 1.2], [0.48, 1.92], [0.23, 2.53], [0.03, 2.86]], tra('#c99566', 0.9, {side: THREE.BackSide})));
+  g.add(mesh(new THREE.CircleGeometry(0.14, 20), std('#5e3a30'), [0, 0, 0.02]));
+  PIN.cho = g; g.userData.sw = sw;
+}
+{ // Dơi
+  const g = new THREE.Group(), sw = new THREE.Group(); g.add(sw); sw.position.y = -0.45;
+  const prof = [[0.85, 0], [1.05, 0.6], [1.0, 1.5], [0.78, 2.3], [0.42, 3.0], [0.04, 3.35]];
+  sw.add(halfShell(prof, tra('#cdb1ab', 0.88, {side: THREE.DoubleSide})));
+  const rid = std('#b48f88');
+  const rAt = y => { for (let i = 1; i < prof.length; i++) if (y <= prof[i][1]) { const t = (y - prof[i - 1][1]) / (prof[i][1] - prof[i - 1][1]); return lerp(prof[i - 1][0], prof[i][0], t); } return 0.05; };
+  for (let k = 0; k < 7; k++) {
+    const y = 0.55 + k * 0.36, r = rAt(y) * 0.96;
+    const tg = new THREE.TorusGeometry(r, 0.028, 6, 30, PI); tg.rotateX(-PI / 2);
+    sw.add(mesh(tg, rid, [0, y, 0]));
+  }
+  const trag = new THREE.ConeGeometry(0.17, 0.95, 12); trag.scale(1, 1, 0.35);
+  const tm = mesh(trag, std('#c49a92'), [0.32, 0.95, 0.28], null, [0, 0, -0.18]); sw.add(tm);
+  g.add(mesh(new THREE.CircleGeometry(0.14, 20), std('#5e3a30'), [0, 0, 0.02]));
+  const a1 = new THREE.Object3D(); a1.position.set(0.32, 1.35, 0.3); sw.add(a1);
+  const a2 = new THREE.Object3D(); a2.position.set(-0.55, 2.1, -0.6); sw.add(a2);
+  PIN.doi = g; g.userData.sw = sw; g.userData.anchors = [a1, a2];
+}
+{ // Cú mèo lợi – đĩa mặt
+  const g = new THREE.Group(); const ty = 0.45;
+  const cap = new THREE.SphereGeometry(2.2, 48, 18, 0, TAU, 0, 0.62); cap.rotateX(-PI / 2); cap.translate(0, 0, 2.2);
+  g.add(mesh(cap, tra('#efe2cc', 0.88, {side: THREE.DoubleSide}), [0, ty, 0], [0.8, 1.2, 1]));
+  const rr = 2.2 * Math.sin(0.62), rz = 2.2 * (1 - Math.cos(0.62));
+  g.add(mesh(new THREE.TorusGeometry(rr, 0.11, 10, 64), std('#cfb48a'), [0, ty, rz], [0.8, 1.2, 1]));
+  g.add(mesh(new THREE.CircleGeometry(0.17, 24), std('#5e3a30'), [0, 0, 0.03], [0.7, 1.25, 1]));
+  g.add(mesh(new THREE.TorusGeometry(0.17, 0.025, 8, 32), std('#8a7f86'), [0, 0.95, 0.09], [0.7, 1.25, 1]));
+  const a1 = new THREE.Object3D(); a1.position.set(0, -0.05, 0.05); g.add(a1);
+  const a2 = new THREE.Object3D(); a2.position.set(0, 0.97, 0.12); g.add(a2);
+  PIN.cu = g; g.userData.anchors = [a1, a2];
+}
+Object.values(PIN).forEach(g => add(P.vanhtai, g, pinnaRoot));
+P.vanhtai.anchor.position.set(-4.2, 1.6, 0.6);
+
+// ---- Ống tai ngoài
+const CANAL = [[-3.62, 0.05, 0.05], [-3.0, 0.14, 0.02], [-2.3, 0.1, 0], [-1.7, -0.02, 0], [-1.22, 0, 0]];
+const canalCurve = curve(CANAL);
+defPart({id: 'ongtai', ten: 'Ống tai ngoài', nhan: 'Ống tai', nhom: 'Tai ngoài', step: 2, dir: [-0.5, -0.85, 0.3], dist: 1.6, xr: 0.45, labelAt: [-2.5, 0.42, 0.1],
+  chucNang: 'Dẫn âm từ vành tai vào màng nhĩ; ráy tai và lông bảo vệ màng nhĩ.',
+  coChe: 'Như một ống bịt một đầu: cộng hưởng mạnh ở khoảng 2–4 kHz, tăng âm thêm khoảng 10–15 dB – đúng vùng tần số của nhiều phụ âm trong tiếng nói.',
+  soLieu: {'Chiều dài': 'khoảng 2,5 cm', 'Đường kính': 'khoảng 0,7 cm', 'Hình dạng': 'Hơi cong hình chữ S', 'Cấu tạo': '1/3 ngoài là sụn, 2/3 trong là xương', 'Cộng hưởng': 'khoảng 2,5–3,5 kHz'}});
+add(P.ongtai, new THREE.Mesh(sweep(canalCurve, u => 0.3 - 0.04 * u, 80, 22), tra(COL.skin, 0.38, {side: THREE.DoubleSide})));
+
+// ---- Màng nhĩ
+const TM_C = V(-1.18, 0, 0), TM_N = V(1, -0.32, 0).normalize();
+defPart({id: 'mangnhi', ten: 'Màng nhĩ', nhom: 'Tai ngoài', step: 3, dir: [-0.2, 1, 0.4], dist: 1.4, labelAt: [-1.25, -0.45, 0.1], camDir: [-0.55, 0.15, 1],
+  chucNang: 'Biến sóng áp suất trong không khí thành rung động cơ học, truyền cho xương búa.',
+  coChe: 'Màng mỏng hình nón lõm vào trong (rốn nhĩ). Cán xương búa dính chặt vào màng nên màng rung thì búa rung theo. Ở ngưỡng nghe, màng chỉ dịch chuyển cỡ phần tỉ mét.',
+  soLieu: {'Đường kính': 'khoảng 8–10 mm', 'Độ dày': 'khoảng 0,1 mm', 'Diện tích rung hiệu dụng': 'khoảng 55 mm²', 'Biên độ ở ngưỡng nghe': 'khoảng 10⁻¹¹ m (cần kiểm chứng)'}});
+{
+  const g = new THREE.Group();
+  const lat = new THREE.LatheGeometry([[0, 0.09], [0.12, 0.06], [0.3, 0.02], [0.42, 0]].map(p => new THREE.Vector2(p[0], p[1])), 40);
+  g.add(new THREE.Mesh(lat, tra(COL.membrane, 0.78, {side: THREE.DoubleSide, roughness: 0.35})));
+  g.add(mesh(new THREE.TorusGeometry(0.42, 0.03, 8, 48), std('#c9a99b'), null, null, [PI / 2, 0, 0]));
+  g.quaternion.setFromUnitVectors(V(0, 1, 0), TM_N); g.position.copy(TM_C);
+  add(P.mangnhi, g);
+}
+const UMBO = TM_C.clone().addScaledVector(TM_N, 0.09);
+
+// ---- Tai giữa
+const midInfo = (o) => Object.assign({nhom: 'Tai giữa', step: 4}, o);
+defPart(midInfo({id: 'khoangtaigiua', ten: 'Khoang tai giữa', dir: [-0.2, 0.6, -1], dist: 1.3, xr: 0.35, lvl: 2, labelAt: [-0.35, 1.05, -0.3],
+  chucNang: 'Hốc chứa không khí, đựng chuỗi xương con.',
+  coChe: 'Áp suất trong khoang phải bằng áp suất bên ngoài thì màng nhĩ mới rung tự do; vòi Eustachi giữ cân bằng này.',
+  soLieu: {'Thể tích': 'khoảng 1–2 cm³ (cần kiểm chứng)', 'Thành trong': 'Có cửa sổ bầu dục và cửa sổ tròn', 'Lót bởi': 'Niêm mạc'}}));
+add(P.khoangtaigiua, mesh(sph(1, 36, 24), tra('#eab6b6', 0.13, {side: THREE.DoubleSide}), [-0.55, 0.3, 0], [0.72, 0.88, 0.58]));
+
+const ossNote = 'Phóng to so với thực tế để dễ quan sát';
+defPart(midInfo({id: 'xuongbua', ten: 'Xương búa', nhan: 'Xương búa<em>phóng to</em>', dir: [-0.35, 1, 0.5], dist: 2.3, lvl: 2, labelAt: [-1.0, 0.95, 0.05], species: ['nguoi', 'meo', 'doi', 'cho'],
+  chucNang: 'Nhận rung từ màng nhĩ, truyền sang xương đe.',
+  coChe: 'Cán búa gắn vào màng nhĩ; đầu búa khớp với thân xương đe. Búa và đe quay cùng nhau như một đòn bẩy.',
+  soLieu: {'Dài': 'khoảng 8–9 mm', 'Khối lượng': 'khoảng 25 mg', 'Ghi chú': ossNote}}));
+pivotPart(P.xuongbua, V(-0.84, 0.76, 0));
+{
+  const m = std(COL.bone, {roughness: 0.45});
+  add(P.xuongbua, tube([UMBO, [-1.07, 0.3, 0.02], [-1.0, 0.56, 0.02]], u => 0.035 + 0.02 * u, m, 24, 10));
+  add(P.xuongbua, mesh(sph(0.15), m, [-0.95, 0.72, 0], [1, 1.25, 1]));
+  add(P.xuongbua, mesh(new THREE.ConeGeometry(0.04, 0.14, 10), m, [-1.07, 0.5, 0], null, [0, 0, PI / 2]));
+}
+defPart(midInfo({id: 'xuongde', ten: 'Xương đe', nhan: 'Xương đe<em>phóng to</em>', dir: [0.15, 1, 0.45], dist: 2.6, lvl: 2, labelAt: [-0.66, 1.0, -0.1], species: ['nguoi', 'meo', 'doi', 'cho'],
+  chucNang: 'Nối xương búa với xương bàn đạp.',
+  coChe: 'Mỏm dài của xương đe ngắn hơn cán búa, tạo lợi thế đòn bẩy khoảng 1,3 lần.',
+  soLieu: {'Dài': 'khoảng 6–7 mm', 'Khối lượng': 'khoảng 27–30 mg', 'Ghi chú': ossNote}}));
+pivotPart(P.xuongde, V(-0.84, 0.76, 0));
+{
+  const m = std('#ece0c6', {roughness: 0.45});
+  add(P.xuongde, mesh(sph(0.14), m, [-0.72, 0.77, 0], [1, 1.1, 1.1]));
+  add(P.xuongde, tube([[-0.72, 0.8, 0], [-0.7, 0.86, -0.18], [-0.66, 0.88, -0.36]], u => 0.06 - 0.03 * u, m, 16, 10));
+  add(P.xuongde, tube([[-0.7, 0.7, 0.02], [-0.62, 0.42, 0.04], [-0.5, 0.18, 0.05]], 0.04, m, 20, 10));
+  add(P.xuongde, mesh(sph(0.05), m, [-0.47, 0.15, 0.05]));
+}
+defPart(midInfo({id: 'xuongbandap', ten: 'Xương bàn đạp', nhan: 'Xương bàn đạp<em>phóng to</em>', dir: [0.35, 1, 0.65], dist: 2.0, lvl: 2, labelAt: [-0.2, 0.3, 0.12], species: ['nguoi', 'meo', 'doi', 'cho'],
+  chucNang: 'Đẩy đế xương vào cửa sổ bầu dục, truyền rung vào dịch của tai trong.',
+  coChe: 'Diện tích màng nhĩ lớn gấp khoảng 17 lần đế bàn đạp; cộng với đòn bẩy 1,3 lần, áp suất tăng khoảng 20–22 lần (khoảng 25–27 dB) – bù cho việc âm từ không khí khó đi vào chất lỏng.',
+  soLieu: {'Dài': 'khoảng 3 mm', 'Khối lượng': 'khoảng 3 mg – xương nhỏ nhất cơ thể', 'Diện tích đế': 'khoảng 3,2 mm²', 'Ghi chú': ossNote}}));
+{
+  const m = std('#f2e8d4', {roughness: 0.45});
+  add(P.xuongbandap, mesh(sph(0.05), m, [-0.42, 0.13, 0.05]));
+  add(P.xuongbandap, tube([[-0.42, 0.13, 0.05], [-0.22, 0.14, 0.15], [0.0, 0.12, 0.12]], 0.022, m, 20, 8));
+  add(P.xuongbandap, tube([[-0.42, 0.13, 0.05], [-0.22, 0.12, -0.07], [0.0, 0.12, -0.06]], 0.022, m, 20, 8));
+  add(P.xuongbandap, mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.035, 28), m, [0.01, 0.12, 0.03], [1, 1, 0.55], [0, 0, PI / 2]));
+}
+defPart(midInfo({id: 'columella', ten: 'Xương trụ (columella)', nhan: 'Xương trụ<em>chim</em>', dir: [0.2, 1, 0.6], dist: 2.0, lvl: 2, labelAt: [-0.55, 0.32, 0.1], species: ['cu'],
+  chucNang: 'Chim chỉ có MỘT xương tai giữa (xương trụ) thay cho chuỗi búa – đe – bàn đạp.',
+  coChe: 'Một thanh xương mảnh nối màng nhĩ với cửa sổ bầu dục, phần đầu là sụn ngoài xương trụ có tác dụng đòn bẩy.',
+  soLieu: {'Có ở': 'Chim, bò sát, lưỡng cư', 'Đặc điểm': 'Truyền tốt âm tới khoảng 10–12 kHz'}}));
+{
+  const m = std('#f2e8d4', {roughness: 0.45});
+  add(P.columella, tube([UMBO, [-0.75, 0.1, 0.02], [-0.3, 0.12, 0.03], [0.0, 0.12, 0.03]], 0.03, m, 30, 10));
+  add(P.columella, mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.035, 28), m, [0.01, 0.12, 0.03], [1, 1, 0.6], [0, 0, PI / 2]));
+}
+defPart(midInfo({id: 'cocang', ten: 'Cơ căng màng nhĩ', dir: [0, 0.5, 1], dist: 1.6, lvl: 2, labelAt: [-0.25, 0.55, 0.6], species: ['nguoi', 'meo', 'doi', 'cho'],
+  chucNang: 'Kéo cán búa vào trong, làm màng nhĩ căng hơn.',
+  coChe: 'Cùng cơ bàn đạp tạo phản xạ bảo vệ khi có tiếng ồn lớn, khi nhai và nuốt. Do dây thần kinh V (sinh ba) chi phối.',
+  soLieu: {'Dài': 'khoảng 2 cm', 'Thần kinh': 'Dây V', 'Bám vào': 'Cán xương búa'}}));
+add(P.cocang, tube([[-0.99, 0.55, 0.02], [-0.6, 0.5, 0.33], [-0.12, 0.42, 0.6]], spindle(0.02, 0.065), std(COL.muscle), 30, 12));
+defPart(midInfo({id: 'cobandap', ten: 'Cơ bàn đạp', dir: [0, -0.3, -1], dist: 1.2, lvl: 2, labelAt: [-0.5, -0.3, -0.45],
+  chucNang: 'Kéo xương bàn đạp, giảm rung truyền vào tai trong khi âm quá lớn.',
+  coChe: 'Phản xạ cơ bàn đạp xuất hiện khi âm khoảng 70–90 dB trở lên, giảm truyền âm trầm khoảng 10–20 dB (cần kiểm chứng); không đủ nhanh để chặn tiếng nổ đột ngột.',
+  soLieu: {'Dài': 'khoảng 6 mm – cơ vân nhỏ nhất cơ thể', 'Thần kinh': 'Dây VII (mặt)'}}));
+add(P.cobandap, tube([[-0.4, 0.13, 0.03], [-0.45, -0.06, -0.24], [-0.5, -0.3, -0.45]], spindle(0.018, 0.05), std(COL.muscle), 24, 10));
+defPart(midInfo({id: 'voieustachi', ten: 'Vòi Eustachi', dir: [-0.2, -1, 0.4], dist: 1.4, labelAt: [0.75, -1.75, 1.35],
+  chucNang: 'Nối tai giữa với họng mũi, cân bằng áp suất và dẫn lưu dịch.',
+  coChe: 'Bình thường đóng; mở ra khi nuốt, ngáp. Khi đi máy bay, nuốt nước bọt giúp “thông tai” chính là mở vòi này.',
+  soLieu: {'Dài': 'khoảng 3,5–4 cm', '1/3 sau': 'Xương', '2/3 trước': 'Sụn', 'Ở trẻ em': 'Ngắn và nằm ngang hơn nên dễ viêm tai giữa'}}));
+add(P.voieustachi, new THREE.Mesh(sweep(curve([[-0.45, -0.42, 0.28], [0.05, -1.0, 0.8], [0.65, -1.7, 1.3], [1.05, -2.3, 1.7]]), u => 0.07 + 0.1 * u * u, 50, 14), tra(COL.mucosa, 0.6, {side: THREE.DoubleSide})));
+
+// ================= LOÀI =================
+const SPECIES = {
+  nguoi: {ten: 'Người', range: [20, 20000], coch: {turns: 2.5, R0: 0.62, Rk: 0.72, H: 0.7, rt: 0.25, sign: -1, phi0: PI - 0.6},
+    pinna: 'Vành tai người', ocTai: 'khoảng 2,5 vòng, dài khoảng 33–35 mm',
+    kv: {'Dải nghe': 'khoảng 20 Hz – 20 kHz', 'Nhạy nhất': 'khoảng 1–4 kHz', 'Khoảng cách hai tai': 'khoảng 17–18 cm', 'Chênh lệch thời gian tối đa': 'khoảng 0,65 ms', 'Ốc tai': 'khoảng 2,5 vòng, dài khoảng 33–35 mm', 'Vành tai': 'Cố định, nhiều nếp gấp', 'Tế bào lông': '1 hàng trong + 3 hàng ngoài'},
+    why: 'Tai người “chuyên” cho tiếng nói: ống tai cộng hưởng khoảng 2–4 kHz, đúng vùng của nhiều phụ âm. Đầu khá lớn (hai tai cách khoảng 17–18 cm) nên chênh lệch thời gian giữa hai tai đủ lớn để định hướng cả âm trầm. Vành tai không cử động được, nhưng các nếp gấp giúp đoán âm đến từ trên hay dưới.'},
+  meo: {ten: 'Mèo', range: [48, 85000], coch: {turns: 3.0, R0: 0.56, Rk: 0.76, H: 0.8, rt: 0.22, sign: -1, phi0: PI - 0.6},
+    pinna: 'Vành tai mèo · xoay độc lập', ocTai: 'khoảng 3 vòng, dài khoảng 25 mm',
+    kv: {'Dải nghe': 'khoảng 48 Hz – 85 kHz', 'Nhạy nhất': 'khoảng 1–30 kHz (cần kiểm chứng)', 'Khoảng cách hai tai': 'khoảng 6–7 cm', 'Chênh lệch thời gian tối đa': 'khoảng 0,25 ms', 'Ốc tai': 'khoảng 3 vòng, dài khoảng 25 mm', 'Vành tai': 'Khoảng 30 cơ, xoay khoảng 180°, hai tai độc lập', 'Tế bào lông': '1 hàng trong + 3 hàng ngoài'},
+    why: 'Thợ săn ban đêm: vành tai lớn hình phễu, xoay được khoảng 180° nhờ khoảng 30 cơ, hai tai cử động độc lập để dò hướng. Nghe tới khoảng 85 kHz nên bắt được tiếng chít siêu âm và tiếng sột soạt rất nhỏ của chuột. Đầu nhỏ (hai tai cách khoảng 6–7 cm) nên mèo cần âm cao để tạo chênh lệch cường độ rõ giữa hai tai.'},
+  doi: {ten: 'Dơi', range: [2000, 110000], coch: {turns: 2.25, R0: 0.42, Rk: 0.7, H: 0.5, rt: 0.2, sign: -1, phi0: PI - 0.6},
+    pinna: 'Vành tai dơi · lớn, nhiều nếp', ocTai: 'khoảng 2–2,5 vòng, ngắn (khoảng 7–12 mm, cần kiểm chứng)',
+    kv: {'Loài ví dụ': 'Dơi nâu lớn (Eptesicus fuscus)', 'Dải nghe': 'khoảng 2 – 110 kHz (cần kiểm chứng)', 'Tiếng kêu định vị': 'khoảng 20–100 kHz', 'Khoảng cách hai tai': 'khoảng 1–2 cm', 'Chênh lệch thời gian tối đa': 'khoảng 0,04 ms', 'Ốc tai': 'Ngắn, khoảng 2–2,5 vòng; vòng đáy dành cho siêu âm', 'Vành tai': 'Rất lớn so với đầu, có mấu tai (tragus) và nếp ngang'},
+    why: 'Định vị bằng tiếng vọng: dơi phát tiếng kêu siêu âm (khoảng 20–100 kHz) rồi nghe tiếng dội để biết vị trí, kích thước và tốc độ con mồi. Vành tai rất lớn so với đầu, mấu tai (tragus) và các nếp ngang giúp xác định độ cao. Đầu chỉ rộng khoảng 1–2 cm nên chênh lệch thời gian giữa hai tai rất nhỏ – dơi dựa vào âm rất cao. Khi phát tiếng kêu, cơ tai giữa co lại để tự bảo vệ tai. Một số loài (dơi móng ngựa) có đoạn màng nền “phóng to” cho đúng tần số tiếng vọng.'},
+  cu: {ten: 'Cú mèo lợi', range: [200, 12000], coch: {turns: 0.26, R0: 1.3, Rk: 0, H: 0.05, rt: 0.2, sign: 1, phi0: PI},
+    pinna: 'Đĩa mặt cú (lông)', ocTai: 'không xoắn: nhú nền thẳng, dài khoảng 11 mm',
+    kv: {'Loài': 'Cú lợn – Tyto alba (barn owl)', 'Dải nghe': 'khoảng 0,2 – 12 kHz', 'Nhạy nhất': 'khoảng 3–9 kHz', 'Khoảng cách hai tai': 'khoảng 5 cm', 'Chênh lệch thời gian tối đa': 'khoảng 0,17 ms', 'Ốc tai': 'Nhú nền thẳng, dài khoảng 11 mm (dài so với chim)', 'Tai giữa': 'Một xương (xương trụ)', 'Đặc biệt': 'Hai lỗ tai lệch cao – thấp'},
+    why: 'Săn trong bóng tối hoàn toàn: đĩa mặt bằng lông như chảo ăng-ten gom âm vào lỗ tai. Hai lỗ tai lệch cao – thấp nên âm từ trên hoặc dưới tới hai tai với cường độ khác nhau → biết độ cao; chênh lệch thời gian (cỡ phần triệu giây) cho biết hướng ngang. Nhờ vậy cú định vị chuột dưới lớp lá với sai số chỉ khoảng 1–2°. Nhú nền dài, dành nhiều chỗ cho dải 3–9 kHz – đúng dải tiếng sột soạt của con mồi.'},
+  cho: {ten: 'Chó', range: [67, 45000], coch: {turns: 3.25, R0: 0.58, Rk: 0.76, H: 0.82, rt: 0.23, sign: -1, phi0: PI - 0.6},
+    pinna: 'Vành tai chó · dựng đứng', ocTai: 'khoảng 3,25 vòng, dài khoảng 28 mm (cần kiểm chứng)',
+    kv: {'Dải nghe': 'khoảng 67 Hz – 45 kHz', 'Nhạy nhất': 'khoảng 1–16 kHz (cần kiểm chứng)', 'Khoảng cách hai tai': 'khoảng 10–14 cm (tùy giống)', 'Chênh lệch thời gian tối đa': 'khoảng 0,35 ms', 'Ốc tai': 'khoảng 3,25 vòng, dài khoảng 28 mm (cần kiểm chứng)', 'Vành tai': 'Khoảng 18 cơ, dựng và xoay về nguồn âm', 'Tế bào lông': '1 hàng trong + 3 hàng ngoài'},
+    why: 'Nghe được âm cao tới khoảng 45 kHz – vì vậy còi siêu âm gọi chó hoạt động mà người không nghe thấy. Vành tai có khoảng 18 cơ, dựng lên và xoay về phía tiếng động. Tổ tiên sói dùng thính giác để phát hiện con mồi nhỏ (gặm nhấm kêu ở tần số cao) và liên lạc với bầy từ xa.'}
+};
+const SP_ORDER = ['nguoi', 'meo', 'doi', 'cu', 'cho'];
+const COCH_S = V(0.45, -0.05, 0.15);
+function cochCenter(c) { return V(COCH_S.x - c.R0 * Math.cos(c.phi0), COCH_S.y - c.R0 * Math.sin(c.phi0), COCH_S.z); }
+function cochFrame(c, u) {
+  const C = cochCenter(c), th = c.phi0 + c.sign * u * c.turns * TAU, R = c.R0 * (1 - c.Rk * u);
+  const rd = V(Math.cos(th), Math.sin(th), 0);
+  return {c: C.clone().addScaledVector(rd, R).add(V(0, 0, c.H * Math.pow(u, 0.85))), a: rd, b: V(0, 0, 1), rt: c.rt * (1 - (c.turns < 1 ? 0.3 : 0.48) * u)};
+}
+// vị trí cộng hưởng (tính từ đáy, 0..1) – người: hàm Greenwood; loài khác: thang log theo dải nghe (ước tính)
+function resoPos(f, sp = app.sp) {
+  const S = SPECIES[sp], [lo, hi] = S.range;
+  if (f < lo * 0.92 || f > hi * 1.08) return null;
+  if (sp === 'nguoi') { const x = Math.log10(f / 165.4 + 0.88) / 2.1; return clamp01(1 - x); }
+  return clamp01(Math.log(hi / f) / Math.log(hi / lo));
+}
+
+// ---- Ốc tai, màng nền, Corti (dựng lại khi đổi loài)
+const innerInfo = o => Object.assign({nhom: 'Tai trong', step: 5, dir: [0.25, -1, 0.8], dist: 2.0}, o);
+defPart(innerInfo({id: 'octai', ten: 'Ốc tai', xr: 0.5, camDir: [-0.1, 0.1, 1],
+  chucNang: 'Phân tích âm thanh theo tần số và biến rung động thành tín hiệu thần kinh.',
+  coChe: 'Ống xoắn chứa ba khoang: thang tiền đình và thang nhĩ chứa NGOẠI DỊCH (xanh nhạt), ống ốc tai ở giữa chứa NỘI DỊCH (tím nhạt). Sóng từ cửa sổ bầu dục chạy dọc ốc tai; áp lực thoát ra ở cửa sổ tròn.',
+  soLieu: {'Số vòng': 'khoảng 2,5 – 2,75 vòng', 'Chiều dài ống': 'khoảng 33–35 mm', 'Đường kính đáy': 'khoảng 9 mm', 'Chiều cao': 'khoảng 5 mm', 'Ngoại dịch': 'Giàu Na⁺, giống dịch ngoại bào', 'Nội dịch': 'Giàu K⁺, điện thế khoảng +80 mV', 'Ghi chú': 'Số liệu của người; loài khác xem chương So sánh loài'}}));
+defPart(innerInfo({id: 'mangnen', ten: 'Màng nền', lvl: 2, camDir: [-0.1, 0.1, 1],
+  chucNang: 'Rung mạnh nhất tại một vị trí tùy theo tần số – như “bàn phím đàn piano” của tai.',
+  coChe: 'Ở đáy, màng hẹp và cứng nên cộng hưởng với âm cao; về phía đỉnh, màng rộng và mềm nên cộng hưởng với âm trầm. Sóng chạy (von Békésy) lớn dần rồi tắt nhanh sau điểm cộng hưởng.',
+  soLieu: {'Dài': 'khoảng 33–35 mm', 'Rộng ở đáy': 'khoảng 0,1 mm', 'Rộng ở đỉnh': 'khoảng 0,5 mm', 'Độ cứng': 'Giảm khoảng 100 lần từ đáy tới đỉnh (cần kiểm chứng)', 'Màu trong mô hình': 'Vàng kem; vùng rung mạnh tô hồng'}}));
+defPart(innerInfo({id: 'corti', ten: 'Cơ quan Corti', lvl: 2, camDir: [-0.1, 0.1, 1],
+  chucNang: 'Bộ cảm biến nằm trên màng nền: biến rung cơ học thành tín hiệu điện.',
+  coChe: 'Màng nền rung làm lông lập thể của tế bào lông cọ vào màng mái và uốn cong, mở kênh ion. Tế bào lông ngoài co giãn để khuếch đại rung; tế bào lông trong gửi tín hiệu lên dây thần kinh.',
+  soLieu: {'Tế bào lông trong': 'khoảng 3 500 (1 hàng)', 'Tế bào lông ngoài': 'khoảng 12 000 (3 hàng)', 'Sợi thần kinh từ TB lông trong': 'khoảng 90–95%', 'Khuếch đại của TB lông ngoài': 'khoảng 40–50 dB'}}));
+const BM = {n: 260, geo: null, base: null, col: null};
+const cutRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.14, 8, 32), new THREE.MeshBasicMaterial({color: ACC, transparent: true, opacity: 0.9, depthTest: false}));
+cutRing.renderOrder = 10; P.octai.g.add(cutRing);
+const resoAnchor = new THREE.Object3D(); P.mangnen.g.add(resoAnchor);
+const baseAnchor = new THREE.Object3D(), apexAnchor = new THREE.Object3D(), rwAnchor = new THREE.Object3D();
+P.octai.g.add(baseAnchor, apexAnchor, rwAnchor);
+let MODIOLUS = V(0.96, -0.4, 0.1);
+function buildCochlea(sp) {
+  [P.octai, P.mangnen, P.corti].forEach(clearPart);
+  const c = SPECIES[sp].coch, N = 200;
+  const F = u => cochFrame(c, u);
+  add(P.octai, new THREE.Mesh(sweepFrames(N, 22, u => { const f = F(u); return {c: f.c, a: f.a, b: f.b, r: f.rt}; }, true), tra(COL.peri, 0.32, {side: THREE.DoubleSide, roughness: 0.3})));
+  add(P.octai, new THREE.Mesh(sweepFrames(N, 14, u => { const f = F(u); return {c: f.c.clone().addScaledVector(f.a, 0.3 * f.rt).addScaledVector(f.b, 0.3 * f.rt), a: f.a, b: f.b, r: 0.36 * f.rt}; }, true), tra(COL.endo, 0.6, {roughness: 0.35})));
+  const C = cochCenter(c);
+  if (c.turns > 1) {
+    add(P.octai, mesh(new THREE.ConeGeometry(0.17, c.H + 0.1, 20, 1, true), tra(COL.bone, 0.55), [C.x, C.y, C.z + (c.H + 0.1) / 2 - 0.05], null, [PI / 2, 0, 0]));
+    MODIOLUS = V(C.x, C.y, C.z - 0.05);
+  } else { const m = F(0.5); MODIOLUS = m.c.clone().addScaledVector(m.a, -0.35).add(V(0, 0, -0.05)); }
+  // cửa sổ tròn
+  const f0 = F(0.03);
+  const rw = mesh(new THREE.CircleGeometry(0.09, 20), tra(COL.membrane, 0.85, {side: THREE.DoubleSide}), f0.c.clone().addScaledVector(f0.b, -f0.rt * 0.95).toArray());
+  add(P.octai, rw); rwAnchor.position.copy(rw.position);
+  baseAnchor.position.copy(F(0.06).c).add(V(0, 0, -0.3)); apexAnchor.position.copy(F(1).c).add(V(0, 0, 0.1));
+  P.octai.anchor.position.copy(F(0.3).c).addScaledVector(F(0.3).a, F(0.3).rt);
+  // màng nền: dải băng 3 làn
+  const n = BM.n, pos = new Float32Array((n + 1) * 3 * 3), col = new Float32Array((n + 1) * 3 * 3), idx = [];
+  BM.base = []; BM.u = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, f = F(u), w = f.rt * (0.45 + 0.6 * u);
+    const ctr = f.c.clone().addScaledVector(f.a, 0.15 * f.rt).addScaledVector(f.b, -0.02 * f.rt);
+    for (let j = 0; j < 3; j++) { const p = ctr.clone().addScaledVector(f.a, (j - 1) * w / 2); BM.base.push(p); pos.set(p.toArray(), (i * 3 + j) * 3); }
+    BM.u.push(u);
+    if (i < n) for (let j = 0; j < 2; j++) { const a = i * 3 + j, b = a + 3; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  BM.geo = g; BM.c = c;
+  add(P.mangnen, new THREE.Mesh(g, std('#ffffff', {vertexColors: true, side: THREE.DoubleSide, roughness: 0.5})));
+  P.mangnen.anchor.position.copy(F(0.55).c).addScaledVector(F(0.55).a, -0.5 * F(0.55).rt).add(V(0, 0, 0.05));
+  add(P.corti, new THREE.Mesh(sweepFrames(N, 10, u => { const f = F(u); return {c: f.c.clone().addScaledVector(f.a, 0.2 * f.rt).addScaledVector(f.b, 0.08 * f.rt), a: f.a, b: f.b, r: 0.11 * f.rt}; }), std(COL.corti, {roughness: 0.45})));
+  P.corti.anchor.position.copy(F(0.8).c).add(V(0, 0, 0.15));
+  updateBM(0, 0, null);
+}
+const _c1 = new THREE.Color(COL.bm), _c2 = new THREE.Color('#e8557f'), _ct = new THREE.Color();
+function bmEnv(s, s0) {
+  if (s0 === null) return 0;
+  return s <= s0 ? Math.pow(s / Math.max(s0, 0.02), 2.2) : Math.exp(-Math.pow((s - s0) / 0.045, 2));
+}
+function updateBM(amp, phase, s0) {
+  if (!BM.geo) return;
+  const pos = BM.geo.attributes.position.array, col = BM.geo.attributes.color.array, n = BM.n;
+  for (let i = 0; i <= n; i++) {
+    const s = BM.u[i], e = bmEnv(s, s0), ph = s0 === null ? 0 : 9 * Math.pow(s / Math.max(s0, 0.02), 1.5);
+    const d = amp * e * Math.sin(phase - ph);
+    _ct.copy(_c1).lerp(_c2, clamp01(e * (amp > 0 ? 1 : 0.6) * (s0 === null ? 0 : 1)));
+    for (let j = 0; j < 3; j++) {
+      const k = i * 3 + j, b = BM.base[k];
+      pos[k * 3] = b.x; pos[k * 3 + 1] = b.y; pos[k * 3 + 2] = b.z + d * (j === 1 ? 1 : 0.4);
+      col[k * 3] = _ct.r; col[k * 3 + 1] = _ct.g; col[k * 3 + 2] = _ct.b;
+    }
+  }
+  BM.geo.attributes.position.needsUpdate = true; BM.geo.attributes.color.needsUpdate = true;
+}
+function placeOnCoch(obj, s, lift = 0) { const f = cochFrame(SPECIES[app.sp].coch, s); obj.position.copy(f.c).add(V(0, 0, lift)); return f; }
+
+// ---- Tiền đình & ống bán khuyên
+defPart({id: 'tiendinh', ten: 'Tiền đình', nhom: 'Tai trong', step: 6, dir: [-0.1, 1, -0.5], dist: 2.0, xr: 0.5, lvl: 2, labelAt: [0.3, -0.2, 0.3], camDir: [-0.2, 0.25, 1],
+  chucNang: 'Cảm nhận trọng lực và gia tốc thẳng (thăng bằng); thành ngoài có cửa sổ bầu dục.',
+  coChe: 'Soan nang và cầu nang chứa sỏi tai (otolith) đặt trên lớp tế bào lông; khi nghiêng đầu, sỏi trượt làm uốn lông. Bên ngoài là ngoại dịch, bên trong túi màng là nội dịch.',
+  soLieu: {'Gồm': 'Soan nang, cầu nang', 'Cửa sổ bầu dục': 'Đế xương bàn đạp áp vào đây', 'Chức năng': 'Thăng bằng – không trực tiếp tham gia nghe'}});
+add(P.tiendinh, mesh(sph(1, 32, 24), tra(COL.peri, 0.35, {roughness: 0.3}), [0.33, 0.12, 0], [0.3, 0.28, 0.26]));
+add(P.tiendinh, mesh(sph(1, 20, 16), tra(COL.endo, 0.8), [0.38, 0.2, -0.05], [0.13, 0.1, 0.1]));
+add(P.tiendinh, mesh(sph(1, 20, 16), tra(COL.endo, 0.8), [0.33, 0.02, 0.06], [0.09, 0.09, 0.08]));
+const ovalAnchor = new THREE.Object3D(); ovalAnchor.position.set(0.04, 0.12, 0.05); P.tiendinh.g.add(ovalAnchor);
+defPart({id: 'ongbankhuyen', ten: 'Ba ống bán khuyên', nhan: 'Ống bán khuyên', nhom: 'Tai trong', step: 6, dir: [-0.1, 1, -0.6], dist: 2.4, xr: 0.6, labelAt: [0.55, 1.15, -0.4], camDir: [-0.2, 0.35, 1],
+  chucNang: 'Cảm nhận chuyển động quay của đầu theo ba mặt phẳng.',
+  coChe: 'Ba ống gần vuông góc nhau. Khi đầu quay, nội dịch trong ống chạy trễ, đẩy mào bóng ở chỗ phình (bóng) và làm uốn tế bào lông.',
+  soLieu: {'Số ống': '3 (trước, sau, ngang)', 'Đường kính vòng': 'khoảng 6 mm (cần kiểm chứng)', 'Dịch': 'Ngoại dịch bên ngoài, nội dịch bên trong'}});
+{
+  const defs = [{c: [0.35, 0.62, 0.05], q: [0, PI / 4, 0], arc: 1.62}, {c: [0.42, 0.48, -0.42], q: [0, -PI / 4, 0], arc: 1.62}, {c: [0.62, 0.3, -0.42], q: [PI / 2, 0, 0], arc: 1.62}];
+  for (const d of defs) {
+    for (const [r, m] of [[0.06, tra(COL.peri, 0.4, {roughness: 0.3})], [0.027, tra(COL.endo, 0.9)]]) {
+      const t = new THREE.Mesh(new THREE.TorusGeometry(0.36, r, 10, 48, d.arc * PI), m);
+      t.position.set(...d.c); t.rotation.set(...d.q); t.rotateZ(PI / 2 - d.arc * PI / 2);
+      add(P.ongbankhuyen, t);
+    }
+    const amp = new THREE.Mesh(sph(0.085, 16, 12), tra(COL.endo, 0.85)); const t = new THREE.Object3D(); t.position.set(...d.c); t.rotation.set(...d.q);
+    const ra = PI / 2 - d.arc * PI / 2 + 0.25; amp.position.set(0.36 * Math.cos(ra), 0.36 * Math.sin(ra), 0); t.add(amp); add(P.ongbankhuyen, t);
+  }
+}
+
+// ---- Dây thần kinh VIII
+defPart({id: 'tkVIII', ten: 'Dây thần kinh VIII', nhan: 'Dây thần kinh VIII', nhom: 'Thần kinh', step: 7, dir: [0, -0.7, -0.7], dist: 1.0, labelAt: [2.3, -0.82, -0.2], camDir: [0, 0.3, 1],
+  chucNang: 'Mang tín hiệu thính giác (nhánh ốc tai) và thăng bằng (nhánh tiền đình) về thân não.',
+  coChe: 'Cường độ âm được mã hóa bằng tần số phát xung và số sợi hoạt động; tần số âm được mã hóa bằng vị trí sợi trên ốc tai, và với âm trầm còn bằng nhịp phát xung theo pha.',
+  soLieu: {'Số sợi thính giác': 'khoảng 30 000', 'Thân tế bào': 'Hạch xoắn ốc trong trụ ốc tai', 'Tên khác': 'Dây tiền đình – ốc tai'}});
+const NUC = {oc: V(3.5, -0.55, 0.25), tram: V(3.7, -0.2, 0.3), doid: V(3.72, 0.82, 0.25), mgb: V(3.72, 1.45, 0.28), ac: V(3.2, 2.32, 0.4)};
+let nervePts = [];
+function buildNerve() {
+  clearPart(P.tkVIII);
+  const end = V(3.38, -0.55, 0.12), s = MODIOLUS.clone();
+  nervePts = [s, s.clone().lerp(end, 0.35).setZ(-0.3), s.clone().lerp(end, 0.7).setZ(-0.2), end];
+  add(P.tkVIII, new THREE.Mesh(sweep(curve(nervePts), 0.085, 60, 12), std(COL.nerve, {roughness: 0.5})));
+  add(P.tkVIII, tube([[0.45, 0.15, -0.2], [1.1, 0.0, -0.36], nervePts[1].toArray()], 0.06, std('#e9d39a', {roughness: 0.5}), 40, 10));
+}
+
+// ---- Não
+const brInfo = o => Object.assign({nhom: 'Thân não & não', step: 8, dir: [1, -0.2, 0], dist: 1.6}, o);
+defPart(brInfo({id: 'thannao', ten: 'Thân não', xr: 0.5, labelAt: [4.45, -1.5, 0.35], camDir: [-0.2, 0.15, 1],
+  chucNang: 'Cầu nối giữa tủy sống và não; chứa các trạm chuyển tiếp thính giác.',
+  coChe: 'Tín hiệu đi qua nhiều trạm, phần lớn bắt chéo sang bên đối diện, nên mỗi bên não nhận tín hiệu từ cả hai tai.',
+  soLieu: {'Gồm': 'Hành não, cầu não, trung não', 'Đường thính giác': 'Phần lớn sợi bắt chéo sang bên đối diện'}}));
+{
+  const m = tra(COL.stem, 0.42, {roughness: 0.5});
+  add(P.thannao, mesh(new THREE.CapsuleGeometry(0.42, 2.0, 10, 24), m, [4.05, -0.75, -0.05]));
+  add(P.thannao, mesh(sph(1, 32, 24), tra(COL.stem, 0.42), [4.12, 0.0, 0.1], [0.62, 0.5, 0.58]));
+  add(P.thannao, mesh(new THREE.CapsuleGeometry(0.36, 0.6, 8, 20), tra(COL.stem, 0.42), [4.05, 0.85, -0.02]));
+}
+const nucDef = (id, ten, pos, r, extra) => {
+  defPart(brInfo(Object.assign({id, ten, lvl: 2, labelAt: [pos.x - 0.05, pos.y + 0.2, pos.z + 0.1], camDir: [-0.4, 0.15, 1]}, extra)));
+  add(P[id], mesh(sph(r), std(COL.nuc, {roughness: 0.4})).translateX(pos.x).translateY(pos.y).translateZ(pos.z));
+};
+nucDef('nhanoctai', 'Nhân ốc tai', NUC.oc, 0.12, {chucNang: 'Trạm đầu tiên nhận tín hiệu từ dây VIII.', coChe: 'Tách tín hiệu thành nhiều luồng song song: thời điểm, cường độ và phổ tần số.', soLieu: {'Vị trí': 'Chỗ nối hành – cầu não, cùng bên với tai'}});
+nucDef('tramtren', 'Trám trên', NUC.tram, 0.11, {nhan: 'Trám trên', chucNang: 'Nơi đầu tiên so sánh tín hiệu của hai tai.', coChe: 'Đo chênh lệch thời gian (cỡ vài chục micro giây) và chênh lệch cường độ giữa hai tai để xác định hướng âm.', soLieu: {'Tên đầy đủ': 'Phức hợp trám trên', 'Vị trí': 'Cầu não', 'Đầu vào': 'Từ cả hai tai'}});
+defPart(brInfo({id: 'daiben', ten: 'Dải bên (lemniscus bên)', nhan: 'Dải bên', lvl: 2, labelAt: [3.45, 0.35, 0.3], camDir: [-0.4, 0.15, 1],
+  chucNang: 'Bó sợi dẫn tín hiệu từ trám trên lên đồi dưới.', coChe: 'Có các nhân nhỏ xen giữa, góp phần xử lý thời điểm âm.', soLieu: {'Vị trí': 'Cầu não – trung não'}}));
+add(P.daiben, tube([NUC.tram, [3.62, 0.3, 0.3], NUC.doid], 0.035, std(COL.nerve), 30, 8));
+nucDef('doiduoi', 'Đồi dưới', NUC.doid, 0.13, {chucNang: 'Tích hợp mọi luồng thính giác ở trung não; tham gia phản xạ quay đầu về phía tiếng động.', soLieu: {'Vị trí': 'Trung não (củ não sinh tư dưới)'}});
+defPart(brInfo({id: 'doithi', ten: 'Đồi thị', dir: [1, 0.3, 0], dist: 2.1, xr: 0.5, labelAt: [4.35, 1.95, 0.2],
+  chucNang: 'Trạm trung chuyển của hầu hết các giác quan trước khi lên vỏ não.', soLieu: {'Vị trí': 'Giữa não, phía trên thân não'}}));
+add(P.doithi, mesh(sph(1, 32, 24), tra('#e3c0b0', 0.4), [4.05, 1.55, 0.05], [0.52, 0.38, 0.42]));
+nucDef('thegoigiua', 'Thể gối giữa', NUC.mgb, 0.12, {dir: [1, 0.3, 0], dist: 2.1, chucNang: 'Trạm chuyển tiếp thính giác ở đồi thị: lọc và chuyển tín hiệu lên vỏ não.', soLieu: {'Tên khác': 'Thể gối trong (medial geniculate body)', 'Thuộc': 'Đồi thị'}});
+defPart(brInfo({id: 'naobo', ten: 'Bán cầu não', ghost: true, dir: [1, 0.8, 0], dist: 2.6, xr: 0.35, labelAt: [5.6, 4.1, 0.2],
+  chucNang: 'Vẽ mờ để định vị đường thính giác trong não.', soLieu: {'Ghi chú': 'Hình học đơn giản hóa'}}));
+add(P.naobo, mesh(sph(1, 48, 32), ghostMat('#d9a99a', 0.85), [4.6, 2.7, 0], [2.2, 1.45, 1.9]));
+{
+  const m = tra('#d4a493', 0.35);
+  for (let k = 0; k < 6; k++) {
+    const pts = []; const ph = 0.35 + k * 0.17;
+    for (let i = 0; i <= 24; i++) { const th = -1.1 + i / 24 * 2.2 + 0.06 * Math.sin(i * 1.7 + k); const r = 1.0 + 0.012; pts.push(V(4.6 + 2.2 * r * Math.sin(ph * PI) * Math.sin(th), 2.7 + 1.45 * r * Math.cos(ph * PI) + 0.05 * Math.sin(i * 2.3 + k), 1.9 * r * Math.sin(ph * PI) * Math.cos(th))); }
+    add(P.naobo, new THREE.Mesh(sweep(curve(pts), 0.025, 60, 6), m));
+  }
+}
+defPart(brInfo({id: 'thuythaiduong', ten: 'Thùy thái dương', dir: [0.6, 0.9, 0.4], dist: 1.8, xr: 0.5, lvl: 2, labelAt: [2.6, 1.3, 1.1],
+  chucNang: 'Thùy não chứa vỏ thính giác; liên quan trí nhớ và hiểu ngôn ngữ.', soLieu: {'Vị trí': 'Hai bên não, ngang tai'}}));
+add(P.thuythaiduong, mesh(sph(1, 36, 24), tra('#eab7b9', 0.38), [3.35, 1.75, 0.35], [1.05, 0.58, 1.05]));
+defPart(brInfo({id: 'vonao', ten: 'Vỏ não thính giác', dir: [0.6, 0.9, 0.4], dist: 1.8, labelAt: [3.0, 2.6, 0.55], camDir: [-0.5, 0.4, 1],
+  chucNang: 'Nơi âm thanh được “nghe” có ý thức: nhận biết cao độ, âm sắc, tiếng nói, âm nhạc.',
+  coChe: 'Vỏ thính giác sơ cấp (hồi Heschl) sắp xếp theo tần số giống ốc tai; các vùng xung quanh, trong đó có vùng Wernicke, hiểu ý nghĩa của âm thanh và lời nói.',
+  soLieu: {'Vị trí': 'Hồi thái dương trên, thùy thái dương', 'Vùng Brodmann': '41, 42', 'Thời gian tới vỏ não': 'khoảng 15–30 ms sau khi âm chạm tai (cần kiểm chứng)'}}));
+add(P.vonao, mesh(sph(1, 28, 18), std('#c3a8dc', {roughness: 0.45}), [NUC.ac.x, NUC.ac.y, NUC.ac.z], [0.5, 0.12, 0.42], [0, 0, 0.12]));
+
+// ================= MẶT CẮT NGANG ỐNG ỐC TAI (inset phóng to) =================
+const INS_POS = V(2.85, -2.75, 0.9);
+const INS = new THREE.Group(); INS.position.copy(INS_POS); INS.rotation.y = -0.12; scene.add(INS);
+const insMats = new Set(); const insPick = [];
+const INSA = {}; // anchors
+['sv', 'sm', 'st', 'reis', 'bm', 'tect', 'ihc', 'ohc', 'gang', 'stria', 'mod', 'title'].forEach(k => { INSA[k] = new THREE.Object3D(); INS.add(INSA[k]); });
+const insBody = new THREE.Group(); INS.add(insBody);
+let bmPivot = null, bundles = [], gangMesh = null;
+function insMat(m) { m.userData.op = m.opacity; m.userData.tr = m.transparent; insMats.add(m); return m; }
+function insAdd(o, parent = insBody) { parent.add(o); o.traverse(c => { if (c.isMesh) { c.userData.part = P.corti; insPick.push(c); insMat(c.material); } }); return o; }
+function extr(shape, mat, d = 0.22) { const g = new THREE.ExtrudeGeometry(shape, {depth: d, bevelEnabled: false, curveSegments: 24}); g.translate(0, 0, -d / 2); return new THREE.Mesh(g, mat); }
+function bar2(x1, y1, x2, y2, t, mat, d = 0.24) {
+  const L = Math.hypot(x2 - x1, y2 - y1), m = new THREE.Mesh(new THREE.BoxGeometry(L, t, d), mat);
+  m.position.set((x1 + x2) / 2, (y1 + y2) / 2, 0); m.rotation.z = Math.atan2(y2 - y1, x2 - x1); return m;
+}
+function buildInset(sp, cut) {
+  insBody.clear(); insPick.length = 0; insMats.clear(); bundles = [];
+  const RA = 0.873, BMY = -0.15, owl = sp === 'cu';
+  const x0 = lerp(-0.12, -0.52, cut), W = 0.95 - x0, bmT = lerp(owl ? 0.05 : 0.06, 0.025, cut) * (sp === 'doi' ? 1.5 : 1);
+  // vỏ xương & trụ ốc
+  const ring = new THREE.Shape(); ring.absarc(0, 0, 1.13, 0, TAU, false); const hole = new THREE.Path(); hole.absarc(0, 0, 1.0, 0, TAU, true); ring.holes.push(hole);
+  insAdd(extr(ring, insMat(tra(COL.bone, 0.75, {roughness: 0.6})), 0.3));
+  insAdd(mesh(new THREE.BoxGeometry(0.5, 2.1, 0.3), insMat(tra(COL.bone, 0.7)), [-1.38, 0, 0]));
+  gangMesh = insAdd(mesh(sph(0.15, 20, 14), insMat(std(COL.nerve, {roughness: 0.4})), [-1.32, -0.2, 0.05], [1, 1.3, 0.8]));
+  // ba khoang dịch
+  const sv = new THREE.Shape(); sv.moveTo(-0.6, 0.1); sv.lineTo(Math.cos(RA), Math.sin(RA)); sv.absarc(0, 0, 1, RA, PI + 0.15, false); sv.lineTo(x0 - 0.05, BMY + 0.05); sv.lineTo(-0.6, 0.1);
+  insAdd(extr(sv, insMat(tra(COL.peri, 0.5))));
+  const sm = new THREE.Shape(); sm.moveTo(x0 + 0.02, BMY + 0.03); sm.lineTo(-0.58, 0.08); sm.lineTo(Math.cos(RA), Math.sin(RA)); sm.absarc(0, 0, 1, RA, -0.15, true); sm.lineTo(x0 + 0.02, BMY + 0.03);
+  insAdd(extr(sm, insMat(tra(COL.endo, 0.5)), 0.2));
+  const st = new THREE.Shape(); st.moveTo(-0.989, BMY); st.lineTo(0.989, BMY); st.absarc(0, 0, 1, -0.15, -PI + 0.15, true);
+  insAdd(extr(st, insMat(tra(COL.peri, 0.5))));
+  // màng Reissner, lá xoắn, vân mạch
+  insAdd(bar2(-0.6, 0.1, Math.cos(RA) * 0.99, Math.sin(RA) * 0.99, 0.02, insMat(std(COL.membrane, {roughness: 0.4}))));
+  insAdd(bar2(-1.12, BMY, x0, BMY, 0.08, insMat(std(COL.bone, {roughness: 0.6}))));
+  const stria = new THREE.TorusGeometry(0.965, 0.045, 8, 24, 0.7); stria.rotateZ(-0.12);
+  insAdd(new THREE.Mesh(stria, insMat(std('#d9717b', {roughness: 0.5}))));
+  insAdd(mesh(sph(1, 20, 14), insMat(std('#efd7c4')), [x0 - 0.12, BMY + 0.07, 0], [0.22, 0.07, 0.12])); // gờ xoắn (limbus)
+  // nhóm màng nền + cơ quan Corti (rung quanh mép trong)
+  bmPivot = new THREE.Group(); bmPivot.position.set(x0, BMY, 0); insBody.add(bmPivot);
+  const B = (fx) => fx * W; // toạ độ x trong bmPivot
+  insAdd(mesh(new THREE.BoxGeometry(W, bmT, 0.26), insMat(std(COL.bm, {roughness: 0.5})), [W / 2, 0, 0]), bmPivot);
+  const hcIn = insMat(std('#f0b37a', {roughness: 0.45})), hcOut = insMat(std(COL.corti, {roughness: 0.45})), sup = insMat(tra('#efe4cf', 0.8)), cil = insMat(std('#7d6b72', {roughness: 0.5}));
+  const hairCell = (x, h, r, mat, nC) => {
+    insAdd(mesh(new THREE.CapsuleGeometry(r, h, 6, 14), mat, [x, bmT / 2 + 0.04 + h / 2 + r, 0]), bmPivot);
+    const bd = new THREE.Group(); bd.position.set(x, bmT / 2 + 0.04 + h + 2 * r, 0);
+    for (let k = 0; k < nC; k++) { const hh = 0.03 + 0.022 * k; bd.add(mesh(new THREE.CylinderGeometry(0.007, 0.007, hh, 6), cil, [(k - (nC - 1) / 2) * 0.016, hh / 2, 0])); }
+    insAdd(bd, bmPivot); bundles.push(bd); return bd.position.y;
+  };
+  let topY = 0.25;
+  if (!owl) {
+    insAdd(mesh(new THREE.BoxGeometry(B(0.75), 0.07, 0.24), sup, [B(0.45), bmT / 2 + 0.035, 0]), bmPivot);
+    insAdd(bar2(B(0.22), bmT / 2, B(0.32), 0.2, 0.025, sup), bmPivot); insAdd(bar2(B(0.44), bmT / 2, B(0.34), 0.2, 0.025, sup), bmPivot);
+    topY = hairCell(B(0.15), 0.1, 0.045, hcIn, 3);
+    [0.52, 0.62, 0.72].forEach(f => hairCell(B(f), 0.12, 0.032, hcOut, 3));
+    insAdd(mesh(sph(1, 16, 12), sup, [B(0.86), bmT / 2 + 0.07, 0], [B(0.1), 0.1, 0.12]), bmPivot);
+    INSA.ihc.position.set(x0 + B(0.15), BMY + 0.2, 0.1); INSA.ohc.position.set(x0 + B(0.62), BMY + 0.22, 0.1);
+  } else {
+    for (let k = 0; k < 8; k++) { const f = 0.12 + k * 0.1; hairCell(B(f), lerp(0.14, 0.05, k / 7), 0.035, k < 4 ? hcIn : hcOut, 3); }
+    INSA.ihc.position.set(x0 + B(0.25), BMY + 0.25, 0.1); INSA.ohc.position.set(x0 + B(0.75), BMY + 0.18, 0.1);
+  }
+  // màng mái
+  const tm = bar2(-0.12, 0.0, 0.0, 0.0, 0.05, insMat(tra('#e6cdb0', 0.75)));
+  tm.geometry.dispose(); tm.geometry = new THREE.BoxGeometry(B(0.82) + 0.25, 0.05, 0.25);
+  tm.position.set(B(0.82) / 2 - 0.12, topY + 0.07, 0); insAdd(tm, bmPivot);
+  // sợi thần kinh
+  const fib = insMat(std(COL.nerve));
+  insAdd(tube([[-1.25, -0.2, 0.05], [-0.8, BMY - 0.01, 0.05], [x0 + B(0.15), BMY + 0.03, 0.05]], 0.012, fib, 20, 6));
+  insAdd(tube([[-1.25, -0.25, 0.0], [-0.8, BMY - 0.02, 0.0], [x0 + B(0.62), BMY + 0.03, 0.0]], 0.01, fib, 20, 6));
+  // anchors
+  INSA.sv.position.set(-0.05, 0.75, 0.15); INSA.sm.position.set(0.55, 0.15, 0.12); INSA.st.position.set(0.0, -0.65, 0.15);
+  INSA.reis.position.set(0.05, 0.45, 0.1); INSA.bm.position.set(x0 + W * 0.9, BMY, 0.13); INSA.tect.position.set(x0 + B(0.35), BMY + topY + 0.08, 0.13);
+  INSA.gang.position.set(-1.32, -0.2, 0.15); INSA.stria.position.set(0.94, 0.2, 0.1); INSA.mod.position.set(-1.38, 0.85, 0.16); INSA.title.position.set(0, 1.2, 0);
+}
+function setInsetF(f) {
+  INS.visible = f > 0.01;
+  for (const m of insMats) { m.opacity = m.userData.op * f; const t = m.userData.tr || f < 0.999; if (t !== m.transparent) { m.transparent = t; m.needsUpdate = true; } if (!m.userData.tr) m.depthWrite = f > 0.999; }
+}
+const cutLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(), V()]), new THREE.LineDashedMaterial({color: '#d6456f', dashSize: 0.12, gapSize: 0.08, transparent: true, opacity: 0.8}));
+scene.add(cutLine);
+
+// ================= SÓNG ÂM & XUNG ĐIỆN =================
+const waveMat = new THREE.MeshBasicMaterial({color: '#6f9fd8', transparent: true, opacity: 0.6, depthWrite: false});
+const WAVES = [], CWAVES = [];
+for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.03, 6, 48), waveMat.clone()); m.rotation.y = PI / 2; scene.add(m); WAVES.push(m); }
+for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.022, 6, 32), waveMat.clone()); scene.add(m); CWAVES.push(m); }
+const PULSES = [];
+for (let i = 0; i < 22; i++) { const m = new THREE.Mesh(sph(0.055, 12, 8), new THREE.MeshBasicMaterial({color: '#ff8f3a', transparent: true, opacity: 0.95, depthWrite: false})); m.renderOrder = 5; scene.add(m); PULSES.push(m); }
+const PATH = {pts: [], cum: [], len: 0, wp: []};
+function buildPath() {
+  const key = [MODIOLUS, ...nervePts.slice(1), NUC.oc, NUC.tram, V(3.62, 0.3, 0.3), NUC.doid, NUC.mgb, V(3.3, 1.95, 0.4), NUC.ac];
+  const c = curve(key); PATH.pts = c.getSpacedPoints(400); PATH.cum = [0];
+  for (let i = 1; i < PATH.pts.length; i++) PATH.cum.push(PATH.cum[i - 1] + PATH.pts[i].distanceTo(PATH.pts[i - 1]));
+  PATH.len = PATH.cum[PATH.cum.length - 1];
+  const uOf = v => { let b = 0, bd = 1e9; PATH.pts.forEach((p, i) => { const d = p.distanceTo(v); if (d < bd) { bd = d; b = i; } }); return PATH.cum[b] / PATH.len; };
+  PATH.wp = [0.03, uOf(NUC.oc), uOf(NUC.doid), uOf(NUC.mgb), 1];
+  PATH.nuc = {nhanoctai: uOf(NUC.oc), tramtren: uOf(NUC.tram), daiben: uOf(V(3.62, 0.3, 0.3)), doiduoi: uOf(NUC.doid), thegoigiua: uOf(NUC.mgb), vonao: 0.985};
+}
+function pathAt(u, out) {
+  const d = u * PATH.len; let i = 1; while (i < PATH.cum.length - 1 && PATH.cum[i] < d) i++;
+  const t = (d - PATH.cum[i - 1]) / Math.max(1e-6, PATH.cum[i] - PATH.cum[i - 1]); return out.copy(PATH.pts[i - 1]).lerp(PATH.pts[i], clamp01(t));
+}
+
+// ================= NHÃN =================
+const labelsEl = $('#labels'), LABELS = [];
+function addLabel(o) {
+  const el = document.createElement('div'); el.className = 'lb';
+  el.innerHTML = '<div class="stem"></div><div class="dot"></div><div class="pill"></div>';
+  Object.assign(o, {el, pill: el.querySelector('.pill'), stemEl: el.querySelector('.stem'), w: 0, h: 0, st: 40, tst: 40, order: LABELS.length, lvl: o.lvl || 1});
+  labelsEl.appendChild(el); setLabelText(o, o.text); LABELS.push(o); return o;
+}
+function setLabelText(o, t) { if (o.cur === t) return; o.cur = t; o.pill.innerHTML = t; o.w = 0; }
+
+// ================= TRẠNG THÁI =================
+const app = {chap: 0, peel: 0, peelT: 0, sel: null, iso: false, xray: false, labels: true, rec: false, playing: false, speed: 1, freq: 1000, sp: 'nguoi',
+  stage: 0, stT: 0, hold: 0, simT: 0, act: new Array(13).fill(0), cut: 0.3, cortiZoom: false, autoT: 0, tourCap: null, tourI: -1};
+window.app = app;
+const STEP_NAMES = ['Vành tai', 'Ống tai ngoài', 'Màng nhĩ', 'Chuỗi xương & tai giữa', 'Ốc tai', 'Tiền đình & ống bán khuyên', 'Dây thần kinh VIII', 'Não: thân não → vỏ não'];
+const STEP_MAIN = ['vanhtai', 'ongtai', 'mangnhi', 'xuongde', 'octai', 'ongbankhuyen', 'tkVIII', 'thannao'];
+const fmtF = f => f < 1000 ? `${Math.round(f)} Hz` : `${(f / 1000).toFixed(f < 10000 ? 2 : 1).replace('.', ',')} kHz`;
+const fmtN = n => Math.round(n).toLocaleString('vi-VN');
+const fmtT = f => { const s = 1 / f; return s >= 1e-3 ? `${(s * 1000).toFixed(2).replace('.', ',')} ms` : `${(s * 1e6).toFixed(1).replace('.', ',')} µs`; };
+const fmtL = f => { const l = 343 / f; return l >= 1 ? `${l.toFixed(2).replace('.', ',')} m` : l >= 0.01 ? `${(l * 100).toFixed(1).replace('.', ',')} cm` : `${(l * 1000).toFixed(1).replace('.', ',')} mm`; };
+const STAGES = [
+  {ten: 'Vành tai gom âm', parts: ['vanhtai'], d: 1.8, chu: () => 'Vành tai gom sóng âm và hướng chúng vào ống tai'},
+  {ten: 'Ống tai dẫn âm', parts: ['ongtai'], d: 1.8, chu: () => 'Ống tai dẫn âm vào trong và cộng hưởng mạnh ở khoảng 2–4 kHz'},
+  {ten: 'Màng nhĩ rung', parts: ['mangnhi'], d: 1.8, chu: f => `Màng nhĩ rung theo sóng âm: <b>${fmtF(f)}</b> là ${fmtN(f)} lần rung mỗi giây`},
+  {ten: 'Chuỗi xương khuếch đại', parts: ['xuongbua', 'xuongde', 'xuongbandap', 'columella'], d: 2.0, chu: () => app.sp === 'cu' ? 'Chim chỉ có một xương trụ truyền rung từ màng nhĩ vào tai trong' : 'Búa – đe – bàn đạp như đòn bẩy, tăng áp suất khoảng 20 lần'},
+  {ten: 'Cửa sổ bầu dục', parts: ['tiendinh'], d: 1.8, chu: () => 'Đế xương bàn đạp đẩy vào cửa sổ bầu dục như một pít-tông nhỏ'},
+  {ten: 'Sóng trong ốc tai', parts: ['octai'], d: 2.0, chu: () => 'Ngoại dịch trong ốc tai bị đẩy, tạo sóng chạy dọc ốc tai'},
+  {ten: 'Màng nền cộng hưởng', parts: ['mangnen'], d: 2.4, chu: f => { const s = resoPos(f); return s === null ? `<b>${fmtF(f)}</b> nằm ngoài dải nghe của ${SPECIES[app.sp].ten.toLowerCase()}: màng nền gần như không rung` : `Âm <b>${fmtF(f)}</b> làm màng nền rung mạnh nhất ở khoảng <b>${Math.round(s * 100)}%</b> tính từ đáy ốc tai`; }},
+  {ten: 'Tế bào lông', parts: ['corti'], d: 2.2, chu: () => 'Lông của tế bào lông bị uốn cong, mở kênh ion: rung cơ học thành tín hiệu điện'},
+  {ten: 'Xung điện', parts: ['corti'], d: 1.8, chu: () => 'Tế bào lông trong giải phóng chất dẫn truyền, sợi thần kinh phát xung điện'},
+  {ten: 'Dây thần kinh VIII', parts: ['tkVIII'], d: 1.8, chu: () => 'Khoảng 30 000 sợi của dây thần kinh thính giác mang xung về thân não'},
+  {ten: 'Thân não', parts: ['nhanoctai', 'tramtren', 'daiben', 'doiduoi'], d: 2.2, chu: () => 'Thân não so sánh tín hiệu hai tai để biết âm đến từ hướng nào'},
+  {ten: 'Thể gối giữa', parts: ['thegoigiua'], d: 1.8, chu: () => 'Thể gối giữa ở đồi thị chuyển tiếp tín hiệu lên vỏ não'},
+  {ten: 'Vỏ não thính giác', parts: ['vonao'], d: 2.6, chu: () => 'Vỏ não thính giác ở thùy thái dương: lúc này ta mới thực sự “nghe” thấy âm'}
+];
+const CAM0 = {p: [-0.6, 1.5, 17.5], t: [0.9, 0.3, 0]};
+const CAMX = {p: [0.2, 2.0, 22], t: [0.8, 0.5, 0]};
+const CAMD = {p: [-0.4, 0.9, 18.5], t: [1.1, -0.35, 0]};
+const CAMSP = {p: [-3.6, 1.2, 10.5], t: [-1.6, 0.0, 0]};
+const camIns = () => ({p: INS_POS.clone().add(V(0.4, 0.3, 5.4)).toArray(), t: INS_POS.clone().add(V(0, 0.05, 0)).toArray()});
+const camCorti = () => ({p: INS_POS.clone().add(V(0.6, 0.1, 2.0)).toArray(), t: INS_POS.clone().add(V(0.3, -0.02, 0)).toArray()});
+
+const CHAPS = [
+  {id: 'lap', ten: 'Lắp ráp', title: 'Cơ quan thính giác hoàn chỉnh',
+    desc: 'Tai gồm ba phần: tai ngoài thu âm, tai giữa khuếch đại, tai trong biến rung động thành tín hiệu điện. Tín hiệu theo dây thần kinh VIII qua thân não, đồi thị rồi lên vỏ não thính giác ở thùy thái dương.',
+    kv: {'Tai ngoài': 'Vành tai, ống tai, màng nhĩ', 'Tai giữa': 'Ba xương con, hai cơ, vòi Eustachi', 'Tai trong': 'Ốc tai (nghe), tiền đình và ống bán khuyên (thăng bằng)', 'Đường lên não': 'Dây VIII → thân não → thể gối giữa → vỏ não', 'Dải nghe của người': 'khoảng 20 Hz – 20 kHz'},
+    enter() { app.peelT = 0; select(null, false); flyCam(CAM0); }},
+  {id: 'thao', ten: 'Tháo ra', title: 'Tháo rời từng bộ phận',
+    desc: 'Tháo theo thứ tự từ ngoài vào trong: vành tai → ống tai → màng nhĩ → chuỗi xương → ốc tai → tiền đình → dây thần kinh → não. Dùng ◀ ▶ hoặc thanh trượt; bấm ▶ lớn để tháo tự động.',
+    enter() { if (app.peelT >= 7.99) app.peelT = 0; select(null, false); flyCam(CAMX); }},
+  {id: 'bophan', ten: 'Từng bộ phận', title: 'Tìm hiểu từng bộ phận',
+    desc: 'Bấm vào một bộ phận trên mô hình hoặc trong danh sách dưới đây: camera bay tới, các phần khác mờ đi, bảng bên phải hiện chức năng, cơ chế và số liệu.',
+    enter() { app.peelT = 0; flyCam(CAM0); }},
+  {id: 'matcat', ten: 'Mặt cắt ốc tai', title: 'Mặt cắt ngang ốc tai – cơ quan Corti',
+    desc: 'Cắt ngang một vòng ốc tai: ba khoang dịch, màng nền và cơ quan Corti với tế bào lông trong, tế bào lông ngoài. Kéo thanh trượt để chọn vị trí cắt từ đáy tới đỉnh; bấm ▶ để xem tế bào lông rung.',
+    enter() { app.peelT = 0; select(null, false); app.cortiZoom = false; flyCam(camIns()); }},
+  {id: 'duong', ten: 'Đường truyền âm thanh', title: 'Âm thanh đi từ ngoài vào não',
+    desc: 'Chọn tần số rồi bấm Chạy. Mỗi chặng sáng lên lần lượt, phụ đề giải thích ở dưới. Âm cao làm màng nền rung gần đáy ốc tai, âm trầm rung gần đỉnh.',
+    enter() { app.peelT = 0; select(null, false); if (app.freq > 20000) app.freq = 20000; resetRun(); flyCam(CAMD); }},
+  {id: 'loai', ten: 'So sánh loài', title: 'Tai người và tai động vật',
+    desc: 'Đổi loài để thấy vành tai và ốc tai thay đổi. Thanh dải nghe dùng thang logarit từ 10 Hz đến 200 kHz; phần gạch chéo là siêu âm (trên 20 kHz).',
+    enter() { app.peelT = 0; select(null, false); flyCam(CAMSP); }},
+  {id: 'laplai', ten: 'Lắp lại', title: 'Lắp lại theo chiều ngược',
+    desc: 'Lắp từng bộ phận theo thứ tự ngược với lúc tháo: não → dây thần kinh → tiền đình → ốc tai → xương con → màng nhĩ → ống tai → vành tai.',
+    enter() { if (app.peelT < 0.01) app.peel = app.peelT = 8; else app.peelT = 8; select(null, false); flyCam(CAMX); }}
+];
+const chapId = () => CHAPS[app.chap].id;
+
+// ================= CAMERA =================
+let fly = null;
+function aspectK() { const a = camera.aspect; return Math.max(1, 1.5 / a); }
+function flyCam(c, dur = 1.4) {
+  const t = V(...c.t), p = V(...c.p), d = p.clone().sub(t).multiplyScalar(aspectK()), pp = t.clone().add(d);
+  if (SNAP) { camera.position.copy(pp); controls.target.copy(t); fly = null; return; }
+  fly = {p0: camera.position.clone(), t0: controls.target.clone(), p1: pp, t1: t, k: 0, dur};
+}
+function offsetFor(p, peel) { if (!p.step) return V(); return p.dirV.clone().multiplyScalar(p.dist * ease(clamp01(peel - (p.step - 1)))); }
+function partsBox(list, peel) {
+  const b = new THREE.Box3();
+  list.forEach(p => { if (p.f === 0 || (p.species && !p.species.includes(app.sp))) return; const bb = p.bb.clone(); bb.translate(offsetFor(p, peel)); b.union(bb); });
+  return b;
+}
+function flyToParts(list, peel = app.peelT, dirA = null) {
+  const b = partsBox(list, peel); if (b.isEmpty()) return;
+  const c = b.getCenter(V()), s = b.getSize(V()).length();
+  const dir = V(...(dirA || list[0].camDir || [-0.15, 0.18, 1])).normalize();
+  const dist = Math.min(14, Math.max(3.8, s * 1.9));
+  flyCam({p: c.clone().addScaledVector(dir, dist).toArray(), t: c.toArray()});
+}
+
+// ================= CHỌN BỘ PHẬN =================
+function select(p, doFly = true) {
+  app.sel = p; if (!p) app.iso = false;
+  if (p && doFly) flyToParts([p]);
+  renderPart(); if (chapId() === 'bophan') renderChap();
+}
+function renderPart() {
+  const box = $('#partBox'), p = app.sel;
+  if (!p) { box.hidden = true; return; }
+  box.hidden = false;
+  $('#pKick').textContent = 'Bộ phận · ' + p.nhom;
+  $('#pName').textContent = p.ten;
+  let h = `<h3>Chức năng</h3><p>${p.chucNang || ''}</p>`;
+  if (p.coChe) h += `<h3>Cơ chế</h3><p>${p.coChe}</p>`;
+  h += `<h3>Số liệu</h3>${kvHTML(p.soLieu)}`;
+  h += `<div class="row"><button class="btn" id="pIso">${app.iso ? 'Hiện lại tất cả' : (p.id === 'octai' ? 'Tách riêng ốc tai' : 'Cô lập bộ phận')}</button>`;
+  if (['corti', 'mangnen', 'octai'].includes(p.id)) h += `<button class="btn" id="pCut">Xem mặt cắt Corti</button>`;
+  h += `<button class="btn" id="pClose">Bỏ chọn</button></div>`;
+  $('#pBody').innerHTML = h;
+  $('#pIso').onclick = () => { app.iso = !app.iso; renderPart(); flyToParts([p]); };
+  $('#pClose').onclick = () => select(null, false);
+  const pc = $('#pCut'); if (pc) pc.onclick = () => setChap(3);
+}
+const kvHTML = o => '<table class="kv">' + Object.entries(o || {}).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('') + '</table>';
+
+// ================= LOÀI =================
+function setSpecies(sp) {
+  app.sp = sp;
+  Object.entries(PIN).forEach(([k, g]) => g.visible = k === sp);
+  buildCochlea(sp); buildNerve(); buildPath(); buildInset(sp, app.cut);
+  PARTS.forEach(computeBB);
+  LBL.vanhtai && setLabelText(LBL.vanhtai, SPECIES[sp].pinna);
+  if (chapId() === 'loai' || chapId() === 'duong') renderChap();
+}
+P.vanhtai.bbRoot = () => PIN[app.sp];
+
+// ================= CHƯƠNG / PANEL =================
+function setChap(i, opts = {}) {
+  if (!opts.fromTour) stopTour();
+  app.chap = (i + CHAPS.length) % CHAPS.length; app.iso = false; app.autoT = 0;
+  if (!opts.keepPlay) setPlay(false);
+  const C = CHAPS[app.chap]; if (!opts.noEnter) C.enter();
+  $('#chapTag').textContent = `Chương ${app.chap + 1} · ${C.ten}`;
+  $('#chapTitle').textContent = C.title;
+  renderChips(); renderChap(); renderPart();
+}
+function renderChips() {
+  $('#chips').innerHTML = CHAPS.map((c, i) => `<button class="chip ${i === app.chap ? 'on' : ''}" data-i="${i}"><small>${i + 1}</small>${c.ten}</button>`).join('');
+  $('#chips').querySelectorAll('.chip').forEach(b => b.onclick = () => setChap(+b.dataset.i));
+  const on = $('#chips .chip.on'); on && on.scrollIntoView({block: 'nearest', inline: 'center'});
+}
+const FREQ_PRESETS = [100, 500, 1000, 4000, 10000, 16000];
+const fToV = (f, lo, hi) => Math.round(1000 * Math.log(f / lo) / Math.log(hi / lo));
+const vToF = (v, lo, hi) => lo * Math.pow(hi / lo, v / 1000);
+function renderChap() {
+  const C = CHAPS[app.chap], id = C.id;
+  $('#cKick').textContent = `Chương ${app.chap + 1} / ${CHAPS.length}`;
+  $('#cTitle').textContent = C.title; $('#cDesc').textContent = C.desc;
+  let h = '', kv = C.kv || null;
+  if (id === 'thao' || id === 'laplai') {
+    h += `<div class="row"><button class="btn" id="dPrev">⏮ ${id === 'thao' ? 'Lắp lại 1 bước' : 'Tháo 1 bước'}</button><button class="btn pri" id="dNext">${id === 'thao' ? 'Tháo 1 bước' : 'Lắp 1 bước'} ⏭</button></div>`;
+    h += `<h3>Bóc tách <span id="peelPct"></span></h3><input type="range" id="peelSl" min="0" max="100" step="1" value="${Math.round(app.peelT / 8 * 100)}">`;
+    h += `<ol class="steps" id="stepList">${STEP_NAMES.map((n, i) => `<li data-i="${i}">${n}</li>`).join('')}</ol>`;
+  } else if (id === 'bophan') {
+    const groups = {};
+    PARTS.forEach(p => { if (p.species && !p.species.includes(app.sp)) return; (groups[p.nhom] = groups[p.nhom] || []).push(p); });
+    h += '<div class="plist">' + Object.entries(groups).map(([g, l]) => `<h4>${g}</h4><div class="row">${l.map(p => `<button class="btn ${app.sel === p ? 'on' : ''}" data-p="${p.id}">${p.ten}</button>`).join('')}</div>`).join('') + '</div>';
+    h += '<div class="legend"><span><i style="background:#a9d3e8"></i>Ngoại dịch</span><span><i style="background:#c3a8dc"></i>Nội dịch</span><span><i style="background:#f3dfb2"></i>Màng nền</span><span><i style="background:#9fd1b0"></i>Cơ quan Corti</span><span><i style="background:#e8c27a"></i>Thần kinh</span></div>';
+  } else if (id === 'matcat') {
+    h += `<h3>Vị trí mặt cắt: <span id="cutPct"></span></h3><input type="range" id="cutSl" min="0" max="100" value="${Math.round(app.cut * 100)}"><div class="scale"><span>Đáy (âm cao)</span><span>Đỉnh (âm trầm)</span></div>`;
+    h += `<div class="row"><button class="btn ${app.cortiZoom ? 'on' : ''}" id="zBtn">🔍 Phóng vào cơ quan Corti</button><button class="btn" id="zOut">Toàn mặt cắt</button></div>`;
+    h += '<div class="legend"><span><i style="background:#a9d3e8"></i>Ngoại dịch (thang tiền đình, thang nhĩ)</span><span><i style="background:#c3a8dc"></i>Nội dịch (ống ốc tai)</span><span><i style="background:#f0b37a"></i>TB lông trong</span><span><i style="background:#9fd1b0"></i>TB lông ngoài</span></div>';
+    kv = {'Ống ốc tai': 'Chứa nội dịch giàu K⁺ (+80 mV)', 'Màng nền tại vị trí cắt': '<span id="cutW"></span>', 'Tần số cộng hưởng tại đây': '<span id="cutF"></span>', 'Tế bào lông trong': 'khoảng 3 500, gửi khoảng 95% tín hiệu', 'Tế bào lông ngoài': 'khoảng 12 000, khuếch đại rung'};
+    if (app.sp === 'cu') kv = {'Cấu trúc ở chim': 'Nhú nền – không có cơ quan Corti', 'Tế bào lông cao': 'Phía thần kinh, giống TB lông trong', 'Tế bào lông thấp': 'Phía ngoài, giống TB lông ngoài', 'Tần số cộng hưởng tại đây': '<span id="cutF"></span>'};
+  } else if (id === 'duong') {
+    h += `<div class="big-read" id="fRead"></div><input type="range" id="fSl" min="0" max="1000" value="${fToV(app.freq, 20, 20000)}"><div class="scale"><span>20 Hz</span><span>200 Hz</span><span>2 kHz</span><span>20 kHz</span></div>`;
+    h += `<div class="row">${FREQ_PRESETS.map(f => `<button class="btn fp" data-f="${f}">${fmtF(f)}</button>`).join('')}</div>`;
+    h += `<h3>Tốc độ</h3><div class="row">${[0.25, 0.5, 1, 1.5, 2, 3].map(s => `<button class="btn sp ${app.speed === s ? 'on' : ''}" data-s="${s}">${String(s).replace('.', ',')}×</button>`).join('')}</div>`;
+    h += `<div class="row"><button class="btn pri" id="runBtn">${app.playing ? '❚❚ Dừng' : '▶ Chạy'}</button><button class="btn" id="runReset">⟲ Chạy lại từ đầu</button></div>`;
+    h += `<h3>Số liệu trực tiếp</h3><table class="kv" id="live"></table>`;
+    h += `<ol class="steps" id="stageList">${STAGES.map((s, i) => `<li data-i="${i}">${s.ten}</li>`).join('')}</ol>`;
+    h += `<div class="note">Thời gian truyền trong hoạt hình chỉ là mô phỏng, không đúng tỷ lệ. Thực tế từ khi âm chạm màng nhĩ tới vỏ não chỉ khoảng 15–30 ms (cần kiểm chứng). Tần số rung trên màn hình cũng được làm chậm để mắt theo kịp.</div>`;
+    kv = null;
+  } else if (id === 'loai') {
+    const S = SPECIES[app.sp];
+    h += `<div class="sp-toggle">${SP_ORDER.map(k => `<button class="btn ${k === app.sp ? 'on' : ''}" data-sp="${k}">${SPECIES[k].ten}</button>`).join('')}</div>`;
+    h += `<h3>Dải nghe (thang log 10 Hz – 200 kHz)</h3>${rangeHTML()}`;
+    h += `<h3>Thử tần số: <span id="fRead2" style="color:var(--acc)"></span></h3><input type="range" id="fSl2" min="0" max="1000" value="${fToV(app.freq, 20, 150000)}"><div class="scale"><span>20 Hz</span><span>1 kHz</span><span>150 kHz</span></div><p id="spReso" style="font-size:14px;margin-top:6px"></p>`;
+    h += `<h3>Vì sao ${S.ten.toLowerCase()} nghe tốt?</h3><div class="why">${S.why}</div>`;
+    kv = S.kv;
+    h += `<h3>Số liệu (ước tính)</h3>${kvHTML(kv)}`;
+    h += `<h3>Tài liệu tham khảo</h3><ol class="refs"><li>Heffner R.S. &amp; Heffner H.E. (1985). Hearing range of the domestic cat. <i>Hearing Research</i>.</li><li>Heffner H.E. (1983). Hearing in large and small dogs. <i>Behavioral Neuroscience</i>.</li><li>Koay G., Heffner H.E. &amp; Heffner R.S. (1997). Audiogram of the big brown bat. <i>Hearing Research</i>.</li><li>Konishi M. (1973). How the owl tracks its prey. <i>American Scientist</i>.</li><li>Greenwood D.D. (1990). A cochlear frequency-position function for several species. <i>JASA</i>.</li><li>Guyton &amp; Hall. <i>Textbook of Medical Physiology</i> – chương Thính giác.</li></ol><div class="note">Các con số cụ thể (đặc biệt của dơi, chó, cú) cần kiểm chứng lại với tài liệu gốc trước khi quay.</div>`;
+    kv = null;
+  }
+  $('#cCtl').innerHTML = h; $('#cKv').innerHTML = kv ? kvHTML(kv).replace(/^<table class="kv">|<\/table>$/g, '') : '';
+  // events
+  const on = (sel, ev, fn) => document.querySelectorAll(sel).forEach(e => e[ev] = fn);
+  on('#dPrev', 'onclick', () => { stopTour(); stepPrev(); }); on('#dNext', 'onclick', () => { stopTour(); stepNext(); });
+  on('#peelSl', 'oninput', e => { stopTour(); app.peelT = e.target.value / 100 * 8; });
+  on('#stepList li', 'onclick', e => { const i = +e.currentTarget.dataset.i; app.peelT = id === 'thao' ? i + 1 : i; focusStep(i); });
+  on('.plist .btn', 'onclick', e => { stopTour(); const p = P[e.currentTarget.dataset.p]; select(app.sel === p ? null : p); });
+  on('#cutSl', 'oninput', e => { app.cut = e.target.value / 100; buildInset(app.sp, app.cut); });
+  on('#zBtn', 'onclick', () => { app.cortiZoom = true; flyCam(camCorti()); renderChap(); });
+  on('#zOut', 'onclick', () => { app.cortiZoom = false; flyCam(camIns()); renderChap(); });
+  on('#fSl', 'oninput', e => { app.freq = vToF(+e.target.value, 20, 20000); });
+  on('#fSl2', 'oninput', e => { app.freq = vToF(+e.target.value, 20, 150000); });
+  on('.fp', 'onclick', e => { app.freq = +e.currentTarget.dataset.f; $('#fSl').value = fToV(app.freq, 20, 20000); });
+  on('.btn.sp', 'onclick', e => { app.speed = +e.currentTarget.dataset.s; renderChap(); });
+  on('#runBtn', 'onclick', () => { stopTour(); setPlay(!app.playing); });
+  on('#runReset', 'onclick', () => { resetRun(); setPlay(true); });
+  on('#stageList li', 'onclick', e => { const i = +e.currentTarget.dataset.i; jumpStage(i); });
+  on('.sp-toggle .btn', 'onclick', e => { stopTour(); setSpecies(e.currentTarget.dataset.sp); });
+  updateLive(true);
+}
+function rangeHTML() {
+  const lp = f => Math.log10(f / 10) / Math.log10(200000 / 10) * 100, us = 100 - lp(20000);
+  const ticks = [10, 100, 1000, 10000, 100000].map(f => `<span style="left:${lp(f)}%">${f >= 1000 ? f / 1000 + ' kHz' : f + ' Hz'}</span>`).join('');
+  return `<div class="rng"><div class="rax">${ticks}</div>` + SP_ORDER.map(k => { const [a, b] = SPECIES[k].range; return `<div class="rr ${k === app.sp ? 'on' : ''}"><span class="rn">${SPECIES[k].ten}</span><div class="rt"><span class="us" style="width:${us}%"></span><i style="left:${lp(a)}%;width:${lp(b) - lp(a)}%"></i><b class="fm"></b></div></div>`; }).join('') + '</div>';
+}
+function updateLive(force) {
+  const id = chapId(), f = app.freq;
+  if (id === 'duong') {
+    const s = resoPos(f), S = STAGES[Math.min(app.stage, 12)];
+    $('#fRead').innerHTML = `${fmtF(f)}<small>${s === null ? 'ngoài dải nghe' : 'cộng hưởng ' + Math.round(s * 100) + '% từ đáy'}</small>`;
+    const rows = {'Tần số': fmtF(f), 'Chu kỳ': fmtT(f), 'Bước sóng trong không khí': fmtL(f), 'Vị trí cộng hưởng': s === null ? 'Ngoài dải nghe' : `khoảng ${Math.round(s * 100)}% từ đáy (≈ ${(s * 34).toFixed(1).replace('.', ',')} mm)`, 'Chặng hiện tại': `${app.stage + 1}/13 · ${S.ten}`, 'Tốc độ mô phỏng': String(app.speed).replace('.', ',') + '×', 'Loài': SPECIES[app.sp].ten};
+    $('#live').innerHTML = Object.entries(rows).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+    document.querySelectorAll('#stageList li').forEach((li, i) => li.className = i < app.stage ? 'done' : i === app.stage ? 'cur' : '');
+    const rb = $('#runBtn'); if (rb) rb.textContent = app.playing ? '❚❚ Dừng' : '▶ Chạy';
+  } else if (id === 'loai') {
+    const lp = Math.log10(f / 10) / Math.log10(20000) * 100;
+    document.querySelectorAll('.rt .fm').forEach(b => b.style.left = `calc(${lp}% - 1px)`);
+    $('#fRead2').textContent = fmtF(f);
+    const s = resoPos(f); $('#spReso').innerHTML = s === null ? `<b>${fmtF(f)}</b>: ngoài dải nghe của ${SPECIES[app.sp].ten.toLowerCase()}.` : `<b>${fmtF(f)}</b>: màng nền ${SPECIES[app.sp].ten.toLowerCase()} rung mạnh nhất ở khoảng <b>${Math.round(s * 100)}%</b> từ đáy (ước tính).`;
+  } else if (id === 'thao' || id === 'laplai') {
+    const pct = Math.round(app.peel / 8 * 100); const e = $('#peelPct'); if (e) e.textContent = pct + '%';
+    const sl = $('#peelSl'); if (sl && document.activeElement !== sl) sl.value = Math.round(app.peelT / 8 * 100);
+    document.querySelectorAll('#stepList li').forEach((li, i) => { const k = app.peelT - i; li.className = k >= 1 ? 'done' : k > 0 ? 'cur' : ''; if (id === 'thao' && Math.abs(k - 1) < 0.01) li.className = 'cur'; if (id === 'laplai' && Math.abs(k) < 0.01 && app.peelT < 8) li.className = 'cur'; });
+  } else if (id === 'matcat') {
+    const e = $('#cutPct'); if (e) e.textContent = `${Math.round(app.cut * 100)}% từ đáy`;
+    const S = SPECIES[app.sp], [lo, hi] = S.range;
+    let fc; if (app.sp === 'nguoi') fc = 165.4 * (Math.pow(10, 2.1 * (1 - app.cut)) - 0.88); else fc = hi * Math.pow(lo / hi, app.cut);
+    const cf = $('#cutF'); if (cf) cf.textContent = 'khoảng ' + fmtF(Math.max(20, fc));
+    const cw = $('#cutW'); if (cw) cw.textContent = `rộng khoảng ${(0.1 + 0.4 * app.cut).toFixed(2).replace('.', ',')} mm, ${app.cut < 0.4 ? 'cứng' : app.cut < 0.7 ? 'vừa' : 'mềm'}`;
+  }
+}
+
+// ================= ĐIỀU KHIỂN =================
+function setPlay(p) { app.playing = p; $('#bPlay').textContent = p ? '❚❚' : '▶'; $('#bPlay').title = p ? 'Dừng (Space)' : 'Phát (Space)'; const rb = $('#runBtn'); if (rb) rb.textContent = p ? '❚❚ Dừng' : '▶ Chạy'; }
+function resetRun() { app.stage = 0; app.stT = 0; app.hold = 0; app.act.fill(0); }
+function jumpStage(i) { app.stage = i; app.stT = 0; app.hold = 0; for (let k = 0; k < 13; k++) app.act[k] = k < i ? 1 : 0; }
+function focusStep(i) {
+  const list = PARTS.filter(p => p.step === i + 1);
+  select(P[STEP_MAIN[i]], false);
+  if (app.sp === 'cu' && i === 3) select(P.columella, false);
+  flyToParts(list, Math.max(app.peelT, i + 1), [-0.1, 0.25, 1]);
+}
+function stepNext() {
+  const id = chapId();
+  if (id === 'thao') { if (app.peelT >= 8 - 1e-6) return setChap(app.chap + 1); const k = Math.floor(app.peelT + 1e-6) + 1; app.peelT = k; focusStep(k - 1); }
+  else if (id === 'laplai') { if (app.peelT <= 1e-6) { select(null, false); flyCam(CAM0); setPlay(false); return; } const k = Math.ceil(app.peelT - 1e-6) - 1; app.peelT = k; if (k > 0) focusStep(k - 1); else { select(null, false); flyCam(CAM0); } }
+  else if (id === 'duong') jumpStage(Math.min(12, app.stage + 1));
+  else if (id === 'loai') { const i = SP_ORDER.indexOf(app.sp); if (i < SP_ORDER.length - 1) setSpecies(SP_ORDER[i + 1]); else setChap(app.chap + 1); }
+  else setChap(app.chap + 1);
+}
+function stepPrev() {
+  const id = chapId();
+  if (id === 'thao') { if (app.peelT <= 1e-6) return setChap(app.chap - 1); const k = Math.ceil(app.peelT - 1e-6) - 1; app.peelT = k; if (k > 0) focusStep(k - 1); else { select(null, false); flyCam(CAMX); } }
+  else if (id === 'laplai') { if (app.peelT >= 8 - 1e-6) return setChap(app.chap - 1); const k = Math.floor(app.peelT + 1e-6) + 1; app.peelT = k; focusStep(k - 1); }
+  else if (id === 'duong') jumpStage(Math.max(0, app.stage - 1));
+  else if (id === 'loai') { const i = SP_ORDER.indexOf(app.sp); if (i > 0) setSpecies(SP_ORDER[i - 1]); else setChap(app.chap - 1); }
+  else setChap(app.chap - 1);
+}
+function togglePlay() { stopTour(); setPlay(!app.playing); if (app.playing && chapId() === 'duong' && app.stage >= 12 && app.hold > 0) resetRun(); }
+function setRec(v) { app.rec = v; document.body.classList.toggle('rec', v); $('#tRec').classList.toggle('on', v); $('#tRec').textContent = v ? 'Thoát chế độ quay (H)' : 'Chế độ quay'; setTimeout(onResize, 30); }
+function setXray(v) { app.xray = v; $('#tX').classList.toggle('on', v); }
+function setLabels(v) { app.labels = v; $('#tLbl').textContent = v ? 'Ẩn nhãn' : 'Hiện nhãn'; $('#tLbl').classList.toggle('on', !v); }
+$('#bPlay').onclick = togglePlay;
+$('#bNext').onclick = () => { stopTour(); stepNext(); };
+$('#bPrev').onclick = () => { stopTour(); stepPrev(); };
+$('#tRec').onclick = () => setRec(!app.rec);
+$('#tX').onclick = () => setXray(!app.xray);
+$('#tLbl').onclick = () => setLabels(!app.labels);
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && (e.target.type !== 'range' || e.key.startsWith('Arrow'))) return;
+  const k = e.key;
+  if (k === ' ') { e.preventDefault(); togglePlay(); }
+  else if (k === 'ArrowRight') { e.preventDefault(); stopTour(); e.shiftKey ? setChap(app.chap + 1) : stepNext(); }
+  else if (k === 'ArrowLeft') { e.preventDefault(); stopTour(); e.shiftKey ? setChap(app.chap - 1) : stepPrev(); }
+  else if (k === 'h' || k === 'H') setRec(!app.rec);
+  else if (k === 'x' || k === 'X') setXray(!app.xray);
+  else if (k === 'l' || k === 'L') setLabels(!app.labels);
+  else if (k === 't' || k === 'T') { app.tourI >= 0 ? stopTour() : tour.play(); }
+  else if (k === 'Escape') { select(null, false); }
+});
+
+// ================= DANH SÁCH NHÃN =================
+const LBL = {};
+PARTS.forEach(p => { LBL[p.id] = addLabel({text: p.nhan, anchor: p.anchor, part: p, lvl: p.lvl}); });
+const inCh = (...ids) => () => ids.includes(chapId());
+const spIs = sp => () => app.sp === sp;
+addLabel({text: 'Cửa sổ bầu dục', anchor: ovalAnchor, part: P.tiendinh, lvl: 2, small: true, cond: inCh('duong', 'bophan', 'lap', 'thao', 'laplai'), stage: 4});
+addLabel({text: 'Cửa sổ tròn', anchor: rwAnchor, part: P.octai, lvl: 2, small: true, down: true});
+addLabel({text: 'Đáy · âm cao', anchor: baseAnchor, part: P.octai, lvl: 1, small: true, down: true, cond: inCh('duong', 'loai', 'matcat')});
+addLabel({text: 'Đỉnh · âm trầm', anchor: apexAnchor, part: P.octai, lvl: 1, small: true, cond: inCh('duong', 'loai', 'matcat')});
+const LRESO = addLabel({text: '', anchor: resoAnchor, part: P.mangnen, lvl: 1, kind: 'reso', cond: () => ['duong', 'loai'].includes(chapId()) && resoPos(app.freq) !== null && (chapId() !== 'duong' || app.act[6] > 0.05 || !app.playing)});
+addLabel({text: 'Mấu tai (tragus)', anchor: PIN.doi.userData.anchors[0], part: P.vanhtai, lvl: 1, small: true, cond: spIs('doi')});
+addLabel({text: 'Nếp ngang', anchor: PIN.doi.userData.anchors[1], part: P.vanhtai, lvl: 2, small: true, cond: spIs('doi')});
+addLabel({text: 'Lỗ tai bên này (thấp hơn)', anchor: PIN.cu.userData.anchors[0], part: P.vanhtai, lvl: 1, small: true, down: true, cond: spIs('cu')});
+addLabel({text: 'Mức lỗ tai bên kia (cao hơn)', anchor: PIN.cu.userData.anchors[1], part: P.vanhtai, lvl: 1, small: true, cond: spIs('cu')});
+const insCond = inCh('matcat'), owlC = () => app.sp === 'cu';
+addLabel({text: 'Mặt cắt ngang ống ốc tai', anchor: INSA.title, lvl: 1, cond: inCh('duong', 'matcat', 'bophan'), ins: true});
+[['sv', 'Thang tiền đình · ngoại dịch'], ['sm', 'Ống ốc tai · nội dịch'], ['st', 'Thang nhĩ · ngoại dịch'], ['reis', 'Màng Reissner'], ['bm', 'Màng nền'], ['tect', 'Màng mái'], ['gang', 'Hạch xoắn ốc'], ['stria', 'Vân mạch'], ['mod', 'Trụ ốc tai']]
+  .forEach(([k, t]) => addLabel({text: t, anchor: INSA[k], lvl: 3, small: true, cond: insCond, ins: true, down: k === 'st' || k === 'bm'}));
+const LIHC = addLabel({text: 'TB lông trong', anchor: INSA.ihc, lvl: 3, small: true, cond: insCond, ins: true});
+const LOHC = addLabel({text: 'TB lông ngoài (3 hàng)', anchor: INSA.ohc, lvl: 3, small: true, cond: insCond, ins: true});
+
+const tmpV = V();
+let reserved = [], resvT = 0;
+function stageParts() { return chapId() === 'duong' ? STAGES[Math.min(app.stage, 12)].parts : []; }
+function updateLabels() {
+  const W = stage.clientWidth, H = stage.clientHeight;
+  if (--resvT <= 0) {
+    resvT = 15; const sr = stage.getBoundingClientRect();
+    reserved = ['#chap', '#tools', '#cap', '#hint'].map(s => $(s)).filter(e => e && e.offsetParent !== null && e.textContent.trim()).map(e => { const r = e.getBoundingClientRect(); return [r.left - sr.left - 6, r.top - sr.top - 6, r.right - sr.left + 6, r.bottom - sr.top + 6]; });
+  }
+  const sp = stageParts(), done = chapId() === 'duong' ? STAGES.slice(0, app.stage).flatMap(s => s.parts) : [];
+  const near = camera.position.distanceTo(controls.target) < 9 || ['bophan', 'thao', 'laplai'].includes(chapId());
+  const cand = [];
+  for (const L of LABELS) {
+    let show = app.labels && (!L.cond || L.cond());
+    if (show && L.part && (L.part.f < 0.06 || !L.part.g.visible)) show = false;
+    if (show && L.ins && !INS.visible) show = false;
+    const isSel = L.part && L.part === app.sel && !L.small, isCur = L.part && sp.includes(L.part.id) && !L.small && !L.kind || (L.stage === app.stage && chapId() === 'duong');
+    if (show && L.lvl === 2 && !near && !isSel && !isCur) show = false;
+    if (show && app.iso && L.part && L.part !== app.sel) show = false;
+    if (show) {
+      L.anchor.getWorldPosition(tmpV).project(camera);
+      if (tmpV.z > 1 || tmpV.z < -1) show = false;
+      else { L.sx = (tmpV.x * .5 + .5) * W; L.sy = (-tmpV.y * .5 + .5) * H; if (L.sx < 0 || L.sx > W || L.sy < 0 || L.sy > H) show = false; }
+    }
+    L.isSel = isSel; L.isCur = isCur; L.isDone = !isCur && L.part && done.includes(L.part.id) && !L.small;
+    L.pri = isSel ? 100 : isCur ? 90 : L.kind === 'reso' ? 85 : L.lvl === 3 ? 60 : L.lvl === 1 ? 50 : 30;
+    L.show = show; if (show) cand.push(L);
+  }
+  cand.sort((a, b) => (b.pri - a.pri) || (a.order - b.order));
+  const placed = reserved.slice();
+  for (const L of cand) {
+    if (!L.w) { L.el.style.display = 'block'; L.w = L.pill.offsetWidth; L.h = L.pill.offsetHeight; if (L.vis !== true) L.el.style.display = 'none'; }
+    const opts = L.down ? [-34, -62, 34, -92, 62, -122, 92, 124] : [34, 62, 92, -34, 122, -62, 152, -92];
+    let ok = false;
+    for (const st of opts) {
+      const s = Math.abs(st), up = st > 0, x0 = L.sx - L.w / 2, y0 = up ? L.sy - s - L.h : L.sy + s;
+      const r = [x0 - 5, y0 - 3, x0 + L.w + 5, y0 + L.h + 3];
+      if (r[0] < 4 || r[2] > W - 4 || r[1] < 4 || r[3] > H - 4) continue;
+      const sr = up ? [L.sx - 2, L.sy - s, L.sx + 2, L.sy - 7] : [L.sx - 2, L.sy + 7, L.sx + 2, L.sy + s];
+      const hit = q => placed.some(p => q[0] < p[2] && q[2] > p[0] && q[1] < p[3] && q[3] > p[1]);
+      if (hit(r) || hit(sr)) continue;
+      placed.push(r, sr); placed.push([L.sx - 6, L.sy - 6, L.sx + 6, L.sy + 6]); L.tst = st; ok = true; break;
+    }
+    if (!ok) L.show = false;
+  }
+  for (const L of LABELS) {
+    if (!L.show) { if (L.vis !== false) { L.el.style.display = 'none'; L.vis = false; } continue; }
+    if (L.vis !== true) { L.el.style.display = 'block'; L.vis = true; L.st = L.tst; }
+    if (Math.sign(L.st) !== Math.sign(L.tst)) L.st = L.tst; else L.st += (L.tst - L.st) * 0.35;
+    const s = Math.abs(L.st), up = L.st > 0;
+    L.el.style.transform = `translate(${L.sx.toFixed(1)}px,${L.sy.toFixed(1)}px)`;
+    L.stemEl.style.top = (up ? -s : 0) + 'px'; L.stemEl.style.height = s + 'px';
+    L.pill.style.transform = `translate(-50%,${up ? (-s - L.h).toFixed(1) : s.toFixed(1)}px)`;
+    const cls = 'lb' + (L.isSel ? ' sel' : '') + (L.isCur ? ' cur' : '') + (L.isDone ? ' done' : '') + (L.kind === 'reso' ? ' reso' : '') + (L.small ? ' small' : '') + (L.part && L.part.f < 0.5 && !L.isSel && !L.isCur && !L.ins ? ' dim' : '');
+    if (L.el.className !== cls) L.el.className = cls;
+  }
+}
+
+// ================= CHỌN BẰNG CHUỘT =================
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let downXY = null;
+renderer.domElement.addEventListener('pointerdown', e => { downXY = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downXY || Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]) > 5) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const objs = []; PARTS.forEach(p => { if (p.g.visible && p.f > 0.05) p.meshes.forEach(m => { let o = m, ok = true; while (o) { if (!o.visible) { ok = false; break; } o = o.parent; } if (ok) objs.push(m); }); });
+  if (INS.visible) objs.push(...insPick);
+  const hits = ray.intersectObjects(objs, false);
+  if (!hits.length) { select(null, false); return; }
+  const h = hits.find(h => !h.object.userData.part.ghost) || hits[0];
+  stopTour();
+  const p = h.object.userData.part;
+  if (h.object.parent && insPick.includes(h.object) && chapId() === 'matcat') { select(p, false); return; }
+  select(p === app.sel ? null : p);
+});
+controls.addEventListener('start', () => { fly = null; });
+
+// ================= TOUR =================
+const tour = {
+  steps: [
+    {chap: 0, chu: 'Tai người: từ vành tai bên ngoài đến vỏ não thính giác', ms: 6000},
+    {chap: 2, sel: 'vanhtai', chu: 'Vành tai bằng sụn có nhiều nếp gấp: gom âm và giúp ta biết âm đến từ trên hay dưới', ms: 6500},
+    {chap: 2, sel: 'mangnhi', xray: true, chu: 'Màng nhĩ chỉ dày khoảng 0,1 mm, rung theo từng dao động của không khí', ms: 6500},
+    {chap: 2, sel: 'xuongbandap', xray: true, chu: 'Ba xương con nhỏ nhất cơ thể khuếch đại áp suất khoảng 20 lần (mô hình đã phóng to)', ms: 6500},
+    {chap: 2, sel: 'octai', xray: true, chu: 'Ốc tai xoắn khoảng 2,5 vòng, chứa ngoại dịch và nội dịch, bên trong là màng nền', ms: 6500},
+    {chap: 3, chu: 'Cắt ngang ốc tai: cơ quan Corti với tế bào lông nằm trên màng nền', play: true, ms: 7000},
+    {chap: 4, f: 1000, run: true, speed: 1.5, ms: 17500},
+    {chap: 4, f: 10000, run: true, speed: 3, chu: 'Âm cao 10 kHz: màng nền rung gần đáy ốc tai', ms: 7000},
+    {chap: 4, f: 150, run: true, speed: 3, chu: 'Âm trầm 150 Hz: màng nền rung gần đỉnh ốc tai', ms: 7000},
+    {chap: 5, sp: 'meo', play: true, chu: 'Mèo: vành tai xoay độc lập, nghe tới khoảng 85 kHz', ms: 6500},
+    {chap: 5, sp: 'doi', play: true, chu: 'Dơi: vành tai lớn có mấu, ốc tai ngắn chuyên cho siêu âm – định vị bằng tiếng vọng', ms: 7000},
+    {chap: 5, sp: 'cu', play: true, chu: 'Cú mèo lợi: đĩa mặt như chảo ăng-ten, hai lỗ tai lệch cao thấp', ms: 7000},
+    {chap: 5, sp: 'cho', play: true, chu: 'Chó: nghe tới khoảng 45 kHz, vành tai dựng đứng xoay về nguồn âm', ms: 6500},
+    {chap: 6, sp: 'nguoi', chu: 'Lắp lại: từ não trở ra vành tai', autoplay: true, ms: 9000},
+    {chap: 0, chu: 'Tai biến dao động không khí thành ý nghĩa trong não – chỉ trong vài phần trăm giây', ms: 6000}
+  ],
+  i: -1, timer: null,
+  go(i) {
+    const s = this.steps[i]; if (!s) return; this.i = app.tourI = i;
+    if (s.sp && s.sp !== app.sp) setSpecies(s.sp);
+    if (s.f) app.freq = s.f; if (s.speed) app.speed = s.speed;
+    setChap(s.chap, {fromTour: true});
+    setXray(!!s.xray);
+    if (s.sel) select(P[s.sel]);
+    if (s.run) { resetRun(); setPlay(true); }
+    if (s.play || s.autoplay) setPlay(true);
+    app.tourCap = s.chu || null;
+    if (s.chap === 4) renderChap();
+  },
+  next() { this.go(Math.min(this.steps.length - 1, this.i + 1)); },
+  prev() { this.go(Math.max(0, this.i - 1)); },
+  play(ms) {
+    stopTour(); const run = i => { if (i >= this.steps.length) { stopTour(); return; } this.go(i); this.timer = setTimeout(() => run(i + 1), ms || this.steps[i].ms); };
+    run(0);
+  },
+  stop() { stopTour(); }
+};
+function stopTour() { if (tour.timer) clearTimeout(tour.timer); tour.timer = null; tour.i = app.tourI = -1; app.tourCap = null; }
+window.tour = tour;
+
+// ================= PHỤ ĐỀ =================
+function captionText() {
+  if (app.tourCap) return app.tourCap;
+  const id = chapId();
+  if (id === 'duong') return app.playing || app.stage > 0 ? STAGES[Math.min(app.stage, 12)].chu(app.freq) : `Chọn tần số rồi bấm <b>Chạy</b> – đang chọn <b>${fmtF(app.freq)}</b>`;
+  if (app.sel) return `<b>${app.sel.ten}</b>: ${app.sel.chucNang}`;
+  if (id === 'thao' || id === 'laplai') { const k = Math.round(app.peelT); return k === 0 ? (id === 'thao' ? 'Bấm ▶ để tháo từng bộ phận, từ ngoài vào trong' : 'Đã lắp lại hoàn chỉnh') : `Bước ${k}/8 · ${STEP_NAMES[k - 1]}`; }
+  if (id === 'loai') { const S = SPECIES[app.sp]; return `<b>${S.ten}</b> · dải nghe ${S.kv['Dải nghe']}`; }
+  if (id === 'matcat') return app.sp === 'cu' ? 'Ở chim: nhú nền với tế bào lông cao và thấp, không có cơ quan Corti' : 'Màng nền rung → lông của tế bào lông uốn cong dưới màng mái → tín hiệu điện';
+  if (id === 'lap') return 'Tai ngoài thu âm · tai giữa khuếch đại · tai trong biến thành tín hiệu điện → não';
+  return '';
+}
+let capCache = '';
+function updateCaption() { const t = captionText(); if (t !== capCache) { capCache = t; $('#cap').innerHTML = t; resvT = 0; } }
+function updateProgress() {
+  const id = chapId(); let v, t;
+  if (app.tourI >= 0) { v = (app.tourI + 1) / tour.steps.length; t = `Tour ${app.tourI + 1}/${tour.steps.length}`; }
+  else if (id === 'thao') { v = app.peel / 8; t = `Bước ${Math.round(app.peelT)}/8`; }
+  else if (id === 'laplai') { v = 1 - app.peel / 8; t = `Bước ${8 - Math.round(app.peelT)}/8`; }
+  else if (id === 'duong') { v = (app.stage + Math.min(1, app.stT / STAGES[Math.min(app.stage, 12)].d)) / 13; t = `Chặng ${app.stage + 1}/13`; }
+  else if (id === 'loai') { v = (SP_ORDER.indexOf(app.sp) + 1) / 5; t = `Loài ${SP_ORDER.indexOf(app.sp) + 1}/5`; }
+  else { v = (app.chap + 1) / CHAPS.length; t = `Chương ${app.chap + 1}/${CHAPS.length}`; }
+  $('#progBar').style.width = (v * 100).toFixed(1) + '%'; $('#progTxt').textContent = t;
+}
+
+// ================= VÒNG LẶP =================
+const clock = new THREE.Clock(); let T = 0, uiT = 0;
+const DIM_IN_CUT = new Set(['octai', 'mangnen', 'corti']);
+function frameOpacity(p) {
+  let f = 1; const id = chapId();
+  if (p.species && !p.species.includes(app.sp)) return 0;
+  if (p.id === 'xuongthaidong') f *= lerp(1, 0.25, clamp01(app.peel));
+  if (app.xray && p.xr < 1) f *= p.xr;
+  if (app.sel && app.sel !== p) f *= p.ghost ? 0.4 : 0.3;
+  if (id === 'matcat' && !DIM_IN_CUT.has(p.id)) f *= 0.22;
+  if (app.iso && app.sel !== p) f = 0;
+  return f;
+}
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.05); T += dt;
+  const id = chapId();
+  // bóc tách
+  const dp = app.peelT - app.peel; app.peel += Math.sign(dp) * Math.min(Math.abs(dp), dt * (SNAP ? 100 : 1.8));
+  for (const p of PARTS) p.g.position.copy(offsetFor(p, app.peel));
+  // camera bay
+  if (fly) { fly.k = Math.min(1, fly.k + dt / fly.dur); const e = ease(fly.k); camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e); if (fly.k >= 1) fly = null; }
+  // tự tháo / lắp
+  if (app.playing && (id === 'thao' || id === 'laplai')) { app.autoT += dt * app.speed; if (app.autoT > 2.4) { app.autoT = 0; const end = id === 'thao' ? app.peelT >= 8 - 1e-6 : app.peelT <= 1e-6; if (end) setPlay(false); else stepNext(); } }
+  // mô phỏng âm thanh
+  const soundCh = !(id === 'thao' || id === 'laplai');
+  if (app.playing && soundCh) app.simT += dt * app.speed;
+  if (id === 'duong') {
+    if (app.playing) {
+      app.stT += dt * app.speed;
+      if (app.stage < 12) { if (app.stT >= STAGES[app.stage].d) { app.stage++; app.stT = 0; } }
+      else if (app.stT >= STAGES[12].d) { app.hold += dt * app.speed; if (app.hold > 2.5) resetRun(); }
+      for (let i = 0; i < 13; i++) { const tg = i <= app.stage ? 1 : 0; app.act[i] += clamp01(dt * app.speed * 1.3) * (tg - app.act[i]) * (tg > app.act[i] ? 1.6 : 4); }
+    }
+  } else {
+    const tg = app.playing && soundCh ? 1 : 0;
+    for (let i = 0; i < 13; i++) app.act[i] += (tg - app.act[i]) * clamp01(dt * 2.5);
+  }
+  const A = app.act, f = app.freq, lf = clamp01(Math.log(f / 20) / Math.log(1000)) + Math.max(0, Math.log10(f / 20000));
+  const ph = app.simT * TAU * (1.6 + 4.5 * Math.min(lf, 1.4));
+  const sn = Math.sin(ph);
+  P.mangnhi.inner.position.x = 0.04 * A[2] * sn;
+  P.xuongbua.inner.rotation.z = 0.1 * A[3] * sn; P.xuongde.inner.rotation.z = 0.1 * A[3] * sn;
+  P.xuongbandap.inner.position.x = 0.035 * Math.max(A[3], A[4]) * sn; P.columella.inner.position.x = 0.035 * Math.max(A[3], A[4]) * sn;
+  // sóng ngoài & trong ống tai
+  const lam = 0.35 + 1.4 * (1 - clamp01(lf)), v = 1.6;
+  WAVES.forEach((m, i) => { const L = 6.0, x = ((app.simT * v + i * lam) % L); m.position.set(-10 + x, 0.1, 0.05); const fade = Math.min(1, x / 1.2) * Math.min(1, (L - x) / 1.2); m.material.opacity = 0.55 * A[0] * fade; m.visible = A[0] > 0.01 && soundCh && i * lam < L; m.scale.setScalar(1 - x / L * 0.35); });
+  CWAVES.forEach((m, i) => { const u = ((app.simT * 0.55 + i * lam * 0.18) % 1); canalCurve.getPointAt(u, m.position); m.position.add(P.ongtai.g.position); m.lookAt(m.position.clone().add(canalCurve.getTangentAt(u))); m.material.opacity = 0.7 * A[1] * Math.sin(u * PI); m.visible = A[1] > 0.01 && soundCh; });
+  // màng nền
+  const s0 = resoPos(f);
+  const bmAmp = 0.07 * (0.3 * A[5] + 0.7 * A[6]) * (s0 === null ? 0 : 1) * (BM.c && BM.c.rt < 0.22 ? 0.8 : 1);
+  updateBM(bmAmp, ph, (id === 'duong' && A[6] < 0.05 && app.playing) ? null : s0);
+  if (s0 !== null) { placeOnCoch(resoAnchor, s0, 0.12); setLabelText(LRESO, `Cộng hưởng: ${Math.round(s0 * 100)}% từ đáy`); }
+  // vòng đánh dấu mặt cắt + đường nối
+  const cutS = id === 'duong' && s0 !== null ? s0 : app.cut;
+  if (id === 'duong' && s0 !== null && Math.abs(cutS - app.cut) > 0.03) { app.cut = cutS; buildInset(app.sp, app.cut); }
+  const fr = placeOnCoch(cutRing, cutS, 0); cutRing.scale.setScalar(fr.rt * 1.05); cutRing.lookAt(cutRing.getWorldPosition(V()).add(V(-fr.a.y, fr.a.x, 0)));
+  const insVis = ['matcat', 'duong'].includes(id) || (id === 'bophan' && app.sel === P.corti);
+  cutRing.visible = insVis && P.octai.f > 0.1;
+  setInsetF(insVis ? 1 : 0);
+  cutLine.visible = insVis;
+  if (insVis) { const a = cutRing.getWorldPosition(V()), b = INS.localToWorld(V(-1.15, 0.7, 0)); cutLine.geometry.setFromPoints([a, b]); cutLine.computeLineDistances(); }
+  // tế bào lông trong mặt cắt
+  const act = (id === 'duong' ? A[7] : A[5]) * (s0 === null ? 0 : Math.max(bmEnv(app.cut, s0), 0.12));
+  if (bmPivot) bmPivot.rotation.z = 0.05 * act * sn;
+  bundles.forEach(b => b.rotation.z = -0.5 * act * sn);
+  // xung điện
+  const wp = PATH.wp, reach = A[8] * wp[0] + A[9] * (wp[1] - wp[0]) + A[10] * (wp[2] - wp[1]) + A[11] * (wp[3] - wp[2]) + A[12] * (wp[4] - wp[3]);
+  const pulseOn = soundCh && A[8] > 0.02;
+  PULSES.forEach((m, i) => { const u = ((app.simT * 0.12 + i / PULSES.length) % 1) * Math.max(reach, 0.0001); const vis = pulseOn && u < reach && reach > 0.01; m.visible = vis; if (vis) { pathAt(u, m.position); m.material.opacity = 0.95; } });
+  // phát sáng
+  for (const p of PARTS) {
+    let col = null, k = 0;
+    if (p === app.sel) { col = ACC; k = 0.28 + 0.1 * Math.sin(T * 3); }
+    else if (PATH.nuc && PATH.nuc[p.id] !== undefined && reach > PATH.nuc[p.id] && pulseOn) { col = AMBER; k = 0.35 + 0.25 * Math.sin(T * 6); }
+    else if (p.id === 'corti' && A[7] > 0.1 && soundCh) { col = AMBER; k = 0.3 * A[7]; }
+    setGlow(p, col, k);
+    setF(p, frameOpacity(p));
+  }
+  if (gangMesh) gangMesh.material.emissive.copy(AMBER).multiplyScalar(A[8] * (0.3 + 0.25 * Math.sin(T * 7)));
+  // cử động vành tai
+  if (PIN.meo.visible) PIN.meo.userData.sw.rotation.y = 0.6 * Math.sin(T * 0.9) + 0.22 * Math.sin(T * 2.3);
+  if (PIN.cho.visible) PIN.cho.userData.sw.rotation.y = 0.2 * Math.sin(T * 0.8);
+  if (PIN.doi.visible) PIN.doi.userData.sw.rotation.z = 0.05 * Math.sin(T * 1.4);
+  controls.update();
+  renderer.render(scene, camera);
+  updateLabels();
+  if ((uiT -= dt) <= 0) { uiT = 0.15; updateLive(); updateCaption(); updateProgress(); }
+}
+
+// ================= KHỞI ĐỘNG =================
+function onResize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); renderer.domElement.style.width = w + 'px'; renderer.domElement.style.height = h + 'px';
+  camera.aspect = w / h; camera.updateProjectionMatrix(); resvT = 0;
+}
+new ResizeObserver(onResize).observe(stage);
+onResize();
+setSpecies('nguoi');
+setChap(0);
+if (SNAP) { const c = CAM0; flyCam(c); }
+loop();
+</script>
+</body>
+</html>

@@ -1,0 +1,1506 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tế bào ung thư: từ đột biến đến di căn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap&subset=vietnamese" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fbf8f4}
+body{background:radial-gradient(ellipse at 50% 45%,#fffdf9 0%,#fbf8f4 55%,#f3eee6 100%)}
+#app{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;color:#1d2329;font-family:'Inter',system-ui,sans-serif}
+#gl{position:absolute;left:0;top:0;width:1600px;height:900px;touch-action:none;cursor:grab;display:block}
+#gl:active{cursor:grabbing}
+#lines{position:absolute;left:0;top:0;width:1600px;height:900px;pointer-events:none;overflow:visible}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;background:rgba(255,255,255,.93);border:1px solid rgba(29,35,41,.12);border-left:4px solid #888;border-radius:6px;padding:4px 9px 4px 8px;font:700 12.5px/1.25 'Inter',sans-serif;color:#1d2329;box-shadow:0 2px 8px rgba(20,30,50,.08);will-change:transform}
+.lb small{display:block;font:600 10.5px/1.2 'Inter',sans-serif;color:#6b747c}
+.lb.sel{background:#fff4ec;border-color:rgba(232,89,12,.45);border-left-color:#e8590c}
+.ui{position:absolute;inset:0;pointer-events:none;transition:opacity .35s}
+.ui.hide{opacity:0}
+.ui.hide *{pointer-events:none!important}
+.pnl{position:absolute;background:rgba(255,255,255,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(29,35,41,.09);border-radius:12px;box-shadow:0 1px 2px rgba(20,30,40,.04),0 10px 30px rgba(20,30,50,.07);pointer-events:auto;box-sizing:border-box}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.ttl{position:absolute;left:22px;top:12px}
+.ttl h1{margin:0;font:800 23px/1.1 'Inter',sans-serif;letter-spacing:-.2px}
+.ttl p{margin:4px 0 0;font:500 12px/1.3 'Inter',sans-serif;color:#5c6670}
+.kp{font:700 10.5px/1 'JetBrains Mono',monospace;letter-spacing:1.2px;color:#7b8590;text-transform:uppercase}
+.topbar{position:absolute;right:16px;top:13px;display:flex;gap:8px;pointer-events:auto}
+.seg{display:flex;background:rgba(255,255,255,.88);border:1px solid rgba(29,35,41,.1);border-radius:9px;padding:3px;gap:2px;box-shadow:0 4px 16px rgba(20,30,50,.06)}
+.bt{height:30px;border:1px solid rgba(29,35,41,.14);border-radius:8px;background:#fff;font:650 12.5px 'Inter',sans-serif;color:#1d2329;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;padding:0 10px;transition:background .15s,color .15s}
+.bt:hover{background:#f4f5f6}
+.seg .bt{border:0;background:transparent;height:28px;padding:0 10px}
+.seg .bt:hover{background:rgba(29,35,41,.06)}
+.bt.on,.seg .bt.on{background:#1d2329;color:#fff}
+.bt.acc,.seg .bt.acc{background:#e8590c;color:#fff}
+.bt:disabled{opacity:.35;cursor:default}
+.seg .lab{font:700 10px 'JetBrains Mono',monospace;color:#8a939b;letter-spacing:1px;display:flex;align-items:center;padding:0 6px 0 8px}
+/* left */
+.left{left:16px;top:66px;width:282px;height:704px;padding:12px 10px 12px;display:flex;flex-direction:column}
+.lhead{display:flex;justify-content:space-between;align-items:baseline;margin:0 6px 6px}
+.lhead b{font:800 15px 'Inter',sans-serif}
+#plist{flex:1;overflow-y:auto;overflow-x:hidden;margin:0 -2px;padding:0 2px;scrollbar-width:thin}
+.grp{display:flex;align-items:center;gap:4px;margin:8px 4px 3px 6px}
+.grp .gn{flex:1;font:700 10.5px 'JetBrains Mono',monospace;letter-spacing:1px;color:#7b8590;text-transform:uppercase}
+.row{display:flex;align-items:center;gap:7px;height:27px;padding:0 2px 0 8px;border-radius:7px;cursor:pointer;font:600 13px 'Inter',sans-serif}
+.row:hover{background:rgba(29,35,41,.05)}
+.row.sel{background:rgba(232,89,12,.1);box-shadow:inset 3px 0 0 #e8590c}
+.row.off .nm{color:#a8b0b7;text-decoration:line-through}
+.row.iso .nm{color:#c2410c}
+.row .dot{width:11px;height:11px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.row .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic{width:24px;height:22px;border:0;border-radius:6px;background:transparent;color:#6b747c;display:grid;place-items:center;cursor:pointer;padding:0;flex:none;font-size:13px}
+.ic:hover{background:rgba(29,35,41,.08);color:#1d2329}
+.ic.on{color:#e8590c}
+.sep{height:1px;background:rgba(29,35,41,.08);margin:8px 4px}
+.slw{margin:6px 6px 0}
+.slw .lbrow{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px;font:650 12.5px 'Inter',sans-serif;color:#39424a}
+.slw .lbrow b{font:700 12.5px 'JetBrains Mono',monospace;color:#1d2329}
+.slw input[type=range]{width:100%;accent-color:#e8590c;margin:2px 0}
+.slw.dis{opacity:.4;pointer-events:none}
+.hint{font:500 11px/1.35 'Inter',sans-serif;color:#7b8590;margin:2px 6px 0}
+.btns{display:flex;gap:6px;margin:8px 4px 0}
+.btns .bt{flex:1;height:30px}
+/* right */
+.right{left:1302px;top:66px;width:282px;height:704px;padding:14px 16px 12px;display:flex;flex-direction:column;overflow:hidden}
+.right h3{margin:6px 0 4px;font:800 19px/1.2 'Inter',sans-serif}
+.right .tag{display:inline-block;margin:2px 0 8px;padding:4px 8px;border-radius:6px;background:rgba(232,89,12,.09);color:#b23a06;font:650 12px/1.4 'Inter',sans-serif}
+.right p{margin:0 0 8px;font:500 12.6px/1.5 'Inter',sans-serif;color:#39424a}
+.right p b{color:#1d2329}
+.sl2{display:flex;justify-content:space-between;gap:10px;font:600 12px 'Inter',sans-serif;color:#4a535b;border-top:1px solid rgba(29,35,41,.07);padding:4px 0 3px}
+.sl2 b{font:700 12px 'Inter',sans-serif;color:#1d2329;text-align:right}
+#rBody{flex:none}
+.livebox{margin-top:auto;border-top:1px solid rgba(29,35,41,.1);padding-top:9px}
+.livebox .kp{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.warn{font:700 9.5px 'Inter',sans-serif;letter-spacing:.2px;text-transform:none;color:#b23a06;background:rgba(255,109,0,.1);border-radius:4px;padding:2px 6px}
+.rd{display:flex;justify-content:space-between;align-items:baseline;min-height:24px;border-bottom:1px solid rgba(29,35,41,.06);gap:8px}
+.rd:last-child{border:0}
+.rd span{font:600 12px 'Inter',sans-serif;color:#4a535b;white-space:nowrap}
+.rd b{font:700 13px 'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.rd b.tx{font:700 12.5px 'Inter',sans-serif}
+.rd b.red{color:#D90429}.rd b.org{color:#c75300}.rd b.grn{color:#138a72}.rd b.pur{color:#5A189A}
+.meter{height:6px;border-radius:3px;background:rgba(29,35,41,.08);overflow:hidden;margin:3px 0 4px}
+.meter i{display:block;height:100%;border-radius:3px}
+.card{border-radius:10px;padding:10px 12px;margin:4px 0 8px;background:rgba(255,248,240,.9);border:1px solid rgba(232,89,12,.18)}
+.card h4{margin:0 0 6px;font:800 14px 'Inter',sans-serif}
+.card ul{margin:0;padding:0;list-style:none}
+.card li{display:flex;gap:8px;align-items:flex-start;font:550 12.4px/1.4 'Inter',sans-serif;color:#39424a;padding:3px 0}
+.card li i{flex:none;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font:800 11px 'Inter',sans-serif;color:#fff;font-style:normal;margin-top:-1px}
+.card .note{font:600 10.8px/1.35 'Inter',sans-serif;color:#8a6d5c;margin-top:6px}
+/* bottom */
+.bottom{left:16px;top:780px;width:1568px;height:106px;padding:9px 16px 10px}
+#cap{height:52px;display:flex;align-items:center;justify-content:center;text-align:center;font:700 19px/1.35 'Inter',sans-serif;color:#1d2329;padding:0 60px}
+#cap em{font-style:normal;color:#c2410c}
+.brow{display:flex;align-items:center;justify-content:space-between;margin-top:6px;height:34px}
+.bl,.bc,.br{display:flex;align-items:center;gap:8px}
+.bl{width:420px}.br{width:420px;justify-content:flex-end}
+.spd{display:flex;align-items:center;gap:6px;font:650 12px 'Inter',sans-serif;color:#4a535b}
+.spd input{width:130px;accent-color:#e8590c}
+.spd b{font:700 12.5px 'JetBrains Mono',monospace;color:#1d2329;width:42px}
+#stepLab{min-width:250px;text-align:center;font:650 12.5px 'Inter',sans-serif;color:#39424a}
+#stepLab b{font:700 11px 'JetBrains Mono',monospace;color:#e8590c;margin-right:6px}
+.dots{display:flex;gap:4px;justify-content:center;margin-top:3px}
+.dots i{width:6px;height:6px;border-radius:50%;background:rgba(29,35,41,.15)}
+.dots i.on{background:#e8590c}
+#fps{font:600 10.5px 'JetBrains Mono',monospace;color:#97a0a8;width:56px}
+.keys{font:600 10.5px 'JetBrains Mono',monospace;color:#97a0a8}
+#stageBar{position:absolute;left:50%;top:70px;transform:translateX(-50%);pointer-events:auto;display:none}
+#stageBar .bt{font-size:12px}
+#stageBar .bt b{font:800 11px 'JetBrains Mono',monospace;margin-right:2px;opacity:.75}
+#capFloat{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);max-width:1100px;padding:10px 22px;border-radius:12px;background:rgba(255,255,255,.88);box-shadow:0 8px 26px rgba(20,30,50,.1);font:700 21px/1.35 'Inter',sans-serif;text-align:center;opacity:0;transition:opacity .35s;pointer-events:none}
+#capFloat.on{opacity:1}
+#capFloat em{font-style:normal;color:#c2410c}
+#capFloat:empty{display:none}
+#tourBadge{position:absolute;left:50%;top:112px;transform:translateX(-50%);font:700 10.5px 'JetBrains Mono',monospace;color:#c2410c;letter-spacing:1px;background:rgba(255,244,236,.92);border:1px solid rgba(232,89,12,.25);padding:3px 8px;border-radius:5px;display:none;pointer-events:none}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <svg id="lines" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div id="labels"></div>
+  <div id="capFloat"></div>
+  <div class="ui" id="ui">
+    <div class="ttl"><h1>Tế bào ung thư: từ đột biến đến di căn</h1><p>Mô hình 3D giáo dục · minh họa, không đúng tỷ lệ</p></div>
+    <div class="topbar">
+      <div class="seg" id="segScene">
+        <span class="lab">CẢNH</span>
+        <button class="bt" data-sc="lanh">Tế bào lành</button>
+        <button class="bt" data-sc="ss">So sánh</button>
+        <button class="bt" data-sc="bt">Bóc tách ung thư</button>
+        <button class="bt" data-sc="dc">Di căn</button>
+      </div>
+      <div class="seg" id="segAct">
+        <button class="bt" data-act="lap">Lắp ráp</button>
+        <button class="bt" data-act="tach">Bóc tách</button>
+        <button class="bt" data-act="cat">Mặt cắt</button>
+        <button class="bt" data-act="chay">Chạy</button>
+      </div>
+      <div class="seg">
+        <button class="bt" id="btLbl" title="Phím L">Nhãn</button>
+        <button class="bt" id="btXray" title="Phím X">Xuyên thấu</button>
+      </div>
+    </div>
+    <div class="seg" id="stageBar">
+      <span class="lab">GIAI ĐOẠN</span>
+      <button class="bt" data-st="1"><b>1</b> Đột biến</button>
+      <button class="bt" data-st="2"><b>2</b> Tăng sinh</button>
+      <button class="bt" data-st="3"><b>3</b> Xâm lấn</button>
+      <button class="bt" data-st="4"><b>4</b> Lưu hành</button>
+      <button class="bt" data-st="5"><b>5</b> Di căn</button>
+    </div>
+    <div id="tourBadge">TOUR VIDEO</div>
+
+    <div class="pnl left">
+      <div class="lhead"><b>Bộ phận</b><span class="kp" id="lScene">Tế bào lành</span></div>
+      <div id="plist"></div>
+      <div class="sep"></div>
+      <div class="slw" id="wOp"><div class="lbrow"><span>Độ đục bộ phận chọn</span><b id="vOp">100%</b></div><input type="range" id="sOp" min="0" max="100" value="100"></div>
+      <div class="slw" id="wTach"><div class="lbrow"><span>Bóc tách (Teardown)</span><b id="vTach">0%</b></div><input type="range" id="sTach" min="0" max="100" value="0"></div>
+      <div class="slw dis" id="wCat"><div class="lbrow"><span>Mặt cắt</span><b id="vCat">90%</b></div><input type="range" id="sCat" min="0" max="100" value="90"></div>
+      <div class="hint" id="lHint">Bấm vào bộ phận trong khung 3D hoặc trong danh sách.</div>
+      <div class="btns"><button class="bt" id="btAll">Hiện tất cả</button><button class="bt" id="btNone">Bỏ chọn</button></div>
+    </div>
+
+    <div class="pnl right">
+      <div class="kp" id="rKick">Tổng quan</div>
+      <h3 id="rName"></h3>
+      <div id="rBody"></div>
+      <div class="livebox">
+        <div class="kp"><span>Số liệu trực tiếp</span></div><div class="warn" style="display:inline-block;margin:0 0 5px">Minh họa, không đúng tỷ lệ</div>
+        <div id="rLive"></div>
+      </div>
+    </div>
+
+    <div class="pnl bottom">
+      <div id="cap"></div>
+      <div class="brow">
+        <div class="bl">
+          <button class="bt acc" id="btPlay" style="width:84px">⏸ Dừng</button>
+          <div class="spd">Tốc độ <input type="range" id="sSpd" min="0" max="100" value="45"><b id="vSpd">1,0×</b></div>
+          <span id="fps"></span>
+        </div>
+        <div class="bc">
+          <button class="bt" id="btPrev" title="Mũi tên trái">⏮</button>
+          <div><div id="stepLab"></div><div class="dots" id="dots"></div></div>
+          <button class="bt" id="btNext" title="Mũi tên phải">⏭</button>
+        </div>
+        <div class="br">
+          <span class="keys">T tour · Space chạy/dừng · ←/→ · H ẩn bảng</span>
+          <button class="bt" id="btTour">▶ Tour video</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+
+const V3 = THREE.Vector3, Col = THREE.Color;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647, (seed - 1) / 2147483646);
+const rr = (a, b) => a + (b - a) * rnd();
+const vn = (x, d = 1) => x.toFixed(d).replace('.', ',');
+const UP = new V3(0, 1, 0);
+const $ = id => document.getElementById(id);
+const ACC = new Col('#e8590c');
+const W = 1600, H = 900, VOY = 30;
+
+// ============ DỮ LIỆU BỘ PHẬN ============
+const GROUPS = ['Màng & thụ thể', 'Bào quan', 'Nhân & DNA', 'Môi trường mạch máu'];
+const PI = {
+  mang: {ten: 'Màng sinh chất (lành)', nhom: GROUPS[0], mau: '#2EC4B6',
+    chucNang: 'Bao bọc tế bào, kiểm soát chất ra vào và nhận tín hiệu từ môi trường.',
+    coChe: 'Lớp kép phospholipid có protein xuyên màng. Bề mặt <b>trơn, đều</b>; tế bào bám chặt vào màng đáy và vào tế bào bên cạnh.',
+    soLieu: {'Độ dày màng': 'khoảng 7–10 nm', 'Đường kính tế bào': 'khoảng 10–30 µm'}},
+  mhc: {ten: 'Thụ thể MHC', nhom: GROUPS[0], mau: '#4EA8DE',
+    chucNang: 'Trình diện mảnh protein (peptide) cho tế bào T kiểm tra: “mình” hay “lạ”.',
+    coChe: 'Tế bào lành trình diện peptide bình thường nên tế bào T bỏ qua. Nhiều tế bào ung thư <b>giảm số MHC</b> để bớt bị phát hiện.',
+    soLieu: {'Có trên': 'hầu hết tế bào có nhân', 'Đối tác': 'TCR và CD8 của tế bào T'}},
+  glut: {ten: 'Kênh hút đường GLUT', nhom: GROUPS[0], mau: '#FF6D00',
+    chucNang: 'Vận chuyển glucose qua màng theo cơ chế khuếch tán có hỗ trợ.',
+    coChe: 'Tế bào ung thư tăng mạnh số kênh GLUT (nhất là GLUT1) vì ưu tiên <b>đường phân kể cả khi đủ oxy</b> (hiệu ứng Warburg). Vì vậy ảnh chụp PET với đường đánh dấu FDG thấy khối u “sáng” lên.',
+    soLieu: {'Loại chính': 'GLUT1, GLUT3', 'Trong mô hình': 'lành 9 · ung thư 50 kênh'}},
+  mangut: {ten: 'Màng tế bào ung thư', nhom: GROUPS[0], mau: '#D90429',
+    chucNang: 'Vẫn là lớp kép lipid nhưng méo mó, sần, bám dính kém.',
+    coChe: 'Mất protein bám dính (như E-cadherin) nên tế bào dễ tách khỏi khối mô. Hình dạng <b>bất đối xứng</b> và liên tục thay đổi khi di chuyển.',
+    soLieu: {'Hình dạng': 'bất đối xứng', 'Bám dính': 'giảm'}},
+  changia: {ten: 'Chân giả (filopodia)', nhom: GROUPS[0], mau: '#5A189A',
+    chucNang: 'Những ngón mảnh thò ra từ màng để dò đường, bám và kéo tế bào đi.',
+    coChe: 'Được đẩy ra bởi bó sợi actin bên trong. Tế bào ung thư xâm lấn tạo <b>nhiều chân giả</b>, giúp len qua mô và màng đáy.',
+    soLieu: {'Lõi': 'bó sợi actin', 'Chiều dài': 'khoảng 1–10 µm'}},
+  pdl1: {ten: 'Gai PD-L1 “đừng ăn tôi”', nhom: GROUPS[0], mau: '#D90429',
+    chucNang: 'Protein bề mặt gắn vào thụ thể PD-1 của tế bào T, phát tín hiệu “dừng tấn công”.',
+    coChe: 'Bình thường giúp tránh viêm quá mức. Tế bào ung thư <b>tăng biểu hiện PD-L1</b> để tế bào T ngừng tấn công: một cách né hệ miễn dịch.',
+    soLieu: {'Gắn với': 'PD-1 trên tế bào T', 'Tác dụng': 'ức chế tế bào T'}},
+  tythe: {ten: 'Ty thể', nhom: GROUPS[1], mau: '#f2a88a',
+    chucNang: 'Nhà máy năng lượng: dùng glucose và oxy để tạo ATP.',
+    coChe: 'Hô hấp hiếu khí tạo khoảng <b>30–32 ATP</b> cho mỗi phân tử glucose, gấp nhiều lần đường phân đơn thuần (2 ATP).',
+    soLieu: {'Kích thước': 'khoảng 0,5–1 µm', 'ATP / glucose': 'khoảng 30–32'}},
+  lnc: {ten: 'Lưới nội chất', nhom: GROUPS[1], mau: '#c3a8dc',
+    chucNang: 'Hệ ống và túi dẹt quanh nhân, nơi tổng hợp protein và lipid.',
+    coChe: 'Ở tế bào lành các lớp xếp <b>đều đặn</b>, nối liền với màng nhân.',
+    soLieu: {'Gồm': 'lưới có hạt và lưới trơn'}},
+  tytheut: {ten: 'Ty thể quá tải', nhom: GROUPS[1], mau: '#FF6D00',
+    chucNang: 'Ty thể bị tái lập trình để phục vụ tăng sinh: tạo nguyên liệu xây tế bào mới, không chỉ ATP.',
+    coChe: 'Tế bào ung thư dùng nhiều đường phân (Warburg) nhưng ty thể vẫn <b>hoạt động mạnh</b>, sinh nhiều gốc oxy hóa (ROS) có thể gây thêm đột biến.',
+    soLieu: {'Trong mô hình': '14 ty thể nhấp sáng', 'Sản phẩm phụ': 'gốc oxy hóa (ROS)'}},
+  lncut: {ten: 'Lưới nội chất rối loạn', nhom: GROUPS[1], mau: '#9d4edd',
+    chucNang: 'Vẫn tổng hợp protein nhưng phải chạy hết công suất cho tăng sinh.',
+    coChe: 'Cấu trúc <b>kém đều đặn</b>; tế bào chịu “stress lưới nội chất” vì nhu cầu protein quá lớn.',
+    soLieu: {'Trạng thái': 'quá tải protein'}},
+  nhan: {ten: 'Nhân tế bào lành', nhom: GROUPS[2], mau: '#7d9cc9',
+    chucNang: 'Chứa DNA, điều khiển hoạt động và phân chia của tế bào.',
+    coChe: 'Nhân <b>nhỏ gọn, tròn đều</b> ở tâm. Gen p53 hoạt động: khi DNA hỏng, tế bào dừng lại sửa chữa hoặc tự hủy (apoptosis).',
+    soLieu: {'Đường kính': 'khoảng 5–10 µm', 'Nhân / tế bào chất': 'nhỏ'}},
+  mangnhanut: {ten: 'Màng nhân lồi lõm', nhom: GROUPS[2], mau: '#5A189A',
+    chucNang: 'Bao bọc bộ gen của tế bào ung thư.',
+    coChe: 'Nhân <b>to bất thường</b>, viền lồi lõm, tỷ lệ nhân / tế bào chất tăng: dấu hiệu bác sĩ giải phẫu bệnh nhìn thấy dưới kính hiển vi.',
+    soLieu: {'Kích thước': 'to bất thường', 'Viền': 'không đều'}},
+  nhancon: {ten: 'Hạch nhân phình to', nhom: GROUPS[2], mau: '#e5677a',
+    chucNang: 'Nơi sản xuất ribosome, “xưởng” làm protein.',
+    coChe: 'Tế bào tăng sinh cần nhiều protein nên hạch nhân <b>to và rõ</b>.',
+    soLieu: {'Nhiệm vụ': 'tạo ribosome'}},
+  dna: {ten: 'Chuỗi xoắn kép DNA', nhom: GROUPS[2], mau: '#6f8fbf',
+    chucNang: 'Mang thông tin di truyền, gồm các gen điều khiển phân chia và tự hủy.',
+    coChe: 'Đột biến tích lũy dần qua nhiều năm. Ung thư thường cần <b>nhiều đột biến</b> ở các gen then chốt, không chỉ một.',
+    soLieu: {'Cặp base': 'khoảng 3 tỷ (bộ đơn bội)', 'Bề rộng': 'khoảng 2 nm'}},
+  dotbien: {ten: 'Điểm đột biến', nhom: GROUPS[2], mau: '#D90429',
+    chucNang: 'Vị trí DNA bị sai: thay, mất hoặc thêm base.',
+    coChe: 'Có thể do sai sót khi sao chép hoặc do tác nhân bên ngoài. Nếu hệ sửa chữa bỏ sót, lỗi được <b>truyền cho tế bào con</b>.',
+    soLieu: {'Trong mô hình': '7 điểm nhấp nháy'}},
+  p53: {ten: 'Gen p53 (ức chế khối u)', nhom: GROUPS[2], mau: '#8d99ae',
+    chucNang: '“Người bảo vệ bộ gen”: dừng chu kỳ để sửa DNA, hoặc kích hoạt tự hủy nếu hỏng nặng.',
+    coChe: 'Khi p53 bị đột biến và <b>tắt</b>, tế bào lỗi không còn bị dừng hay tự hủy. Gen TP53 bị đột biến trong khoảng một nửa số ca ung thư.',
+    soLieu: {'Trạng thái': 'TẮT', 'Gặp trong': 'khoảng 50% ung thư'}},
+  onco: {ten: 'Gen tiền ung thư RAS / MYC', nhom: GROUPS[2], mau: '#FF6D00',
+    chucNang: 'Bình thường là “chân ga”: bật khi có tín hiệu tăng trưởng rồi tắt.',
+    coChe: 'Đột biến làm gen <b>kẹt ở trạng thái BẬT</b>: tế bào nhận lệnh phân chia liên tục dù không có tín hiệu. RAS đột biến trong khoảng 1/5 số ca ung thư; MYC hay bị khuếch đại.',
+    soLieu: {'Trạng thái': 'kẹt BẬT', 'Ví dụ': 'KRAS, MYC'}},
+  telomere: {ten: 'Telomere', nhom: GROUPS[2], mau: '#9d6bd6',
+    chucNang: 'Mũ bảo vệ ở đầu nhiễm sắc thể, gồm đoạn lặp TTAGGG.',
+    coChe: 'Mỗi lần phân chia, telomere <b>ngắn lại</b>; quá ngắn thì tế bào ngừng phân chia (lão hóa). Đó là “đồng hồ tuổi thọ” của tế bào.',
+    soLieu: {'Đoạn lặp': 'TTAGGG', 'Độ dài ở người': 'khoảng 5–15 nghìn base'}},
+  telomerase: {ten: 'Enzyme telomerase', nhom: GROUPS[2], mau: '#f4a259',
+    chucNang: 'Đắp thêm đoạn lặp vào đầu telomere.',
+    coChe: 'Tắt ở hầu hết tế bào trưởng thành. Khoảng 85–90% ung thư <b>bật lại telomerase</b>, telomere không ngắn đi: tế bào không chết già.',
+    soLieu: {'Hoạt động trong': 'khoảng 85–90% ung thư'}},
+  tbt: {ten: 'Tế bào T', nhom: GROUPS[3], mau: '#8ec5ea',
+    chucNang: 'Tế bào miễn dịch tuần tra, tiêu diệt tế bào lạ hoặc bất thường.',
+    coChe: 'Đọc MHC để nhận diện. Gặp PD-L1 trên tế bào ung thư, thụ thể PD-1 của nó bị kích hoạt và <b>tế bào T dừng tấn công</b>.',
+    soLieu: {'Thụ thể': 'TCR, PD-1'}},
+  glucose: {ten: 'Hạt glucose', nhom: GROUPS[3], mau: '#ffc94d',
+    chucNang: 'Nhiên liệu chính của tế bào.',
+    coChe: 'Tế bào ung thư hút glucose <b>nhiều hơn hẳn</b>, tranh nhiên liệu với mô lành.',
+    soLieu: {'Kích thước phân tử': 'khoảng 1 nm'}},
+  tacnhan: {ten: 'Tác nhân gây tổn thương DNA', nhom: GROUPS[3], mau: '#FF6D00',
+    chucNang: 'Minh họa một tác nhân (tia UV, chất trong khói thuốc...) chạm tới DNA.',
+    coChe: 'Ở tế bào lành, p53 và hệ sửa chữa thường <b>sửa được lỗi</b> (chớp xanh). Lỗi chỉ tích lũy khi bị bỏ sót nhiều lần.',
+    soLieu: {'Kết quả': 'đa số được sửa'}},
+  bieumo: {ten: 'Mô biểu mô', nhom: GROUPS[3], mau: '#a8ddd5',
+    chucNang: 'Lớp tế bào lót bề mặt cơ quan (da, ruột, phế quản...).',
+    coChe: 'Tế bào xếp sát nhau, bám vào màng đáy. Phần lớn ung thư (ung thư biểu mô) <b>bắt đầu từ đây</b>.',
+    soLieu: {'Ung thư biểu mô': 'khoảng 80–90% số ca'}},
+  mangday: {ten: 'Màng đáy', nhom: GROUPS[3], mau: '#d9c3a0',
+    chucNang: 'Tấm nền mỏng ngăn biểu mô với mô bên dưới.',
+    coChe: 'Làm từ collagen IV và laminin. Khi bị phá vỡ, ung thư chuyển từ <b>“tại chỗ” sang “xâm lấn”</b>.',
+    soLieu: {'Thành phần': 'collagen IV, laminin'}},
+  chatnen: {ten: 'Mô đệm', nhom: GROUPS[3], mau: '#e6cdb0',
+    chucNang: 'Mô liên kết nâng đỡ bên dưới màng đáy, có sợi collagen.',
+    coChe: 'Là “con đường” tế bào xâm lấn phải đi qua để tới mạch máu.',
+    soLieu: {'Thành phần': 'sợi collagen, chất nền'}},
+  mach: {ten: 'Mạch máu', nhom: GROUPS[3], mau: '#d9717b',
+    chucNang: 'Mang oxy và dinh dưỡng; cũng là đường tế bào ung thư đi xa.',
+    coChe: 'Tế bào ung thư luồn qua thành mạch để vào dòng máu. Phần lớn bị tiêu diệt trong máu, <b>chỉ một tỷ lệ rất nhỏ</b> tạo được ổ di căn.',
+    soLieu: {'Mao mạch': 'khoảng 5–10 µm'}},
+  bachhuyet: {ten: 'Mạch bạch huyết', nhom: GROUPS[3], mau: '#7fbf95',
+    chucNang: 'Dẫn dịch bạch huyết về các hạch.',
+    coChe: 'Tế bào ung thư hay theo đường này tới <b>hạch bạch huyết</b> gần khối u trước.',
+    soLieu: {'Dẫn tới': 'hạch bạch huyết'}},
+  tansinh: {ten: 'Tân sinh mạch (VEGF)', nhom: GROUPS[3], mau: '#e58f9a',
+    chucNang: 'Mạch máu mới mọc về phía khối u.',
+    coChe: 'Khối u lớn hơn khoảng 1–2 mm cần mạch máu riêng; nó tiết <b>VEGF</b> kích thích mạch mọc tới, mang oxy và dinh dưỡng.',
+    soLieu: {'Tín hiệu': 'VEGF', 'Ngưỡng': 'khoảng 1–2 mm'}},
+  mmp: {ten: 'Enzyme MMP', nhom: GROUPS[3], mau: '#FF6D00',
+    chucNang: 'Enzyme phân giải chất nền ngoại bào và màng đáy.',
+    coChe: 'Tế bào ung thư tiết MMP (matrix metalloproteinase) để <b>“cắt” collagen</b>, mở đường xâm lấn.',
+    soLieu: {'Mục tiêu': 'collagen IV, chất nền'}},
+  tbut: {ten: 'Tế bào ung thư', nhom: GROUPS[3], mau: '#D90429',
+    chucNang: 'Tế bào mang đột biến, tăng sinh không kiểm soát.',
+    coChe: 'Từ một tế bào lỗi tạo khối u, xâm lấn, đi theo mạch và có thể tạo <b>ổ di căn</b>.',
+    soLieu: {'Nguồn gốc': 'một tế bào đột biến'}},
+  coquan: {ten: 'Cơ quan mới (nơi di căn)', nhom: GROUPS[3], mau: '#e8c27a',
+    chucNang: 'Mô ở cơ quan xa, ví dụ gan, phổi, xương, não.',
+    coChe: 'Tế bào ung thư thoát mạch, định cư, tăng sinh; <b>chèn ép và thay thế</b> mô lành, gây rối loạn chức năng cơ quan.',
+    soLieu: {'Ví dụ': 'gan, phổi, xương, não'}},
+};
+const OUTER = new Set(['mang', 'mangut', 'mangnhanut', 'mach', 'bachhuyet']);
+
+// ============ RENDERER, CẢNH, ÁNH SÁNG ============
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true});
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.localClippingEnabled = true;
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight('#ffffff', '#c9c2bb', 0.9));
+const key = new THREE.DirectionalLight('#ffffff', 1.7); key.position.set(1.5, 2.5, 2.5); scene.add(key);
+const rim = new THREE.DirectionalLight('#dfe8ff', 0.8); rim.position.set(-2, 1, -2); scene.add(rim);
+const camera = new THREE.PerspectiveCamera(35, W / H, 0.05, 200);
+camera.setViewOffset(W, H, 0, VOY, W, H);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 1; controls.maxDistance = 60;
+
+function fit() {
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  $('app').style.transform = `translate(${(innerWidth - W * s) / 2}px,${(innerHeight - H * s) / 2}px) scale(${s})`;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * s);
+  renderer.setSize(W, H, false);
+}
+addEventListener('resize', fit); fit();
+
+// ============ VẬT LIỆU ============
+let BUILD = {sc: 'lanh', quarter: null};
+const MATS = {lanh: [], ss: [], bt: [], dc: []};
+const POBJ = {lanh: {}, ss: {}, bt: {}, dc: {}};
+function regM(m, part) {
+  m.userData.part = part; m.userData.quarter = BUILD.quarter;
+  if (m.emissive) { m.userData.em0 = m.emissive.clone(); m.userData.ei0 = m.emissiveIntensity; }
+  if (BUILD.quarter) { m.clippingPlanes = BUILD.quarter; m.clipIntersection = true; }
+  MATS[BUILD.sc].push(m); return m;
+}
+const std = (part, c, o = {}) => {
+  const tr0 = !!o.transparent;
+  const m = new THREE.MeshStandardMaterial({color: c, roughness: 0.55, metalness: 0, envMapIntensity: 0.6, ...o});
+  m.userData.op = tr0 ? m.opacity : 1; m.userData.tr0 = tr0; m.transparent = true;
+  return regM(m, part);
+};
+const tra = (part, c, op, o = {}) => std(part, c, {transparent: true, opacity: op, depthWrite: false, ...o});
+function ghost(part, col, a, o = {}) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: {uCol: {value: new Col(col)}, uA: {value: a}},
+    vertexShader: `#include <clipping_planes_pars_vertex>
+varying vec3 vN; varying vec3 vV;
+void main(){ vec4 mvPosition = modelViewMatrix*vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mvPosition.xyz);
+#include <clipping_planes_vertex>
+gl_Position = projectionMatrix*mvPosition; }`,
+    fragmentShader: `#include <clipping_planes_pars_fragment>
+uniform vec3 uCol; uniform float uA; varying vec3 vN; varying vec3 vV;
+void main(){
+#include <clipping_planes_fragment>
+float f = pow(clamp(1.0-abs(dot(normalize(vN),normalize(vV))),0.0,1.0),2.2);
+gl_FragColor = vec4(uCol, uA*(0.035+0.75*f));
+#include <colorspace_fragment>
+}`,
+    transparent: true, depthWrite: false, clipping: true, ...o});
+  m.userData.a0 = a; m.userData.ghost = true; m.userData.col0 = m.uniforms.uCol.value.clone();
+  return regM(m, part);
+}
+function addP(parent, obj, part, pick = true) {
+  parent.add(obj);
+  obj.traverse(o => { o.userData.part = part; if (!pick) o.userData.noPick = true; });
+  (POBJ[BUILD.sc][part] ||= []).push(obj);
+  return obj;
+}
+function marker(parent, pos) { const o = new THREE.Object3D(); o.position.copy(pos); parent.add(o); return o; }
+function fib(n, i, off = 0) { const y = 1 - (i + 0.5) / n * 2; const r = Math.sqrt(1 - y * y); const th = i * 2.399963 + off; return new V3(Math.cos(th) * r, y, Math.sin(th) * r); }
+function closest(list, dir) { const d = dir.clone().normalize(); let best = list[0], bv = -2; for (const it of list) { const v = it.d.dot(d); if (v > bv) { bv = v; best = it; } } return best; }
+function blobGeo(R, f, detail = 22) {
+  let g = new THREE.IcosahedronGeometry(1, detail); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g);
+  const p = g.attributes.position, v = new V3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const s = R * f(v); p.setXYZ(i, v.x * s, v.y * s, v.z * s); }
+  g.computeVertexNormals(); return g;
+}
+function hemiGeo(R, f, top) {
+  const g = new THREE.SphereGeometry(1, 64, 24, 0, Math.PI * 2, top ? 0 : Math.PI / 2, Math.PI / 2);
+  const p = g.attributes.position, v = new V3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const s = R * f(v); p.setXYZ(i, v.x * s, v.y * s, v.z * s); }
+  g.computeVertexNormals(); return g;
+}
+const bump = d => 1 + 0.10 * Math.sin(2.1 * d.x + 0.7) * Math.cos(1.7 * d.y - 0.4) + 0.07 * Math.sin(3.3 * d.z + 1.9 * d.x) + 0.04 * Math.sin(5.1 * d.y + 2.2 * d.z + 1) + 0.018 * Math.sin(13 * d.x) * Math.sin(11 * d.y + 1) * Math.sin(12 * d.z + 2);
+const lobe = d => 1 + 0.09 * Math.sin(3 * d.x + 1) * Math.sin(2.6 * d.y) + 0.06 * Math.sin(4.2 * d.z + 0.5) + 0.03 * Math.sin(7 * d.y + 3 * d.x);
+const one = () => 1;
+
+// hình học thụ thể dùng chung
+const G_MHC_STALK = new THREE.CylinderGeometry(0.016, 0.02, 0.13, 8).translate(0, 0.065, 0);
+const G_MHC_CUP = new THREE.TorusGeometry(0.042, 0.015, 8, 14, Math.PI).rotateZ(Math.PI).translate(0, 0.17, 0);
+const G_GLUT = new THREE.CylinderGeometry(0.05, 0.05, 0.13, 14, 1, true).translate(0, 0.02, 0);
+const G_GLUT_RIM = new THREE.TorusGeometry(0.05, 0.015, 8, 18).rotateX(Math.PI / 2).translate(0, 0.085, 0);
+const G_PD_STALK = new THREE.CylinderGeometry(0.012, 0.022, 0.17, 8).translate(0, 0.085, 0);
+const G_PD_HEAD = new THREE.IcosahedronGeometry(0.05, 1).translate(0, 0.2, 0);
+const G_PD_TIP = new THREE.ConeGeometry(0.022, 0.08, 8).translate(0, 0.28, 0);
+
+function receptor(type, mats) {
+  const pv = new THREE.Group();
+  if (type === 'mhc') { pv.add(new THREE.Mesh(G_MHC_STALK, mats.mhc), new THREE.Mesh(G_MHC_CUP, mats.mhc)); marker(pv, new V3(0, 0.2, 0)).name = 'tip'; }
+  if (type === 'glut') { pv.add(new THREE.Mesh(G_GLUT, mats.glut), new THREE.Mesh(G_GLUT_RIM, mats.glut)); marker(pv, new V3(0, 0.1, 0)).name = 'tip'; }
+  if (type === 'pdl1') { pv.add(new THREE.Mesh(G_PD_STALK, mats.pdl1), new THREE.Mesh(G_PD_HEAD, mats.pdl1), new THREE.Mesh(G_PD_TIP, mats.pdl1)); marker(pv, new V3(0, 0.3, 0)).name = 'tip'; }
+  return pv;
+}
+const tipOf = pv => pv.getObjectByName('tip');
+
+// dòng hạt glucose (tọa độ cục bộ của lớp màng)
+function glucoseStream(parent, channels, N, rate) {
+  const m = std('glucose', '#ffc94d', {emissive: '#ffb703', emissiveIntensity: 0.3, roughness: 0.4});
+  const im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.036, 0), m, N);
+  im.frustumCulled = false;
+  addP(parent, im, 'glucose', false);
+  const P = []; for (let i = 0; i < N; i++) P.push({c: Math.floor(rnd() * channels.length), ph: rnd()});
+  const mat = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new V3(), p = new V3(), a = new V3(), b = new V3();
+  return {im, N, rate, count: 0, update(t) {
+    for (let i = 0; i < N; i++) {
+      const pr = P[i], u = (t * rate + pr.ph) % 1, ch = channels[pr.c];
+      a.copy(ch.pos).addScaledVector(ch.n, 1.0); b.copy(ch.pos).multiplyScalar(0.62);
+      if (u < 0.65) p.lerpVectors(a, ch.pos, ease(u / 0.65)); else p.lerpVectors(ch.pos, b, (u - 0.65) / 0.35);
+      const k = u < 0.08 ? u / 0.08 : u > 0.88 ? (1 - u) / 0.12 : 1;
+      s.setScalar(Math.max(k, 0.001)); q.setFromAxisAngle(UP, u * 6);
+      im.setMatrixAt(i, mat.compose(p, q, s));
+    }
+    im.instanceMatrix.needsUpdate = true;
+  }};
+}
+
+// ============ TẾ BÀO LÀNH ============
+function buildHealthy() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const L = [0, 1, 2, 3].map(() => { const g = new THREE.Group(); body.add(g); return g; });
+  const R = 1.6, A = {};
+  const memb = addP(L[0], new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), ghost('mang', '#2EC4B6', 0.9)), 'mang'); memb.renderOrder = 4; memb.userData.ghost = true;
+  addP(L[0], new THREE.Mesh(new THREE.SphereGeometry(R * 0.985, 64, 48), tra('mang', '#c9efe9', 0.13)), 'mang').renderOrder = 3;
+  A.mang = marker(L[0], new V3(-0.62, 0.66, 0.42).normalize().multiplyScalar(R));
+  const mats = {mhc: std('mhc', '#6db3e6', {roughness: 0.45}), glut: std('glut', '#e8b04a', {roughness: 0.45, side: THREE.DoubleSide})};
+  const recs = {mhc: [], glut: []}, channels = [];
+  for (let i = 0; i < 36; i++) {
+    const d = fib(36, i), type = i % 4 === 3 ? 'glut' : 'mhc';
+    const pv = receptor(type, mats); pv.position.copy(d).multiplyScalar(R * 0.99); pv.quaternion.setFromUnitVectors(UP, d);
+    addP(L[0], pv, type); recs[type].push({pv, d});
+    if (type === 'glut') channels.push({pos: d.clone().multiplyScalar(R), n: d.clone()});
+  }
+  A.mhc = tipOf(closest(recs.mhc, new V3(-0.5, 0.62, 0.6)).pv);
+  A.glut = tipOf(closest(recs.glut, new V3(-0.75, -0.25, 0.6)).pv);
+  // bào quan
+  const mitoM = std('tythe', '#f2a88a', {emissive: '#ff8a5c', emissiveIntensity: 0.05, roughness: 0.5});
+  const mitos = [];
+  for (let i = 0; i < 7; i++) {
+    const d = fib(7, i, 0.7), r = rr(1.08, 1.25);
+    const m = addP(L[1], new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.22, 6, 14), mitoM), 'tythe');
+    m.position.copy(d).multiplyScalar(r); m.quaternion.setFromUnitVectors(UP, new V3(rr(-1, 1), rr(-1, 1), rr(-1, 1)).normalize());
+    mitos.push({m, d});
+  }
+  A.tythe = marker(closest(mitos, new V3(-0.6, -0.3, 0.7)).m, new V3(0, 0.12, 0));
+  const lncM = tra('lnc', '#c3a8dc', 0.85, {roughness: 0.5});
+  for (let i = 0; i < 4; i++) {
+    const t = addP(L[1], new THREE.Mesh(new THREE.TorusGeometry(0.72 + i * 0.085, 0.022, 8, 90, 3.7), lncM), 'lnc');
+    t.rotation.set(Math.PI / 2 + 0.25, 0, i * 0.35 + 2.0);
+  }
+  A.lnc = marker(L[1], new V3(-0.62, -0.45, 0.35));
+  // nhân: màng nhân tách đôi
+  const nucM = tra('nhan', '#9fc3e0', 0.5, {side: THREE.DoubleSide});
+  const top = new THREE.Group(), bot = new THREE.Group(); L[2].add(top, bot);
+  addP(top, new THREE.Mesh(hemiGeo(0.6, one, true), nucM), 'nhan');
+  addP(bot, new THREE.Mesh(hemiGeo(0.6, one, false), nucM), 'nhan');
+  const poreM = std('nhan', '#6f8fbf');
+  for (let i = 0; i < 14; i++) { const d = fib(14, i); const t = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.011, 6, 12), poreM); t.position.copy(d).multiplyScalar(0.6); t.lookAt(d.clone().multiplyScalar(2)); addP(d.y > 0 ? top : bot, t, 'nhan'); }
+  A.nhan = marker(top, new V3(-0.22, 0.52, 0.2));
+  // lõi: hạch nhân + chất nhiễm sắc
+  addP(L[3], new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16), std('nhan', '#6f8fbf')), 'nhan').position.set(0.12, -0.1, 0.05);
+  const pts = []; for (let i = 0; i < 22; i++) { const d = new V3(rr(-1, 1), rr(-1, 1), rr(-1, 1)).normalize(); pts.push(d.multiplyScalar(rr(0.18, 0.44))); }
+  const chromM = tra('nhan', '#a98fd0', 0.92, {emissive: '#000000', emissiveIntensity: 0});
+  addP(L[3], new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 260, 0.02, 6, true), chromM), 'nhan');
+  A.core = marker(L[3], new V3(-0.1, 0.3, 0.2));
+  return {root, body, L, top, bot, A, channels, mitoM, chromM, kind: 'lanh'};
+}
+
+// ============ TẾ BÀO UNG THƯ ============
+function buildCancer() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const L = [0, 1, 2, 3].map(() => { const g = new THREE.Group(); body.add(g); return g; });
+  const R = 1.75, A = {};
+  const memb = addP(L[0], new THREE.Mesh(blobGeo(R, bump), ghost('mangut', '#D90429', 0.95)), 'mangut'); memb.renderOrder = 4; memb.userData.ghost = true;
+  addP(L[0], new THREE.Mesh(blobGeo(R * 0.985, bump, 12), tra('mangut', '#f6c3cb', 0.13)), 'mangut').renderOrder = 3;
+  A.mangut = marker(L[0], new V3(0.6, 0.7, 0.4).normalize().multiplyScalar(R * bump(new V3(0.6, 0.7, 0.4).normalize())));
+  const mats = {mhc: std('mhc', '#6db3e6', {roughness: 0.45}), glut: std('glut', '#FF6D00', {roughness: 0.42, side: THREE.DoubleSide}), pdl1: std('pdl1', '#D90429', {roughness: 0.4, emissive: '#D90429', emissiveIntensity: 0.05})};
+  const filoM = std('changia', '#5A189A', {roughness: 0.5});
+  const recs = {mhc: [], glut: [], pdl1: [], filo: []}, channels = [];
+  const PAT = ['filo', 'glut', 'pdl1', 'glut', 'glut', 'pdl1', 'glut', 'X', 'glut'];
+  for (let i = 0; i < 90; i++) {
+    const d = fib(90, i, 0.3); let type = PAT[i % 9];
+    if (type === 'X') type = (i % 18 === 7) ? 'mhc' : 'glut';
+    const sp = d.clone().multiplyScalar(R * bump(d) * 0.99);
+    if (type === 'filo') {
+      const pv = new THREE.Group(); pv.position.copy(sp); pv.quaternion.setFromUnitVectors(UP, d.clone().add(new V3(rr(-.25, .25), rr(-.25, .25), rr(-.25, .25))).normalize());
+      const Lf = rr(0.5, 0.95);
+      pv.add(new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.045, Lf, 8).translate(0, Lf / 2, 0), filoM));
+      marker(pv, new V3(0, Lf * 0.75, 0)).name = 'tip';
+      addP(L[0], pv, 'changia'); recs.filo.push({pv, d, ph: rnd() * 6.28, Lf});
+    } else {
+      const pv = receptor(type, mats); pv.position.copy(sp); pv.quaternion.setFromUnitVectors(UP, d);
+      addP(L[0], pv, type); recs[type].push({pv, d, ph: rnd() * 6.28, q0: pv.quaternion.clone()});
+      if (type === 'glut') channels.push({pos: sp.clone(), n: d.clone()});
+    }
+  }
+  A.pdl1 = tipOf(closest(recs.pdl1, new V3(0.5, 0.65, 0.6)).pv);
+  A.glut = tipOf(closest(recs.glut, new V3(0.8, -0.2, 0.55)).pv);
+  A.changia = tipOf(closest(recs.filo, new V3(0.85, 0.05, 0.5)).pv);
+  A.mhc = tipOf(closest(recs.mhc, new V3(0.3, 0.5, 0.8)).pv);
+  // bào quan
+  const NR = 0.95, mitos = [];
+  const okDir = (d, r) => r < R * bump(d) - 0.2;
+  for (let i = 0, tries = 0; i < 14 && tries < 400; tries++) {
+    const d = new V3(rr(-1, 1), rr(-1, 1), rr(-1, 1)).normalize(), r = rr(NR * 1.2 + 0.08, 1.45);
+    if (!okDir(d, r)) continue;
+    if (mitos.some(o => o.m.position.distanceTo(d.clone().multiplyScalar(r)) < 0.34)) continue;
+    const m = std('tytheut', '#FF6D00', {emissive: '#FF6D00', emissiveIntensity: 0.3, roughness: 0.5});
+    const mesh = addP(L[1], new THREE.Mesh(new THREE.CapsuleGeometry(rr(0.075, 0.1), rr(0.16, 0.3), 6, 14), m), 'tytheut');
+    mesh.position.copy(d).multiplyScalar(r); mesh.quaternion.setFromUnitVectors(UP, new V3(rr(-1, 1), rr(-1, 1), rr(-1, 1)).normalize());
+    mitos.push({m: mesh, mat: m, d, ph: rnd() * 6.28}); i++;
+  }
+  A.tytheut = marker(closest(mitos, new V3(0.7, -0.3, 0.6)).m, new V3(0, 0.14, 0));
+  const lncM = tra('lncut', '#9d4edd', 0.8, {roughness: 0.5});
+  const erList = [];
+  for (let k = 0; k < 6; k++) {
+    const pts = []; const base = new V3(rr(-1, 1), rr(-1, 1), rr(-1, 1)).normalize();
+    for (let j = 0; j < 7; j++) {
+      const d = base.clone().add(new V3(rr(-.7, .7), rr(-.7, .7), rr(-.7, .7))).normalize();
+      let r = rr(NR * 1.18, 1.38); if (!okDir(d, r)) r = Math.max(NR * 1.15, R * bump(d) - 0.25);
+      pts.push(d.multiplyScalar(r));
+    }
+    const m = addP(L[1], new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.026, 6), lncM), 'lncut');
+    erList.push({m, d: pts[3].clone().normalize(), p: pts[3]});
+  }
+  const erPick = closest(erList, new V3(0.4, -0.7, 0.5)); A.lncut = marker(L[1], erPick.p.clone());
+  // màng nhân lồi lõm
+  const nucM = tra('mangnhanut', '#7b3fbf', 0.42, {side: THREE.DoubleSide, roughness: 0.5});
+  const top = new THREE.Group(), bot = new THREE.Group(); L[2].add(top, bot);
+  addP(top, new THREE.Mesh(hemiGeo(NR, lobe, true), nucM), 'mangnhanut');
+  addP(bot, new THREE.Mesh(hemiGeo(NR, lobe, false), nucM), 'mangnhanut');
+  const poreM = std('mangnhanut', '#5A189A');
+  for (let i = 0; i < 22; i++) { const d = fib(22, i); const t = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.012, 6, 12), poreM); t.position.copy(d).multiplyScalar(NR * lobe(d)); t.lookAt(t.position.clone().multiplyScalar(2)); addP(d.y > 0 ? top : bot, t, 'mangnhanut'); }
+  const dn = new V3(-0.25, 0.85, 0.3).normalize(); A.mangnhanut = marker(top, dn.clone().multiplyScalar(NR * lobe(dn)));
+  // lõi DNA
+  const core = buildDNA(L[3], A);
+  addP(L[3], new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 3), std('nhancon', '#e5677a', {roughness: 0.5})), 'nhancon').position.set(0.0, 0.05, -0.05);
+  A.nhancon = marker(L[3], new V3(0.05, 0.24, -0.05));
+  return {root, body, L, top, bot, A, channels, mitos, recs, core, kind: 'ut'};
+}
+
+function buildDNA(parent, A) {
+  const pts = []; for (let i = 0; i <= 80; i++) { const u = i / 80, a = Math.PI * 2 * 1.25 * u; pts.push(new V3(0.42 * Math.cos(a), 1.08 * (u - 0.5), 0.42 * Math.sin(a))); }
+  const cen = new THREE.CatmullRomCurve3(pts); const NS = 480; const fr = cen.computeFrenetFrames(NS, false);
+  const sA = [], sB = [], turns = 24;
+  for (let i = 0; i <= NS; i++) {
+    const u = i / NS, p = cen.getPointAt(u), th = u * turns * Math.PI * 2, n = fr.normals[i], b = fr.binormals[i];
+    const off = n.clone().multiplyScalar(Math.cos(th)).addScaledVector(b, Math.sin(th)).multiplyScalar(0.075);
+    sA.push(p.clone().add(off)); sB.push(p.clone().sub(off));
+  }
+  addP(parent, new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sA), 900, 0.017, 6), std('dna', '#5f86c4', {roughness: 0.45})), 'dna');
+  addP(parent, new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sB), 900, 0.017, 6), std('dna', '#8f7ac9', {roughness: 0.45})), 'dna');
+  const P53 = [0.2, 0.32], ONC = [0.58, 0.7], MUT = [0.12, 0.27, 0.41, 0.5, 0.64, 0.78, 0.9];
+  const mutIdx = new Set(MUT.map(u => Math.round(u * NS / 2) * 2));
+  const rungs = {a: [], b: [], g: []};
+  for (let i = 0; i <= NS; i += 2) {
+    if (mutIdx.has(i)) continue; const u = i / NS;
+    const k = (u > P53[0] && u < P53[1]) ? 'g' : ((i / 2) % 2 ? 'a' : 'b'); rungs[k].push(i);
+  }
+  const rg = new THREE.CylinderGeometry(0.009, 0.009, 1, 6);
+  const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), dv = new V3(), mid = new V3();
+  const mk = (list, col, part) => {
+    const im = new THREE.InstancedMesh(rg, std(part, col, {roughness: 0.5}), list.length);
+    list.forEach((i, j) => { dv.subVectors(sB[i], sA[i]); const len = dv.length(); q.setFromUnitVectors(UP, dv.normalize()); mid.addVectors(sA[i], sB[i]).multiplyScalar(0.5); im.setMatrixAt(j, mtx.compose(mid, q, new V3(1, len, 1))); });
+    addP(parent, im, part); return im;
+  };
+  mk(rungs.a, '#9fd1b0', 'dna'); mk(rungs.b, '#e8c27a', 'dna'); mk(rungs.g, '#9aa3ad', 'p53');
+  const mutM = std('dotbien', '#D90429', {emissive: '#D90429', emissiveIntensity: 0.6, roughness: 0.4});
+  const mutG = new THREE.CylinderGeometry(0.02, 0.02, 1, 8); let mutPick = null;
+  [...mutIdx].forEach((i, j) => {
+    dv.subVectors(sB[i], sA[i]); const len = dv.length(); const m = new THREE.Mesh(mutG, mutM);
+    m.position.addVectors(sA[i], sB[i]).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(UP, dv.normalize()); m.scale.set(1, len * 1.15, 1);
+    addP(parent, m, 'dotbien'); if (j === 3) mutPick = m.position.clone();
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), mutM); ball.position.copy(m.position); addP(parent, ball, 'dotbien');
+  });
+  const sleeve = (r0, r1, col, op, part, o = {}) => {
+    const sp = []; for (let i = 0; i <= 24; i++) sp.push(cen.getPointAt(lerp(r0, r1, i / 24)));
+    const m = std(part, col, {transparent: true, opacity: op, depthWrite: false, roughness: 0.5, ...o});
+    addP(parent, new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 60, 0.12, 16), m), part); return m;
+  };
+  const p53M = sleeve(P53[0], P53[1], '#8d99ae', 0.42, 'p53');
+  const oncM = sleeve(ONC[0], ONC[1], '#FF6D00', 0.38, 'onco', {emissive: '#FF6D00', emissiveIntensity: 0.6});
+  const outward = u => { const p = cen.getPointAt(u); return p.clone().add(new V3(p.x, 0, p.z).normalize().multiplyScalar(0.13)); };
+  A.p53 = marker(parent, outward(0.26)); A.onco = marker(parent, outward(0.64)); A.dotbien = marker(parent, mutPick); A.dna = marker(parent, outward(0.45));
+  // telomere + telomerase
+  const telM = std('telomere', '#9d6bd6', {roughness: 0.45});
+  const tg = new THREE.CylinderGeometry(0.058, 0.058, 0.03, 16);
+  const ends = [{u: 0, t: cen.getTangentAt(0).clone().negate(), base: 6, grow: 0}, {u: 1, t: cen.getTangentAt(1).clone(), base: 4, grow: 7}];
+  const telo = {segs: [], tip: null, enz: null};
+  ends.forEach((e, ei) => {
+    const p0 = cen.getPointAt(e.u); const qq = new THREE.Quaternion().setFromUnitVectors(UP, e.t);
+    for (let k = 0; k < e.base + e.grow; k++) {
+      const m = new THREE.Mesh(tg, telM); m.position.copy(p0).addScaledVector(e.t, 0.05 + k * 0.045); m.quaternion.copy(qq);
+      addP(parent, m, 'telomere'); if (k >= e.base) telo.segs.push(m);
+    }
+    if (ei === 0) A.telomere = marker(parent, p0.clone().addScaledVector(e.t, 0.18));
+    if (ei === 1) { telo.p0 = p0; telo.t = e.t; telo.base = e.base; telo.q = qq; }
+  });
+  const enz = new THREE.Group();
+  const enzM = std('telomerase', '#f4a259', {roughness: 0.45, emissive: '#f4a259', emissiveIntensity: 0.15});
+  enz.add(new THREE.Mesh(new THREE.SphereGeometry(0.075, 18, 12), enzM));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.022, 8, 20), enzM); ring.rotation.x = Math.PI / 2; enz.add(ring);
+  enz.quaternion.copy(telo.q); addP(parent, enz, 'telomerase'); telo.enz = enz;
+  A.telomerase = marker(enz, new V3(0.06, 0.06, 0));
+  return {mutM, oncM, p53M, telo};
+}
+
+// ============ TẾ BÀO T ============
+function buildTcell() {
+  const g = new THREE.Group(); const m = std('tbt', '#8ec5ea', {roughness: 0.5, emissive: '#ffffff', emissiveIntensity: 0});
+  addP(g, new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 4), m), 'tbt');
+  const vm = std('tbt', '#b9dbf2');
+  for (let i = 0; i < 26; i++) { const d = fib(26, i); const s = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), vm); s.position.copy(d).multiplyScalar(0.42); addP(g, s, 'tbt'); }
+  const A = marker(g, new V3(0.1, 0.45, 0.1));
+  return {g, m, A};
+}
+
+// ============ CẢNH ============
+const SC = {lanh: new THREE.Group(), ss: new THREE.Group(), bt: new THREE.Group(), dc: new THREE.Group()};
+Object.values(SC).forEach(g => { scene.add(g); g.visible = false; });
+const CELLS = {};
+
+BUILD = {sc: 'lanh', quarter: null};
+CELLS.lanh = buildHealthy(); SC.lanh.add(CELLS.lanh.root);
+CELLS.lanh.gs = glucoseStream(CELLS.lanh.L[0], CELLS.lanh.channels, 10, 0.22);
+const spark = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07, 1), std('tacnhan', '#FF6D00', {emissive: '#FF6D00', emissiveIntensity: 0.9}));
+addP(SC.lanh, spark, 'tacnhan', false);
+const sparkTrail = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.035, 1, 8).translate(0, -0.5, 0), tra('tacnhan', '#ffb07a', 0.55));
+addP(SC.lanh, sparkTrail, 'tacnhan', false);
+
+const HX = -2.65, CX = 2.75;
+BUILD = {sc: 'ss', quarter: [new THREE.Plane(new V3(-1, 0, 0), HX), new THREE.Plane(new V3(0, 0, -1), 0)]};
+CELLS.ssH = buildHealthy(); CELLS.ssH.root.position.x = HX; SC.ss.add(CELLS.ssH.root);
+BUILD = {sc: 'ss', quarter: [new THREE.Plane(new V3(1, 0, 0), -CX), new THREE.Plane(new V3(0, 0, -1), 0)]};
+CELLS.ssC = buildCancer(); CELLS.ssC.root.position.x = CX; SC.ss.add(CELLS.ssC.root);
+BUILD = {sc: 'ss', quarter: null};
+CELLS.ssH.gs = glucoseStream(CELLS.ssH.L[0], CELLS.ssH.channels, 10, 0.22);
+CELLS.ssC.gs = glucoseStream(CELLS.ssC.L[0], CELLS.ssC.channels, 48, 0.4);
+const TC = buildTcell(); SC.ss.add(TC.g); const TC0 = new V3(5.0, 1.75, 0.8); TC.g.position.copy(TC0);
+
+BUILD = {sc: 'bt', quarter: null};
+CELLS.bt = buildCancer(); SC.bt.add(CELLS.bt.root);
+CELLS.bt.gs = glucoseStream(CELLS.bt.L[0], CELLS.bt.channels, 48, 0.4);
+
+// ============ CẢNH DI CĂN ============
+BUILD = {sc: 'dc', quarter: null};
+const META = (() => {
+  const G = SC.dc, M = {};
+  const TEAL = new Col('#a8ddd5'), CRIM = new Col('#D90429');
+  M.TEAL = TEAL; M.CRIM = CRIM;
+  const cellGeo = new RoundedBoxGeometry(0.58, 0.74, 0.58, 3, 0.1);
+  const nucGeo = new THREE.SphereGeometry(0.12, 16, 12);
+  const epiM = std('bieumo', '#a8ddd5', {roughness: 0.6}), epiN = std('bieumo', '#6fa9cf');
+  M.cells = []; M.apop = []; M.neigh = [];
+  const colX = c => -6.2 + c * 0.62, rowZ = r => -0.62 + r * 0.62;
+  for (let c = 0; c < 10; c++) for (let r = 0; r < 3; r++) {
+    const x = colX(c), z = rowZ(r);
+    const isMut = c === 5 && r === 2, isApop = (c === 3 || c === 7) && r === 2;
+    let mat = epiM, part = 'bieumo';
+    if (isMut) { mat = std('tbut', '#a8ddd5', {roughness: 0.5, emissive: '#D90429', emissiveIntensity: 0}); part = 'tbut'; }
+    if (isApop) mat = std('bieumo', '#a8ddd5', {roughness: 0.6});
+    const grp = new THREE.Group(); grp.position.set(x, 0.5, z);
+    grp.add(new THREE.Mesh(cellGeo, mat)); const n = new THREE.Mesh(nucGeo, isMut ? std('tbut', '#6fa9cf') : epiN); n.position.y = 0.05; grp.add(n);
+    addP(G, grp, part);
+    if (isMut) { M.mut = grp; M.mutM = mat; M.mutN = n.material; }
+    else if (isApop) M.apop.push({g: grp, mat, y0: 0.5});
+    else {
+      const dist = Math.hypot(x - colX(5), (z - rowZ(2)) * 1.3);
+      if (dist < 1.0) M.neigh.push({g: grp, w: 1 - dist / 1.1, x0: x, dirx: Math.sign(x - colX(5))});
+    }
+  }
+  M.mutPos = new V3(colX(5), 0.5, rowZ(2));
+  // màng đáy
+  const tileGeo = new THREE.BoxGeometry(0.62, 0.05, 0.62), bmM = std('mangday', '#d9c3a0', {roughness: 0.7});
+  const gapM = std('mangday', '#d9c3a0', {roughness: 0.7});
+  M.gap = [];
+  for (let c = -1; c < 11; c++) for (let r = 0; r < 3; r++) {
+    const isGap = (c >= 4 && c <= 6 && r >= 1);
+    const t = new THREE.Mesh(tileGeo, isGap ? gapM : bmM); t.position.set(colX(c), 0.09, rowZ(r)); addP(G, t, 'mangday');
+    if (isGap) { t.userData.y0 = 0.09; t.userData.rx = rr(-.6, .6); M.gap.push(t); }
+  }
+  M.gapM = gapM;
+  // mô đệm
+  const fibM = tra('chatnen', '#e6cdb0', 0.6, {roughness: 0.8});
+  const fiber = (x0, x1, y, z) => { const pts = []; for (let i = 0; i <= 6; i++) pts.push(new V3(lerp(x0, x1, i / 6), y + rr(-0.12, 0.12), z + rr(-0.15, 0.15))); addP(G, new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.022, 5), fibM), 'chatnen'); };
+  for (let i = 0; i < 12; i++) fiber(rr(-6.8, -4.5), rr(-2.5, -0.2), rr(-1.15, -0.2), rr(-0.9, 0.9));
+  for (let i = 0; i < 7; i++) fiber(rr(1.3, 2.6), rr(5.0, 6.8), rr(-1.15, -0.3), rr(-0.9, 0.9));
+  // mạch máu
+  const VY = -1.95, VR = 0.62;
+  const vm = addP(G, new THREE.Mesh(new THREE.CylinderGeometry(VR, VR, 14.4, 56, 1, true).rotateZ(Math.PI / 2), ghost('mach', '#d9717b', 1.0, {side: THREE.DoubleSide})), 'mach');
+  vm.position.y = VY; vm.renderOrder = 4; vm.userData.ghost = true;
+  addP(G, new THREE.Mesh(new THREE.CylinderGeometry(VR * 0.97, VR * 0.97, 14.4, 40, 1, true).rotateZ(Math.PI / 2), tra('mach', '#f4c9c9', 0.16, {side: THREE.BackSide})), 'mach').position.y = VY;
+  const rbcM = std('mach', '#e79a9a', {roughness: 0.55});
+  const NB = 80; const rbc = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.08, 0.08, 0.032, 16), rbcM, NB); rbc.frustumCulled = false; addP(G, rbc, 'mach', false);
+  M.rbc = rbc; M.rbcP = []; for (let i = 0; i < NB; i++) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * 0.42; M.rbcP.push({ph: rnd(), y: Math.cos(a) * r, z: Math.sin(a) * r, rx: rnd() * 3, sp: rr(0.8, 1.2)}); }
+  M.VY = VY;
+  // mạch bạch huyết
+  const LY = -1.0, LZ = -1.3;
+  const lm = addP(G, new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 8.4, 36, 1, true).rotateZ(Math.PI / 2), ghost('bachhuyet', '#5fae7d', 1.0, {side: THREE.DoubleSide})), 'bachhuyet');
+  lm.position.set(-3.0, LY, LZ); lm.renderOrder = 4; lm.userData.ghost = true;
+  const lpM = std('bachhuyet', '#bfe3c9'); const NL = 26; const lp = new THREE.InstancedMesh(new THREE.SphereGeometry(0.04, 8, 6), lpM, NL); lp.frustumCulled = false; addP(G, lp, 'bachhuyet', false);
+  M.lp = lp; M.lpP = []; for (let i = 0; i < NL; i++) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * 0.17; M.lpP.push({ph: rnd(), y: Math.cos(a) * r, z: Math.sin(a) * r}); }
+  M.LY = LY; M.LZ = LZ;
+  // cơ quan mới
+  const orgGeo = new THREE.IcosahedronGeometry(0.3, 2).scale(1, 0.88, 1);
+  const orgM = std('coquan', '#f0d9a8', {roughness: 0.6}), orgN = std('coquan', '#d4a95a');
+  M.org = []; M.metC = new V3(1.8 + 3 * 0.62, 0.42, 0.62);
+  for (let c = 0; c < 8; c++) for (let r = 0; r < 3; r++) {
+    const g = new THREE.Group(); g.position.set(1.8 + c * 0.62, 0.42, rowZ(r));
+    g.add(new THREE.Mesh(orgGeo, orgM)); const n = new THREE.Mesh(nucGeo, orgN); n.scale.setScalar(0.9); g.add(n);
+    addP(G, g, 'coquan');
+    const dist = Math.hypot(g.position.x - M.metC.x, (g.position.z - M.metC.z) * 1.2);
+    M.org.push({g, w: dist < 1.05 ? 1 - dist / 1.15 : 0, p0: g.position.clone()});
+  }
+  // tế bào ung thư (khối u)
+  const tuGeo = new THREE.IcosahedronGeometry(0.23, 1);
+  { const p = tuGeo.attributes.position, v = new V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 1 + 0.12 * Math.sin(v.x * 23 + v.y * 17) * Math.cos(v.z * 19); p.setXYZ(i, v.x * k, v.y * k, v.z * k); } tuGeo.computeVertexNormals(); }
+  const tuM = std('tbut', '#D90429', {roughness: 0.5, flatShading: true, emissive: '#D90429', emissiveIntensity: 0});
+  const trM = std('tbut', '#c1121f', {roughness: 0.5, flatShading: true, emissive: '#FF6D00', emissiveIntensity: 0});
+  const meM = std('tbut', '#9d0208', {roughness: 0.5, flatShading: true, emissive: '#D90429', emissiveIntensity: 0});
+  M.tuM = tuM; M.trM = trM; M.meM = meM;
+  const tc = M.mutPos; const offs = [];
+  offs.push(new V3(0, 0.55, 0.05));
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; offs.push(new V3(Math.cos(a) * 0.4, 0.5 + rr(-.05, .08), Math.sin(a) * 0.36 + 0.1)); }
+  for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28 + 0.4; offs.push(new V3(Math.cos(a) * 0.68, 0.38 + rr(-.04, .06), Math.sin(a) * 0.5 + 0.15)); }
+  for (let i = 0; i < 4; i++) { const a = i / 4 * 6.28 + 0.8; offs.push(new V3(Math.cos(a) * 0.3, 0.88, Math.sin(a) * 0.26 + 0.08)); }
+  offs.push(new V3(0, 1.05, 0.1));
+  M.tumor = offs.map((o, i) => { const m = new THREE.Mesh(tuGeo, tuM); m.position.copy(tc).add(o); m.rotation.set(rnd() * 3, rnd() * 3, 0); addP(G, m, 'tbut'); return m; });
+  M.tumorA = marker(G, tc.clone().add(new V3(0.2, 1.25, 0.2)));
+  // tân sinh mạch
+  const spM = std('tansinh', '#e58f9a', {roughness: 0.5});
+  M.sprouts = [[-4.3, -3.55], [-3.1, -3.15], [-1.9, -2.65]].map(([x0, x1], i) => {
+    const pts = [new V3(x0, VY + VR - 0.04, 0.12), new V3(lerp(x0, x1, 0.3) + 0.15, -1.0, 0.3), new V3(lerp(x0, x1, 0.65) - 0.12, -0.5, 0.42), new V3(x1, -0.02, 0.5)];
+    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.045, 8);
+    const m = addP(G, new THREE.Mesh(g, spM), 'tansinh'); m.userData.cnt = g.index.count; return m;
+  });
+  M.sproutA = marker(G, new V3(-1.95, -0.85, 0.4));
+  const NV = 26; const vegf = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.032, 0), std('tansinh', '#6fbf73', {emissive: '#6fbf73', emissiveIntensity: 0.3}), NV); vegf.frustumCulled = false; addP(G, vegf, 'tansinh', false);
+  M.vegf = vegf; M.vegfP = []; for (let i = 0; i < NV; i++) M.vegfP.push({ph: rnd(), a: new V3(tc.x + rr(-.5, .5), 0.15, tc.z + rr(-.4, .1)), b: new V3(tc.x + rr(-1.4, 1.4), VY + VR, rr(-0.2, 0.4))});
+  // MMP
+  const NM = 34; const mmp = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.035, 0), std('mmp', '#FF6D00', {emissive: '#FF6D00', emissiveIntensity: 0.5}), NM); mmp.frustumCulled = false; addP(G, mmp, 'mmp', false);
+  M.mmp = mmp; M.mmpP = []; for (let i = 0; i < NM; i++) M.mmpP.push({ph: rnd(), a: rnd() * 6.28, y: rr(-0.25, 0.15)});
+  M.mmpA = marker(G, new V3(tc.x - 0.75, 0.0, tc.z + 0.1));
+  M.gapA = marker(G, new V3(tc.x + 0.55, 0.06, tc.z + 0.05));
+  // tế bào xâm lấn
+  M.inv = [[-0.35, -0.6, -0.15], [0.3, -0.75, 0.0], [-0.05, -0.5, -0.45]].map(([dx, y, dz], i) => {
+    const m = new THREE.Mesh(tuGeo, trM); addP(G, m, 'tbut');
+    return {m, a: new V3(tc.x + dx * 0.5, 0.25, tc.z - 0.1), b: new V3(tc.x + dx, y, tc.z + dz)};
+  });
+  M.invA = marker(M.inv[1].m, new V3(0.15, 0, 0.1));
+  // tế bào lưu hành
+  M.trav = new THREE.Mesh(tuGeo, trM); addP(G, M.trav, 'tbut'); M.travA = marker(M.trav, new V3(0, 0.2, 0));
+  M.travL = new THREE.Mesh(tuGeo, trM); M.travL.scale.setScalar(0.8); addP(G, M.travL, 'tbut'); M.travLA = marker(M.travL, new V3(0, 0.2, 0));
+  // khối di căn
+  const mc = M.metC; const moffs = [new V3(0, 0.0, 0), new V3(0.36, 0.05, 0.05), new V3(-0.36, 0.05, 0.05), new V3(0.15, 0.36, 0.05), new V3(-0.18, 0.34, 0.1), new V3(0.05, 0.1, 0.36), new V3(0.4, 0.3, -0.2), new V3(-0.4, 0.28, -0.2), new V3(0.0, 0.62, 0.05), new V3(0.0, 0.25, -0.35)];
+  M.met = moffs.map(o => { const m = new THREE.Mesh(tuGeo, meM); m.position.copy(mc).add(o).add(new V3(0, 0.0, 0)); m.rotation.set(rnd() * 3, rnd() * 3, 0); addP(G, m, 'tbut'); return m; });
+  M.metA = marker(G, mc.clone().add(new V3(0.15, 0.85, 0.15)));
+  M.orgA = marker(G, new V3(6.0, 0.72, 0.62));
+  M.dmgA = marker(G, mc.clone().add(new V3(-0.62, 0.3, 0)));
+  M.epiA = marker(G, new V3(-5.6, 0.9, 0.62));
+  M.bmA = marker(G, new V3(-5.3, 0.09, 0.93));
+  M.vesA = marker(G, new V3(-5.6, VY + VR * 0.75, 0.3));
+  M.lymA = marker(G, new V3(-5.8, LY + 0.27, LZ));
+  M.apopA = marker(M.apop[0].g, new V3(0, 0.35, 0.2));
+  M.mutA = marker(M.mut, new V3(0, 0.36, 0.25));
+  return M;
+})();
+
+// ============ TRẠNG THÁI ============
+let cur = 'lanh', sel = null, running = true, speed = 1, simT = 0, labelsOn = true, xray = false;
+let tach = 0, tachTarget = 0, secOn = false, secP = 0.9, quarterOn = true;
+let metaStage = 1, metaG = 0;
+const HIDDEN = new Set(); let ISO = null; const partOp = {};
+const SEC = new THREE.Plane(new V3(0, 0, -1), 0);
+const partVis = p => HIDDEN.has(p) ? 0 : (ISO && !ISO.has(p)) ? 0 : 1;
+const stats = {hDiv: 0, cDiv: 0, hPh: 0, cPh: 0, repaired: 0, hGlu: 0, cGlu: 0};
+
+const STAGES = [
+  {ten: 'Đột biến tích lũy', chu: '<em>Giai đoạn 1 · Đột biến tích lũy.</em> Tế bào lỗi né được tự hủy (apoptosis), trong khi các tế bào hỏng khác co lại và tan đi.',
+    mo: 'Các đột biến cộng dồn trong một tế bào biểu mô. Gen p53 bị tắt nên tế bào lỗi <b>không tự hủy</b>; các tế bào hỏng khác vẫn tự hủy đúng quy trình: co lại, vỡ thành mảnh nhỏ và được dọn sạch.'},
+  {ten: 'Tăng sinh, tân sinh mạch', chu: '<em>Giai đoạn 2 · Tăng sinh không kiểm soát</em> tạo khối u; khối u tiết VEGF kéo mạch máu mới mọc tới nuôi nó.',
+    mo: 'Tế bào lỗi phân chia liên tục, <b>chèn ép</b> tế bào lành xung quanh. Khi khối u lớn hơn khoảng 1–2 mm, nó tiết VEGF để mạch máu mới mọc tới mang oxy và dinh dưỡng.'},
+  {ten: 'Xâm lấn', chu: '<em>Giai đoạn 3 · Xâm lấn.</em> Tế bào tiết enzyme MMP phân giải mô, phá vỡ màng đáy và len xuống mô bên dưới.',
+    mo: 'Enzyme MMP cắt collagen của màng đáy. Tế bào ung thư mất bám dính, dùng chân giả <b>len qua lỗ thủng</b> vào mô đệm: lúc này ung thư đã chuyển sang “xâm lấn”.'},
+  {ten: 'Lưu hành theo mạch', chu: '<em>Giai đoạn 4 · Xâm nhập mạch máu và mạch bạch huyết</em>, rồi trôi theo dòng tuần hoàn đi xa.',
+    mo: 'Tế bào luồn qua thành mạch máu hoặc mạch bạch huyết và trôi theo dòng chảy. Đa số chết trong máu; <b>chỉ một tỷ lệ rất nhỏ</b> sống sót tới nơi khác.'},
+  {ten: 'Di căn', chu: '<em>Giai đoạn 5 · Thoát mạch</em>, định cư ở cơ quan mới và tăng sinh thành khối di căn.',
+    mo: 'Tế bào bám vào thành mạch ở cơ quan xa, chui ra ngoài, thích nghi với môi trường mới rồi <b>tăng sinh</b> thành khối di căn, chèn ép và thay thế mô lành.'},
+];
+
+const SCN = {
+  lanh: {ten: 'Tế bào lành', mo: 'Màng <b>trơn</b>, thụ thể MHC báo hiệu “mình” cho hệ miễn dịch, nhân <b>nhỏ gọn</b> ở tâm, ty thể và lưới nội chất xếp đều. Tế bào chỉ phân chia khi có tín hiệu và dừng lại khi đủ.'},
+  ss: {ten: 'So sánh', mo: 'Trái: tế bào lành. Phải: tế bào ung thư với màng méo, nhiều <b>chân giả</b>, dày đặc kênh <b>GLUT</b> và gai <b>PD-L1</b>, nhân to bất thường. Cả hai được cắt vát một phần tư để nhìn vào lõi.'},
+  bt: {ten: 'Bóc tách ung thư', mo: 'Kéo thanh <b>Bóc tách</b> để tách 4 lớp theo chiều ngang: (1) màng và gai thụ thể, (2) bào quan, (3) màng nhân lồi lõm, (4) lõi DNA với đột biến p53 / oncogene, telomere và telomerase.'},
+  dc: {ten: 'Di căn', mo: ''},
+};
+
+// ============ KHUNG HÌNH CAMERA ============
+const FX = 0.56, FY = 0.68, TV = Math.tan(THREE.MathUtils.degToRad(17.5));
+function frame(center, halfW, halfH, dir = [0.3, 0.3, 1], halfD = 0) {
+  const d = Math.max(halfW / (TV * (W / H) * FX), halfH / (TV * FY)) + halfD;
+  const n = new V3(...dir).normalize(); const c = new V3(...center);
+  return {camera: c.clone().addScaledVector(n, d).toArray().map(v => +v.toFixed(3)), target: [...center]};
+}
+const CAMS = {
+  lanh0: frame([0, 0, 0], 2.05, 2.05, [0.35, 0.3, 1], 0.6),
+  lanh1: frame([-0.15, 0, 0], 6.6, 2.0, [0, 0.28, 1], 1.0),
+  ss: frame([0.35, 0.25, 0], 5.2, 2.6, [0, 0.3, 1], 1.0),
+  bt0: frame([0, 0, 0], 2.6, 2.6, [0.35, 0.3, 1], 0.8),
+  bt1: frame([-0.1, 0, 0], 7.0, 2.3, [0, 0.28, 1], 1.0),
+  dna: frame([4.5, 0, 0], 1.6, 1.45, [-0.3, 0.22, 1], 0.6),
+  dc: frame([0, -0.5, 0], 7.4, 2.25, [0, 0.33, 1], 1.0),
+  dc1: frame([-3.4, 0.3, 0.3], 3.3, 1.5, [0.05, 0.4, 1], 1.4),
+  dc2: frame([-3.3, -0.4, 0.2], 3.4, 2.1, [0.1, 0.32, 1], 1.0),
+  dc3: frame([-3.1, -0.3, 0.2], 3.3, 1.9, [0.15, 0.25, 1], 1.0),
+  dc5: frame([3.6, -0.5, 0.2], 3.5, 1.95, [-0.15, 0.3, 1], 1.0),
+};
+const SCENE_CAM = {lanh: () => tachTarget > 0.5 ? CAMS.lanh1 : CAMS.lanh0, ss: () => CAMS.ss, bt: () => tachTarget > 0.5 ? CAMS.bt1 : CAMS.bt0, dc: () => [null, CAMS.dc1, CAMS.dc2, CAMS.dc3, CAMS.dc, CAMS.dc5][metaStage]};
+
+let fly = null;
+function flyTo(cam, dur = 1.5) {
+  fly = {t: 0, dur, p0: camera.position.clone(), t0: controls.target.clone(), p1: new V3(...cam.camera), t1: new V3(...cam.target)};
+}
+function flyToPart(p) {
+  const objs = POBJ[cur][p]; if (!objs) return;
+  const saved = tach; applyTach(tachTarget); SC[cur].updateMatrixWorld(true);
+  const box = new THREE.Box3(), tmp = new THREE.Box3(), ws = new V3();
+  objs.forEach(o => o.traverse(m => { if (!m.isMesh || !m.visible) return; m.getWorldScale(ws); if (ws.x < 0.02) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); tmp.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); box.union(tmp); }));
+  applyTach(saved);
+  if (box.isEmpty()) return;
+  const c = box.getCenter(new V3()), s = box.getSize(new V3());
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  const r = Math.max(0.55, s.length() / 2);
+  flyTo(frame(c.toArray(), Math.max(r, s.x / 2) * 1.05, Math.max(r * 0.85, s.y / 2) * 1.05, dir.toArray(), r * 0.4));
+}
+
+// ============ BÓC TÁCH ============
+const LAYX = {lanh: [-4.4, -1.45, 1.35, 4.2], bt: [-4.6, -1.5, 1.4, 4.4]};
+const layerE = (t, i) => ease(clamp((t - i * 0.12) / 0.64));
+function applyLayers(c, t, lx) {
+  for (let i = 0; i < 4; i++) c.L[i].position.x = lx[i] * layerE(t, i);
+  const e2 = layerE(t, 2); c.top.position.y = 0.72 * e2; c.bot.position.y = -0.72 * e2;
+  const e3 = layerE(t, 3); c.L[3].scale.setScalar(1 + 0.5 * e3);
+}
+function applyTach(t) {
+  if (cur === 'lanh') applyLayers(CELLS.lanh, t, LAYX.lanh);
+  if (cur === 'bt') applyLayers(CELLS.bt, t, LAYX.bt);
+}
+function updClip() {
+  SEC.constant = 2.6 - 2.8 * secP;
+  for (const k in MATS) for (const m of MATS[k]) {
+    if (secOn) { m.clippingPlanes = [SEC]; m.clipIntersection = false; }
+    else if (m.userData.quarter && quarterOn) { m.clippingPlanes = m.userData.quarter; m.clipIntersection = true; }
+    else m.clippingPlanes = null;
+  }
+}
+
+// ============ NHÃN ============
+const NS = 'http://www.w3.org/2000/svg';
+const labelsDiv = $('labels'), svg = $('lines');
+let LBL = [];
+function T(p, txt, sub) { return sub ? `${txt}<small>${sub}</small>` : txt; }
+const LABELS = {
+  lanh: () => {
+    const c = CELLS.lanh, A = c.A, tw = () => tach > 0.35;
+    return [
+      {part: 'mang', anchor: A.mang, text: 'Màng sinh chất trơn', dx: -70, dy: -26, when: () => !tw()},
+      {part: 'mhc', anchor: A.mhc, text: T(0, 'Thụ thể MHC', 'báo hiệu “mình”'), dx: -80, dy: 18, when: () => !tw()},
+      {part: 'glut', anchor: A.glut, text: 'Kênh GLUT', dx: -70, dy: 10, when: () => !tw()},
+      {part: 'tythe', anchor: A.tythe, text: 'Ty thể', dx: 90, dy: 40},
+      {part: 'lnc', anchor: A.lnc, text: 'Lưới nội chất đều đặn', dx: -90, dy: 40, when: () => tw()},
+      {part: 'nhan', anchor: A.nhan, text: T(0, 'Nhân nhỏ gọn', 'ở tâm tế bào'), dx: 90, dy: -40},
+      {part: 'mang', anchor: A.mang, text: '1 · Màng & thụ thể', dx: 0, dy: -70, when: () => tw()},
+      {part: 'nhan', anchor: A.core, text: 'Hạch nhân, chất nhiễm sắc', dx: 0, dy: -90, when: () => tach > 0.85},
+    ];
+  },
+  ss: () => {
+    const H = CELLS.ssH.A, C = CELLS.ssC.A;
+    return [
+      {part: 'mhc', anchor: H.mhc, text: T(0, 'MHC: “tôi là mình”', 'nhiều trên tế bào lành'), dx: -70, dy: -30},
+      {part: 'glut', anchor: H.glut, text: T(0, 'GLUT', 'ít kênh'), dx: -70, dy: 10},
+      {part: 'nhan', anchor: H.nhan, text: T(0, 'Nhân nhỏ gọn', 'tròn đều'), dx: -150, dy: 120},
+      {part: 'pdl1', anchor: C.pdl1, text: T(0, 'Gai PD-L1', '“đừng ăn tôi”'), dx: 70, dy: -40},
+      {part: 'glut', anchor: C.glut, text: T(0, 'GLUT dày đặc', 'hút đường mạnh'), dx: 70, dy: 14},
+      {part: 'mangnhanut', anchor: C.mangnhanut, text: T(0, 'Nhân to bất thường', 'viền lồi lõm'), dx: 170, dy: 140},
+      {part: 'changia', anchor: C.changia, text: 'Chân giả', dx: 60, dy: 30},
+      {part: 'tbt', anchor: TC.A, text: T(0, 'Tế bào T', 'bị PD-L1 chặn'), dx: 60, dy: -20},
+      {part: 'mhc', anchor: C.mhc, text: T(0, 'MHC giảm', 'khó bị nhận ra'), dx: -40, dy: -110},
+    ];
+  },
+  bt: () => {
+    const A = CELLS.bt.A, s0 = () => tach < 0.3, s1 = () => tach > 0.35, s2 = () => tach > 0.85;
+    return [
+      {part: 'pdl1', anchor: A.pdl1, text: 'Gai PD-L1', dx: 70, dy: -30, when: s0},
+      {part: 'glut', anchor: A.glut, text: 'Kênh GLUT dày đặc', dx: 70, dy: 10, when: s0},
+      {part: 'changia', anchor: A.changia, text: 'Chân giả', dx: 70, dy: 30, when: s0},
+      {part: 'mangut', anchor: A.mangut, text: 'Màng méo, sần', dx: -60, dy: -40, when: s0},
+      {part: 'mangut', anchor: A.mangut, text: T(0, '1 · Màng & gai thụ thể', 'PD-L1, GLUT, chân giả'), dx: -40, dy: -60, when: s1},
+      {part: 'tytheut', anchor: A.tytheut, text: T(0, '2 · Bào quan', 'ty thể quá tải, lưới nội chất rối'), dx: 0, dy: 120, when: s1},
+      {part: 'mangnhanut', anchor: A.mangnhanut, text: T(0, '3 · Màng nhân lồi lõm', 'tách đôi'), dx: 0, dy: -70, when: s1},
+      {part: 'dna', anchor: A.dna, text: T(0, '4 · Lõi DNA', 'đột biến, telomere'), dx: 90, dy: 120, when: () => s1() && !s2()},
+      {part: 'p53', anchor: A.p53, text: T(0, 'p53: TẮT', 'gen ức chế khối u'), dx: -80, dy: -30, when: s2},
+      {part: 'onco', anchor: A.onco, text: T(0, 'RAS / MYC: kẹt BẬT', 'gen tiền ung thư'), dx: 80, dy: -30, when: s2},
+      {part: 'dotbien', anchor: A.dotbien, text: 'Điểm đột biến', dx: 80, dy: 30, when: s2},
+      {part: 'telomere', anchor: A.telomere, text: 'Telomere', dx: -80, dy: 30, when: s2},
+      {part: 'telomerase', anchor: A.telomerase, text: T(0, 'Telomerase', 'đắp dài telomere'), dx: 80, dy: -10, when: s2},
+    ];
+  },
+  dc: () => {
+    const M = META, st = (...s) => () => s.includes(metaStage);
+    return [
+      {part: 'bieumo', anchor: M.epiA, text: 'Mô biểu mô', dx: -40, dy: -50, when: st(1, 2)},
+      {part: 'mangday', anchor: M.bmA, text: 'Màng đáy', dx: -50, dy: 30, when: st(1, 2, 3)},
+      {part: 'tbut', anchor: M.mutA, text: T(0, 'Tế bào đột biến', 'né tự hủy'), dx: 60, dy: -60, when: st(1)},
+      {part: 'bieumo', anchor: M.apopA, text: T(0, 'Tế bào hỏng tự hủy', 'apoptosis'), dx: -60, dy: -70, when: st(1)},
+      {part: 'tbut', anchor: M.tumorA, text: T(0, 'Khối u', 'tăng sinh không kiểm soát'), dx: 70, dy: -30, when: st(2)},
+      {part: 'tansinh', anchor: M.sproutA, text: T(0, 'Mạch máu mới', 'do VEGF kích thích'), dx: 80, dy: 0, when: st(2)},
+      {part: 'mach', anchor: M.vesA, text: 'Mạch máu', dx: -40, dy: 50, when: st(2, 4)},
+      {part: 'mmp', anchor: M.mmpA, text: T(0, 'Enzyme MMP', 'phân giải mô'), dx: -80, dy: 20, when: st(3)},
+      {part: 'mangday', anchor: M.gapA, text: 'Màng đáy bị phá vỡ', dx: 90, dy: -20, when: st(3)},
+      {part: 'tbut', anchor: M.invA, text: T(0, 'Tế bào xâm lấn', 'len vào mô đệm'), dx: 90, dy: 30, when: st(3)},
+      {part: 'tbut', anchor: M.travA, text: T(0, 'Tế bào ung thư', 'trôi theo dòng máu'), dx: 40, dy: -70, when: st(4)},
+      {part: 'bachhuyet', anchor: M.travLA, text: 'Theo mạch bạch huyết', dx: -40, dy: -60, when: st(4)},
+      {part: 'bachhuyet', anchor: M.lymA, text: 'Mạch bạch huyết', dx: -40, dy: -40, when: st(4)},
+      {part: 'tbut', anchor: M.metA, text: T(0, 'Khối di căn', 'tăng sinh ở nơi mới'), dx: -60, dy: -50, when: st(5)},
+      {part: 'coquan', anchor: M.orgA, text: T(0, 'Cơ quan mới', 'ví dụ gan, phổi'), dx: 30, dy: -60, when: st(5)},
+      {part: 'coquan', anchor: M.dmgA, text: T(0, 'Mô lành bị chèn ép', 'mất chức năng'), dx: -90, dy: 40, when: st(5)},
+    ];
+  },
+};
+function setLabelDefs(defs) {
+  labelsDiv.innerHTML = ''; svg.innerHTML = '';
+  LBL = defs.map(d => {
+    const el = document.createElement('div'); el.className = 'lb'; el.innerHTML = d.text; el.style.borderLeftColor = PI[d.part]?.mau || '#888';
+    el.style.display = 'none'; labelsDiv.appendChild(el);
+    const path = document.createElementNS(NS, 'path'); path.setAttribute('fill', 'none'); path.setAttribute('stroke', '#39424a'); path.setAttribute('stroke-width', '1.2'); path.setAttribute('stroke-opacity', '0.7');
+    const dot = document.createElementNS(NS, 'circle'); dot.setAttribute('r', '3.2'); dot.setAttribute('fill', '#fff'); dot.setAttribute('stroke', '#39424a'); dot.setAttribute('stroke-width', '1.4');
+    svg.append(path, dot);
+    return {...d, el, path, dot, w: 0, h: 0, cy: null, cx: null, on: false};
+  });
+}
+function rebuildLabels() {
+  const defs = LABELS[cur]();
+  if (sel && !defs.some(d => d.part === sel)) {
+    const objs = POBJ[cur][sel];
+    if (objs && objs.length) {
+      const o = objs.find(x => x.visible !== false) || objs[0];
+      const box = new THREE.Box3().setFromObject(o); const c = box.isEmpty() ? new V3() : box.getCenter(new V3());
+      o.updateMatrixWorld(true); const mk = marker(o, o.worldToLocal(c.clone()));
+      defs.push({part: sel, anchor: mk, text: PI[sel].ten, dx: 90, dy: -40, auto: true});
+    }
+  }
+  setLabelDefs(defs);
+}
+function visibleChain(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
+const tv3 = new V3();
+function updLabels() {
+  const hid = $('ui').classList.contains('hide');
+  const B = hid ? {l: 12, r: W - 12, t: 12, b: H - 80} : {l: 308, r: 1292, t: 112, b: 772};
+  const items = [];
+  for (const L of LBL) {
+    let show = labelsOn || L.part === sel;
+    if (L.when && !L.when()) show = false;
+    if (show && partVis(L.part) === 0) show = false;
+    if (show && !visibleChain(L.anchor)) show = false;
+    let ax = 0, ay = 0;
+    if (show) { L.anchor.getWorldPosition(tv3); tv3.project(camera); if (tv3.z > 1) show = false; ax = (tv3.x * .5 + .5) * W; ay = (-tv3.y * .5 + .5) * H; if (ax < B.l - 40 || ax > B.r + 40 || ay < B.t - 60 || ay > B.b + 20) show = false; }
+    if (!show) { if (L.on) { L.el.style.display = 'none'; L.path.setAttribute('d', ''); L.dot.setAttribute('r', '0'); L.on = false; L.cy = null; } continue; }
+    if (!L.on) { L.el.style.display = 'block'; L.on = true; L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; }
+    L.el.classList.toggle('sel', L.part === sel);
+    let x = L.dx > 20 ? ax + L.dx : L.dx < -20 ? ax + L.dx - L.w : ax - L.w / 2;
+    if (x + L.w > B.r) x = Math.min(ax - Math.abs(L.dx || 30) - L.w, B.r - L.w);
+    if (x < B.l) x = Math.max(ax + Math.abs(L.dx || 30), B.l);
+    let y = ay + L.dy - L.h / 2;
+    items.push({L, ax, ay, x, y});
+  }
+  items.sort((a, b) => a.y - b.y);
+  for (let i = 0; i < items.length; i++) {
+    const a = items[i];
+    for (let k = 0; k < 4; k++) {
+      let moved = false;
+      for (let j = 0; j < i; j++) { const b = items[j]; if (a.x < b.x + b.L.w + 8 && a.x + a.L.w + 8 > b.x && a.y < b.y + b.L.h + 5 && a.y + a.L.h + 5 > b.y) { a.y = b.y + b.L.h + 5; moved = true; } }
+      if (!moved) break;
+    }
+  }
+  const over = items.length ? Math.max(0, ...items.map(it => it.y + it.L.h - B.b)) : 0;
+  for (const it of items) {
+    const L = it.L; let y = clamp(it.y - (it.y + L.h > B.b ? over : 0), B.t, B.b - L.h);
+    if (L.cy === null) { L.cy = y; L.cx = it.x; } else { L.cy += (y - L.cy) * 0.25; L.cx += (it.x - L.cx) * 0.25; }
+    L.el.style.transform = `translate(${L.cx.toFixed(1)}px,${L.cy.toFixed(1)}px)`;
+    const ex = L.cx > it.ax ? L.cx : (L.cx + L.w < it.ax ? L.cx + L.w : L.cx + L.w / 2), ey = (L.cx <= it.ax && L.cx + L.w >= it.ax) ? (L.cy > it.ay ? L.cy : L.cy + L.h) : L.cy + L.h / 2;
+    L.path.setAttribute('d', `M${it.ax.toFixed(1)},${it.ay.toFixed(1)} L${ex.toFixed(1)},${ey.toFixed(1)}`);
+    L.path.setAttribute('stroke', L.part === sel ? '#e8590c' : '#39424a');
+    L.dot.setAttribute('cx', it.ax.toFixed(1)); L.dot.setAttribute('cy', it.ay.toFixed(1)); L.dot.setAttribute('r', '3.2');
+    L.dot.setAttribute('stroke', L.part === sel ? '#e8590c' : '#39424a');
+  }
+}
+
+// ============ GIAO DIỆN: DANH SÁCH ============
+function buildList() {
+  const parts = Object.keys(POBJ[cur]).filter(p => PI[p]);
+  let h = '';
+  for (const g of GROUPS) {
+    const ps = parts.filter(p => PI[p].nhom === g); if (!ps.length) continue;
+    const gOff = ps.every(p => HIDDEN.has(p));
+    h += `<div class="grp"><span class="gn">${g}</span><button class="ic" data-gvis="${g}" title="Bật/tắt nhóm">${gOff ? '○' : '◉'}</button><button class="ic" data-giso="${g}" title="Cô lập nhóm">◎</button></div>`;
+    for (const p of ps) {
+      h += `<div class="row${sel === p ? ' sel' : ''}${HIDDEN.has(p) ? ' off' : ''}${ISO && ISO.size === 1 && ISO.has(p) ? ' iso' : ''}" data-p="${p}"><span class="dot" style="background:${PI[p].mau}"></span><span class="nm">${PI[p].ten}</span><button class="ic" data-vis="${p}" title="Bật/tắt">${HIDDEN.has(p) ? '○' : '◉'}</button><button class="ic${ISO && ISO.size === 1 && ISO.has(p) ? ' on' : ''}" data-iso="${p}" title="Cô lập">◎</button></div>`;
+    }
+  }
+  $('plist').innerHTML = h;
+}
+$('plist').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b) {
+    e.stopPropagation();
+    const parts = Object.keys(POBJ[cur]).filter(p => PI[p]);
+    if (b.dataset.vis) { const p = b.dataset.vis; HIDDEN.has(p) ? HIDDEN.delete(p) : HIDDEN.add(p); }
+    if (b.dataset.iso) { const p = b.dataset.iso; ISO = (ISO && ISO.size === 1 && ISO.has(p)) ? null : new Set([p]); if (ISO) select(p); }
+    if (b.dataset.gvis) { const ps = parts.filter(p => PI[p].nhom === b.dataset.gvis); const off = ps.every(p => HIDDEN.has(p)); ps.forEach(p => off ? HIDDEN.delete(p) : HIDDEN.add(p)); }
+    if (b.dataset.giso) { const ps = parts.filter(p => PI[p].nhom === b.dataset.giso); ISO = new Set(ps); }
+    buildList(); return;
+  }
+  const r = e.target.closest('.row'); if (r) select(r.dataset.p === sel ? null : r.dataset.p);
+});
+
+// ============ BẢNG PHẢI ============
+let card = null;
+const CARDS = {
+  nguyennhan: () => `<div class="card"><h4>Nguyên nhân có thể gây đột biến</h4><ul>
+    ${[['#5A189A', 'DT', 'Yếu tố di truyền: mang sẵn gen lỗi từ cha mẹ'], ['#FF6D00', 'UV', 'Tia cực tím (UV) từ ánh nắng'], ['#6b4f3a', 'KT', 'Khói thuốc lá'], ['#D90429', 'VR', 'Một số virus (ví dụ HPV, viêm gan B, C)'], ['#7b8590', 'TT', 'Tuổi tác: lỗi tích lũy theo năm tháng'], ['#b5524c', 'RB', 'Rượu bia'], ['#c79a3b', 'BP', 'Béo phì']].map(([c, i, t]) => `<li><i style="background:${c}">${i}</i>${t}</li>`).join('')}
+    </ul><div class="note">Chỉ nêu ở mức khái quát; mô hình không dùng để chẩn đoán hay tư vấn điều trị.</div></div>`,
+  phahoai: () => `<div class="card"><h4>Tế bào ung thư phá hoại cơ thể</h4><ul>
+    ${[['#D90429', '1', '<b>Chèn ép, phá hủy</b> mô lành xung quanh'], ['#FF6D00', '2', '<b>Tranh glucose</b> và chất dinh dưỡng, làm cơ thể suy kiệt'], ['#5A189A', '3', '<b>Ức chế miễn dịch</b> qua PD-L1'], ['#b5524c', '4', '<b>Rối loạn chức năng</b> cơ quan nơi di căn']].map(([c, i, t]) => `<li><i style="background:${c}">${i}</i><span>${t}</span></li>`).join('')}
+    </ul></div>`,
+  tomtat: () => `<div class="card"><h4>Tóm tắt</h4><ul>
+    ${[['#7b8590', '1', 'Đột biến tích lũy trong DNA'], ['#8d99ae', '2', 'p53 tắt, RAS / MYC kẹt bật, telomerase bật lại'], ['#FF6D00', '3', 'Hút nhiều glucose, né miễn dịch bằng PD-L1'], ['#D90429', '4', 'Tăng sinh, xâm lấn, đi theo mạch'], ['#5A189A', '5', 'Di căn và phá hoại cơ quan mới']].map(([c, i, t]) => `<li><i style="background:${c}">${i}</i>${t}</li>`).join('')}
+    </ul><div class="note">Mô hình giáo dục, minh họa, không đúng tỷ lệ.</div></div>`,
+};
+function renderInfo() {
+  let k, n, b = '';
+  if (sel && PI[sel]) {
+    const p = PI[sel]; k = p.nhom; n = p.ten;
+    b = `<div class="tag">${p.chucNang}</div><p>${p.coChe}</p>` + Object.entries(p.soLieu).map(([a, v]) => `<div class="sl2"><span>${a}</span><b>${v}</b></div>`).join('');
+    if (card) b += CARDS[card]();
+  } else if (cur === 'dc') {
+    const s = STAGES[metaStage - 1]; k = `Di căn · giai đoạn ${metaStage}/5`; n = s.ten;
+    b = card ? CARDS[card]() : `<p>${s.mo}</p>` + (metaStage === 5 ? CARDS.phahoai() : '');
+  } else {
+    k = 'Tổng quan'; n = SCN[cur].ten; b = card ? CARDS[card]() : `<p>${SCN[cur].mo}</p>`;
+  }
+  $('rKick').textContent = k; $('rName').textContent = n; $('rBody').innerHTML = b;
+}
+const PHASE = u => u < 0.45 ? 'G1 · lớn lên' : u < 0.75 ? 'S · nhân đôi DNA' : u < 0.9 ? 'G2 · chuẩn bị' : 'M · phân chia';
+function liveRows() {
+  const R = [];
+  const add = (a, v, c = '', m = null) => R.push([a, v, c, m]);
+  if (cur === 'lanh') {
+    add('Kênh GLUT (tương đối)', '1×', '');
+    add('Glucose đã hút', `${Math.floor(stats.hGlu)} hạt`);
+    add('Chu kỳ phân chia', '≈ 24 giờ', 'tx');
+    add('Pha hiện tại', stats.hDiv >= 3 ? 'G0 · nghỉ' : PHASE(stats.hPh), 'tx');
+    add('Số lần phân chia', stats.hDiv >= 3 ? '3 · dừng (đủ mật độ)' : `${stats.hDiv}`, stats.hDiv >= 3 ? 'tx grn' : '');
+    add('Gen p53', 'hoạt động', 'tx grn');
+    add('Lỗi DNA đã sửa', `${stats.repaired}`, 'grn');
+  } else if (cur === 'ss') {
+    add('GLUT lành : ung thư', '9 : 50', 'org');
+    add('Glucose/giây (lành)', vn(CELLS.ssH.gs.N * CELLS.ssH.gs.rate * speed * (running ? 1 : 0)));
+    add('Glucose/giây (ung thư)', vn(CELLS.ssC.gs.N * CELLS.ssC.gs.rate * speed * (running ? 1 : 0)), 'red');
+    add('Tỷ lệ hút đường', '≈ 8,7×', 'red');
+    add('Phân chia lành / ung thư', `${stats.hDiv} / ${stats.cDiv}`);
+    add('Pha (ung thư)', PHASE(stats.cPh), 'tx');
+    add('Tế bào T', tState > 0.75 ? 'bị PD-L1 chặn' : 'đang tiếp cận', tState > 0.75 ? 'tx red' : 'tx');
+  } else if (cur === 'bt') {
+    const names = ['đang lắp', '1 · màng & gai', '2 · bào quan', '3 · màng nhân', '4 · lõi DNA'];
+    add('Mức bóc tách', `${Math.round(tach * 100)}%`, '', tach);
+    add('Lớp đang mở', names[tach < 0.08 ? 0 : tach < 0.35 ? 1 : tach < 0.6 ? 2 : tach < 0.85 ? 3 : 4], 'tx');
+    add('Đột biến tích lũy', `${6 + Math.min(34, Math.floor(simT / 4))}`, 'red');
+    add('Gen p53', 'TẮT', 'tx');
+    add('RAS / MYC', 'kẹt BẬT', 'tx org');
+    add('Telomere', `${10 + telLen} đơn vị ↑`, 'pur');
+    add('Phân chia liên tục', `${stats.cDiv} lần`, 'red');
+  } else {
+    const G = metaG, nT = 1 + M_count();
+    add('Giai đoạn', `${metaStage}/5`, 'org', clamp(G / 5));
+    add('Số tế bào khối u', `${nT}`, 'red');
+    add('Mạch máu mới', `${Math.round(3 * sstep(1.3, 2.0, G))}/3`);
+    add('Màng đáy', G < 2.2 ? 'nguyên vẹn' : 'bị phá vỡ', G < 2.2 ? 'tx grn' : 'tx red');
+    add('Tế bào lưu hành', G < 3 ? '0' : G < 4.3 ? '2' : '1', G >= 3 ? 'red' : '');
+    add('Khối di căn', `${Math.round(10 * sstep(4.3, 5, G))} tế bào`, G > 4.3 ? 'red' : '');
+    add('Mô lành bị chèn ép', `${Math.round(100 * (0.25 * sstep(1.2, 2, G) + 0.35 * sstep(4.4, 5, G)))}%`, 'org');
+  }
+  return R;
+}
+function M_count() { const G = metaG; let n = 0; META.tumor.forEach((m, i) => { if (G > 1.05 + i * 0.042 + 0.1) n++; }); return n; }
+let liveT = 0;
+function renderLive() {
+  $('rLive').innerHTML = liveRows().map(([a, v, c, m]) => `<div class="rd"><span>${a}</span><b class="${c}">${v}</b></div>` + (m !== null ? `<div class="meter"><i style="width:${(m * 100).toFixed(0)}%;background:#e8590c"></i></div>` : '')).join('');
+}
+
+// ============ BƯỚC THEO CẢNH ============
+const STEPS = {
+  lanh: [{ten: 'Màng sinh chất', chon: 'mang', tach: 0}, {ten: 'Thụ thể MHC', chon: 'mhc', tach: 0}, {ten: 'Tách lớp màng', chon: 'mang', tach: 0.3}, {ten: 'Ty thể', chon: 'tythe', tach: 0.6}, {ten: 'Lưới nội chất', chon: 'lnc', tach: 0.6}, {ten: 'Nhân', chon: 'nhan', tach: 1}],
+  ss: [{ten: 'Thụ thể MHC', chon: 'mhc'}, {ten: 'Kênh GLUT', chon: 'glut'}, {ten: 'Gai PD-L1', chon: 'pdl1'}, {ten: 'Tế bào T', chon: 'tbt'}, {ten: 'Chân giả', chon: 'changia'}, {ten: 'Nhân lành', chon: 'nhan'}, {ten: 'Nhân ung thư', chon: 'mangnhanut'}],
+  bt: [{ten: 'Màng ung thư', chon: 'mangut', tach: 0.3}, {ten: 'Chân giả', chon: 'changia', tach: 0.3}, {ten: 'Ty thể quá tải', chon: 'tytheut', tach: 0.55}, {ten: 'Lưới nội chất rối', chon: 'lncut', tach: 0.55}, {ten: 'Màng nhân', chon: 'mangnhanut', tach: 0.8}, {ten: 'DNA', chon: 'dna', tach: 1}, {ten: 'Điểm đột biến', chon: 'dotbien', tach: 1}, {ten: 'Gen p53', chon: 'p53', tach: 1}, {ten: 'RAS / MYC', chon: 'onco', tach: 1}, {ten: 'Telomere', chon: 'telomere', tach: 1}, {ten: 'Telomerase', chon: 'telomerase', tach: 1}],
+  dc: STAGES.map((s, i) => ({ten: s.ten, st: i + 1})),
+};
+let stepIdx = -1;
+function goStep(i) {
+  const L = STEPS[cur]; stepIdx = clamp(i, 0, L.length - 1); const s = L[stepIdx];
+  if (s.st) { setStage(s.st); }
+  else {
+    if (s.tach !== undefined) tachTarget = s.tach;
+    select(s.chon, false); flyToPart(s.chon);
+  }
+  updSteps();
+}
+function updSteps() {
+  if (tour.active) { const s = tour.steps[tour.i]; $('stepLab').innerHTML = `<b>TOUR ${tour.i + 1}/${tour.steps.length}</b>${s.ten}`; $('dots').innerHTML = tour.steps.map((_, k) => `<i class="${k <= tour.i ? 'on' : ''}"></i>`).join(''); return; }
+  const L = STEPS[cur]; const s = L[stepIdx];
+  $('stepLab').innerHTML = stepIdx < 0 ? `<b>BƯỚC</b>Bấm ⏭ để tháo từng bước` : `<b>${stepIdx + 1}/${L.length}</b>${s.ten}`;
+  $('dots').innerHTML = L.map((_, k) => `<i class="${k <= stepIdx ? 'on' : ''}"></i>`).join('');
+}
+function setCap(html) { $('cap').innerHTML = `<span>${html}</span>`; $('capFloat').innerHTML = html; }
+function defaultCap() {
+  if (cur === 'dc') return STAGES[metaStage - 1].chu;
+  if (sel && PI[sel]) return `<em>${PI[sel].ten}:</em> ${PI[sel].chucNang}`;
+  return {lanh: 'Tế bào lành: màng trơn, thụ thể MHC báo hiệu “mình”, nhân nhỏ gọn ở tâm.', ss: 'So sánh: tế bào lành (trái) và tế bào ung thư (phải), cắt vát một phần tư để nhìn vào lõi.', bt: 'Bóc tách tế bào ung thư thành 4 lớp: màng, bào quan, màng nhân, lõi DNA.'}[cur];
+}
+
+// ============ CHỌN ============
+function select(p, doFly = true) {
+  sel = p && POBJ[cur][p] ? p : null;
+  $('sOp').value = Math.round((sel ? (partOp[sel] ?? 1) : 1) * 100); $('vOp').textContent = $('sOp').value + '%';
+  $('wOp').classList.toggle('dis', !sel);
+  buildList(); renderInfo(); rebuildLabels();
+  if (!tour.active) setCap(defaultCap());
+  if (sel && doFly) flyToPart(sel);
+}
+
+// ============ ĐỔI CẢNH ============
+function setScene(k, doFly = true) {
+  cur = k; for (const s in SC) SC[s].visible = s === k;
+  sel = null; ISO = null; stepIdx = -1; card = null;
+  document.querySelectorAll('#segScene .bt').forEach(b => b.classList.toggle('on', b.dataset.sc === k));
+  $('lScene').textContent = SCN[k].ten;
+  const canTach = k === 'lanh' || k === 'bt';
+  $('wTach').classList.toggle('dis', !canTach);
+  if (!canTach) { tachTarget = 0; tach = 0; }
+  $('stageBar').style.display = k === 'dc' ? 'flex' : 'none';
+  $('lHint').textContent = k === 'ss' ? 'Hai tế bào được cắt vát 1/4; bật Mặt cắt để cắt ngang thay thế.' : k === 'dc' ? 'Chọn giai đoạn ở thanh phía trên khung 3D.' : 'Bấm vào bộ phận trong khung 3D hoặc trong danh sách.';
+  applyTach(tach); select(null, false); updActs(); updSteps();
+  if (doFly) flyTo(SCENE_CAM[k]());
+}
+function setStage(s, doFly = true) {
+  metaStage = s; metaG = s - 1; if (!running) setRun(true);
+  document.querySelectorAll('#stageBar .bt').forEach(b => b.classList.toggle('on', +b.dataset.st === s));
+  stepIdx = s - 1; renderInfo(); rebuildLabels(); if (!tour.active) setCap(defaultCap()); updSteps();
+  if (doFly) flyTo(SCENE_CAM.dc());
+}
+function setRun(v) { running = v; $('btPlay').innerHTML = v ? '⏸ Dừng' : '▶ Chạy'; updActs(); }
+function updActs() {
+  const can = cur === 'lanh' || cur === 'bt';
+  document.querySelectorAll('#segAct .bt').forEach(b => {
+    const a = b.dataset.act;
+    if (a === 'lap') { b.classList.toggle('on', can && tachTarget < 0.5); b.disabled = !can; }
+    if (a === 'tach') { b.classList.toggle('on', can && tachTarget >= 0.5); b.disabled = !can; }
+    if (a === 'cat') b.classList.toggle('on', secOn);
+    if (a === 'chay') b.classList.toggle('acc', running);
+  });
+  $('btLbl').classList.toggle('on', labelsOn); $('btXray').classList.toggle('on', xray);
+  $('wCat').classList.toggle('dis', !secOn);
+  $('sTach').value = Math.round(tachTarget * 100);
+}
+
+// ============ SỰ KIỆN ============
+document.querySelectorAll('#segScene .bt').forEach(b => b.onclick = () => { stopTour(); setScene(b.dataset.sc); });
+document.querySelectorAll('#stageBar .bt').forEach(b => b.onclick = () => { stopTour(); setStage(+b.dataset.st); });
+document.querySelectorAll('#segAct .bt').forEach(b => b.onclick = () => {
+  const a = b.dataset.act;
+  if (a === 'lap') { tachTarget = 0; flyTo(SCENE_CAM[cur]()); }
+  if (a === 'tach') { tachTarget = 1; flyTo(SCENE_CAM[cur]()); }
+  if (a === 'cat') { secOn = !secOn; updClip(); }
+  if (a === 'chay') setRun(!running);
+  updActs();
+});
+$('btLbl').onclick = () => { labelsOn = !labelsOn; updActs(); };
+$('btXray').onclick = () => { xray = !xray; updActs(); };
+$('sOp').oninput = e => { if (sel) partOp[sel] = e.target.value / 100; $('vOp').textContent = e.target.value + '%'; };
+$('sTach').oninput = e => { tachTarget = e.target.value / 100; tach = tachTarget; $('vTach').textContent = e.target.value + '%'; updActs(); };
+$('sCat').oninput = e => { secP = e.target.value / 100; $('vCat').textContent = e.target.value + '%'; updClip(); };
+const spdFromSlider = v => v <= 45 ? 0.1 + (v / 45) * 0.9 : 1 + (v - 45) / 55 * 2;
+$('sSpd').oninput = e => { speed = spdFromSlider(+e.target.value); $('vSpd').textContent = vn(speed) + '×'; };
+$('btPlay').onclick = () => { setRun(!running); if (tour.active) tour.paused = !running; };
+$('btPrev').onclick = () => tour.active ? tour.prev() : goStep(stepIdx - 1);
+$('btNext').onclick = () => tour.active ? tour.next() : goStep(stepIdx + 1);
+$('btTour').onclick = () => tour.active ? stopTour() : tour.play();
+$('btAll').onclick = () => { HIDDEN.clear(); ISO = null; for (const k in partOp) delete partOp[k]; buildList(); };
+$('btNone').onclick = () => { select(null, false); flyTo(SCENE_CAM[cur]()); };
+function toggleHide() { const u = $('ui'); u.classList.toggle('hide'); $('capFloat').classList.toggle('on', u.classList.contains('hide')); }
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+  const k = e.key.toLowerCase();
+  if (k === 't') { tour.active ? stopTour() : tour.play(); }
+  else if (e.code === 'Space') { e.preventDefault(); setRun(!running); if (tour.active) tour.paused = !running; }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); tour.active ? tour.next() : goStep(stepIdx + 1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); tour.active ? tour.prev() : goStep(stepIdx - 1); }
+  else if (k === 'h') toggleHide();
+  else if (k === 'x') { xray = !xray; updActs(); }
+  else if (k === 'l') { labelsOn = !labelsOn; updActs(); }
+  else if (k === 'escape') { stopTour(); select(null, false); }
+});
+// chọn bằng chuột
+const ray = new THREE.Raycaster(); let down = null;
+canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  const r = canvas.getBoundingClientRect();
+  const nx = (e.clientX - r.left) / r.width * 2 - 1, ny = -((e.clientY - r.top) / r.height * 2 - 1);
+  ray.setFromCamera(new THREE.Vector2(nx, ny), camera);
+  const hits = ray.intersectObjects(SC[cur].children, true).filter(h => {
+    const o = h.object, m = o.material; if (!o.userData.part || o.userData.noPick || !m || !m.visible || !visibleChain(o)) return false;
+    const pl = m.clippingPlanes; if (pl && pl.length) { const d = pl.map(p => p.distanceToPoint(h.point) < 0); if (m.clipIntersection ? d.every(Boolean) : d.some(Boolean)) return false; }
+    return true;
+  });
+  if (!hits.length) { select(null, false); return; }
+  const solid = hits.find(h => !h.object.userData.ghost);
+  const h = solid || hits[0];
+  stopTour(); select(h.object.userData.part === sel ? null : h.object.userData.part);
+});
+
+// ============ TOUR ============
+const TS = (o) => ({...o, ...(o.cam || {})});
+const tour = {
+  steps: [
+    TS({ten: 'Tế bào lành', sc: 'lanh', cam: CAMS.lanh0, chon: null, tach: 0, chay: true, chu: 'Đây là một <em>tế bào lành</em>: màng trơn, thụ thể MHC báo hiệu “mình”, nhân nhỏ gọn ở tâm.'}),
+    TS({ten: 'Thụ thể MHC', sc: 'lanh', cam: frame([-0.3, 0.3, 0], 1.7, 1.7, [-0.45, 0.4, 1], 0.5), chon: 'mhc', tach: 0, chay: true, chu: '<em>Thụ thể MHC</em> trình diện mảnh protein cho tế bào T kiểm tra. Tế bào lành được bỏ qua.'}),
+    TS({ten: 'Nguyên nhân đột biến', sc: 'lanh', cam: frame([0, 0, 0], 1.9, 1.9, [-0.3, 0.35, 1], 0.5), chon: null, tach: 0, chay: true, card: 'nguyennhan', chu: 'DNA có thể bị tổn thương do <em>di truyền, tia UV, khói thuốc, một số virus, tuổi tác, rượu bia, béo phì</em>. Thường được sửa kịp.'}),
+    TS({ten: 'So sánh hai tế bào', sc: 'ss', cam: CAMS.ss, chon: null, chay: true, chu: '<em>So sánh:</em> tế bào lành (trái) và tế bào ung thư (phải), cắt vát một phần tư để nhìn vào lõi.'}),
+    TS({ten: 'GLUT & Warburg', sc: 'ss', cam: CAMS.ss, chon: 'glut', chay: true, chu: 'Tế bào ung thư mọc dày đặc <em>kênh GLUT</em>, hút glucose gấp nhiều lần: <em>hiệu ứng Warburg</em>.'}),
+    TS({ten: 'PD-L1 né tế bào T', sc: 'ss', cam: frame([3.55, 0.6, 0], 2.7, 2.1, [0.25, 0.3, 1], 0.6), chon: 'pdl1', chay: true, chu: 'Gai <em>PD-L1</em> phát tín hiệu “đừng ăn tôi”, khiến tế bào T dừng tấn công.'}),
+    TS({ten: 'Tế bào ung thư', sc: 'bt', cam: CAMS.bt0, chon: null, tach: 0, chay: true, chu: 'Bây giờ <em>bóc tách tế bào ung thư</em>: màng méo, chân giả, nhân to bất thường.'}),
+    TS({ten: 'Lớp 1 · màng', sc: 'bt', cam: CAMS.bt1, chon: 'mangut', tach: 0.3, chay: true, chu: '<em>Lớp 1:</em> màng sần cùng các gai thụ thể PD-L1, kênh GLUT và chân giả tách ra.'}),
+    TS({ten: 'Lớp 2 · bào quan', sc: 'bt', cam: CAMS.bt1, chon: 'tytheut', tach: 0.55, chay: true, chu: '<em>Lớp 2:</em> ty thể nhấp sáng vì hoạt động quá tải; lưới nội chất rối loạn.'}),
+    TS({ten: 'Lớp 3 · màng nhân', sc: 'bt', cam: CAMS.bt1, chon: 'mangnhanut', tach: 0.8, chay: true, chu: '<em>Lớp 3:</em> màng nhân lồi lõm tách đôi, để lộ bộ gen bên trong.'}),
+    TS({ten: 'Lớp 4 · DNA', sc: 'bt', cam: CAMS.dna, chon: 'dotbien', tach: 1, chay: true, chu: '<em>Lớp 4:</em> chuỗi xoắn kép DNA, các điểm đột biến nhấp nháy đỏ.'}),
+    TS({ten: 'Gen p53 tắt', sc: 'bt', cam: CAMS.dna, chon: 'p53', tach: 1, chay: true, chu: 'Gen <em>p53</em>, “người bảo vệ bộ gen”, bị tắt: tế bào lỗi không còn bị dừng lại hay tự hủy.'}),
+    TS({ten: 'RAS / MYC kẹt bật', sc: 'bt', cam: CAMS.dna, chon: 'onco', tach: 1, chay: true, chu: 'Gen tiền ung thư <em>RAS và MYC</em> kẹt ở trạng thái BẬT: lệnh phân chia phát ra liên tục.'}),
+    TS({ten: 'Telomerase', sc: 'bt', cam: CAMS.dna, chon: 'telomerase', tach: 1, chay: true, chu: '<em>Telomerase</em> đắp dài telomere sau mỗi lần phân chia: tế bào không chết già.'}),
+    ...STAGES.map((s, i) => TS({ten: `Giai đoạn ${i + 1}`, sc: 'dc', st: i + 1, cam: [CAMS.dc1, CAMS.dc2, CAMS.dc3, CAMS.dc, CAMS.dc5][i], chon: null, chay: true, chu: s.chu, ms: 9000})),
+    TS({ten: 'Phá hoại cơ thể', sc: 'dc', st: 5, G: 5, cam: CAMS.dc, chon: null, chay: true, card: 'phahoai', chu: 'Khối u phá hoại cơ thể: <em>chèn ép mô lành, tranh glucose, ức chế miễn dịch</em>, làm rối loạn cơ quan nơi di căn.'}),
+    TS({ten: 'Tóm tắt', sc: 'ss', cam: CAMS.ss, chon: null, chay: true, card: 'tomtat', chu: '<em>Tóm tắt:</em> đột biến → tăng sinh → xâm lấn → lưu hành → di căn.', ms: 9000}),
+  ],
+  i: -1, active: false, paused: false, t: 0, ms: 7000,
+  go(i) {
+    this.i = clamp(i, 0, this.steps.length - 1); const s = this.steps[this.i]; this.t = 0;
+    if (cur !== s.sc) setScene(s.sc, false);
+    if (s.st) { setStage(s.st, false); if (s.G !== undefined) metaG = s.G; }
+    if (s.tach !== undefined) tachTarget = s.tach;
+    card = s.card || null;
+    select(s.chon || null, false);
+    setRun(s.chay !== false);
+    flyTo({camera: s.camera, target: s.target}, 1.8);
+    setCap(s.chu); updSteps(); updActs();
+  },
+  next() { if (this.i < this.steps.length - 1) this.go(this.i + 1); else stopTour(); },
+  prev() { this.go(Math.max(0, this.i - 1)); },
+  play(ms = 7000) { this.ms = ms; this.active = true; this.paused = false; $('tourBadge').style.display = 'block'; $('btTour').innerHTML = '■ Dừng tour'; this.go(0); },
+  stop() { stopTour(); },
+};
+function stopTour() { if (!tour.active) return; tour.active = false; $('tourBadge').style.display = 'none'; $('btTour').innerHTML = '▶ Tour video'; card = null; renderInfo(); updSteps(); setCap(defaultCap()); }
+window.tour = tour;
+
+// ============ HOẠT ẢNH ============
+let tState = 0, telLen = 0;
+const hCyc = 20, cCyc = 8;
+function squash(c, ph) { const b = ph > 0.9 ? Math.sin((ph - 0.9) / 0.1 * Math.PI) : 0; c.body.scale.set(1 + 0.1 * b, 1 - 0.07 * b, 1 - 0.03 * b); }
+function animHealthy(c, t, allowDiv) {
+  c.mitoM.userData.eiDyn = 0.05 + 0.12 * (0.5 + 0.5 * Math.sin(t * 1.6));
+  c.gs.update(t);
+  const ph = (t / hCyc) % 1; if (allowDiv && tach < 0.05) squash(c, stats.hDiv >= 3 ? 0 : ph); else c.body.scale.setScalar(1);
+}
+function animCancer(c, t) {
+  c.mitos.forEach(m => { const v = 0.5 + 0.5 * Math.sin(t * 5 + m.ph); m.mat.userData.eiDyn = 0.25 + 0.95 * v * v; });
+  c.recs.pdl1.forEach(r => { r.pv.quaternion.copy(r.q0).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.35 * Math.sin(t * 2.4 + r.ph), 0, 0.35 * Math.cos(t * 2.0 + r.ph)))); });
+  c.recs.filo.forEach(r => { const s = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * 1.3 + r.ph)); r.pv.scale.set(1, s, 1); });
+  c.gs.update(t);
+  const blink = 0.5 + 0.5 * Math.sin(t * 9); c.core.mutM.userData.eiDyn = 0.25 + 1.1 * blink;
+  c.core.oncM.userData.eiDyn = 0.55 + 0.35 * Math.sin(t * 3);
+  // telomere được đắp dài
+  const tel = c.core.telo; const cyc = (t * 0.9) % 10; const n = Math.min(7, Math.floor(cyc)); telLen = n;
+  tel.segs.forEach((s, i) => { s.visible = i < n; });
+  tel.enz.position.copy(tel.p0).addScaledVector(tel.t, 0.05 + (tel.base + n) * 0.045 + 0.06 + 0.012 * Math.sin(t * 8));
+  const ph = (t / cCyc) % 1; if (tach < 0.05) squash(c, ph); else c.body.scale.setScalar(1);
+}
+const tmpM = new THREE.Matrix4(), tq = new THREE.Quaternion(), ts = new V3(), tp = new V3();
+function animMeta(t) {
+  const M = META, G = metaG;
+  // giai đoạn 1
+  M.mutM.color.copy(M.TEAL).lerp(M.CRIM, sstep(0.05, 0.45, G));
+  M.mutN.color.set('#6fa9cf').lerp(new Col('#5A189A'), sstep(0.05, 0.45, G));
+  M.mutM.userData.emDyn = M.CRIM; M.mutM.userData.eiDyn = metaStage === 1 ? 0.15 + 0.2 * (0.5 + 0.5 * Math.sin(t * 4)) : 0.05;
+  M.apop.forEach((a, i) => {
+    const k = sstep(0.35 + i * 0.1, 0.85 + i * 0.08, G);
+    a.g.scale.setScalar(Math.max(0.001, 1 - 0.85 * k)); a.g.position.y = a.y0 - 0.22 * k;
+    a.mat.color.set('#a8ddd5').lerp(new Col('#e8b04a'), sstep(0.12, 0.4, G)); a.mat.userData.anim = 1 - sstep(0.62, 0.95, G); a.g.visible = k < 0.99;
+  });
+  // giai đoạn 2
+  M.tumor.forEach((m, i) => { const k = ease(clamp((G - (1.05 + i * 0.042)) / 0.22)); m.scale.setScalar(Math.max(k, 0.001)); m.visible = k > 0.01; });
+  M.tuM.userData.eiDyn = metaStage === 2 ? 0.12 + 0.15 * (0.5 + 0.5 * Math.sin(t * 4)) : 0.03;
+  const comp = sstep(1.2, 2.0, G);
+  M.neigh.forEach(n => { n.g.scale.set(1 - 0.18 * comp * n.w, 1 - 0.38 * comp * n.w, 1); n.g.position.y = 0.5 - 0.14 * comp * n.w; n.g.position.x = n.x0 + n.dirx * 0.08 * comp * n.w; });
+  M.sprouts.forEach((s, i) => { const k = sstep(1.3 + i * 0.1, 1.9 + i * 0.05, G); s.geometry.setDrawRange(0, Math.floor(s.userData.cnt * k / 6) * 6); s.visible = k > 0.01; });
+  const vOn = sstep(1.15, 1.35, G) * (1 - sstep(2.2, 2.4, G));
+  M.vegfP.forEach((p, i) => { const u = (t * 0.32 + p.ph) % 1; tp.lerpVectors(p.a, p.b, u); ts.setScalar(Math.max(0.001, vOn * Math.sin(Math.PI * u))); M.vegf.setMatrixAt(i, tmpM.compose(tp, tq.identity(), ts)); });
+  M.vegf.instanceMatrix.needsUpdate = true;
+  // giai đoạn 3
+  const br = sstep(2.15, 2.6, G);
+  M.gap.forEach(g => { g.scale.set(Math.max(0.001, 1 - br), 1, Math.max(0.001, 1 - br)); g.position.y = g.userData.y0 - 0.25 * br; g.rotation.z = g.userData.rx * br; g.visible = br < 0.99; });
+  M.gapM.userData.emDyn = new Col('#FF6D00'); M.gapM.userData.eiDyn = 0.4 * sstep(2.0, 2.2, G) * (1 - br);
+  const mOn = sstep(2.0, 2.15, G) * (1 - sstep(3.1, 3.3, G));
+  M.mmpP.forEach((p, i) => { const u = (t * 0.4 + p.ph) % 1; const r = 0.15 + 1.0 * u; tp.set(M.mutPos.x + Math.cos(p.a + u) * r, 0.08 + p.y * u, M.mutPos.z - 0.15 + Math.sin(p.a + u) * r * 0.6); ts.setScalar(Math.max(0.001, mOn * Math.sin(Math.PI * u) * 1.2)); tq.setFromAxisAngle(UP, u * 8); M.mmp.setMatrixAt(i, tmpM.compose(tp, tq, ts)); });
+  M.mmp.instanceMatrix.needsUpdate = true;
+  M.inv.forEach((v, i) => { const k = ease(clamp((G - 2.4 - i * 0.12) / 0.45)); v.m.visible = G > 2.35 + i * 0.12; v.m.position.lerpVectors(v.a, v.b, k); v.m.position.x += 0.04 * Math.sin(t * 3 + i); v.m.rotation.set(t * 0.5 + i, t * 0.3, 0); v.m.scale.setScalar(clamp((G - 2.35 - i * 0.12) * 8, 0.001, 1)); });
+  M.trM.userData.eiDyn = (metaStage === 3 || metaStage === 4) ? 0.15 + 0.2 * (0.5 + 0.5 * Math.sin(t * 4)) : 0.03;
+  // giai đoạn 4: vào mạch và trôi
+  const tr = M.trav, VY = M.VY;
+  tr.visible = G >= 3.0 && G < 4.36;
+  const p0 = new V3(-2.95, -0.62, 0.5), p1 = new V3(-2.6, VY + 0.1, 0.15), p2 = new V3(3.66, VY + 0.05, 0.1), p3 = new V3(3.66, -0.9, 0.45), p4 = M.metC.clone();
+  if (G < 3.35) tr.position.lerpVectors(p0, p1, ease(clamp((G - 3.0) / 0.35)));
+  else if (G < 4.0) { const k = clamp((G - 3.35) / 0.65); tr.position.lerpVectors(p1, p2, k); tr.position.y += 0.12 * Math.sin(k * 18); tr.position.z += 0.1 * Math.cos(k * 13); }
+  else if (G < 4.15) tr.position.lerpVectors(p2, p3, ease(clamp((G - 4.0) / 0.15)));
+  else tr.position.lerpVectors(p3, p4, ease(clamp((G - 4.15) / 0.2)));
+  tr.rotation.set(t, t * 0.7, 0);
+  const tl = M.travL; tl.visible = G >= 3.0 && G < 4.6;
+  const q0 = new V3(-3.35, -0.55, 0.3), q1 = new V3(-3.2, M.LY, M.LZ), q2 = new V3(0.6, M.LY, M.LZ);
+  if (G < 3.4) tl.position.lerpVectors(q0, q1, ease(clamp((G - 3.0) / 0.4))); else { const k = clamp((G - 3.4) / 0.8); tl.position.lerpVectors(q1, q2, k); tl.position.y += 0.05 * Math.sin(k * 20); }
+  tl.scale.setScalar(0.8 * (1 - sstep(4.35, 4.6, G)) + 0.001);
+  // giai đoạn 5
+  M.met.forEach((m, i) => { const k = i === 0 ? (G >= 4.35 ? 1 : 0) : ease(clamp((G - (4.4 + i * 0.06)) / 0.2)); m.scale.setScalar(Math.max(k, 0.001)); m.visible = k > 0.01; });
+  M.meM.userData.eiDyn = metaStage === 5 ? 0.12 + 0.18 * (0.5 + 0.5 * Math.sin(t * 4)) : 0.03;
+  const dmg = sstep(4.45, 5.0, G);
+  M.org.forEach(o => { if (!o.w) return; const k = dmg * o.w; o.g.scale.set(1 - 0.45 * k, 1 - 0.55 * k, 1 - 0.45 * k); o.g.position.y = o.p0.y - 0.15 * k; o.g.position.x = o.p0.x + Math.sign(o.p0.x - M.metC.x) * 0.12 * k; });
+  // dòng chảy
+  M.rbcP.forEach((p, i) => { const x = -7.1 + ((p.ph * 14.2 + t * 0.9 * p.sp) % 14.2); tp.set(x, VY + p.y, p.z); tq.setFromEuler(new THREE.Euler(p.rx + t * 0.6, 0, Math.PI / 2 + 0.3 * Math.sin(t + i))); ts.setScalar(1); M.rbc.setMatrixAt(i, tmpM.compose(tp, tq, ts)); });
+  M.rbc.instanceMatrix.needsUpdate = true;
+  M.lpP.forEach((p, i) => { const x = -7.1 + ((p.ph * 8.2 + t * 0.35) % 8.2); tp.set(x, M.LY + p.y, M.LZ + p.z); ts.setScalar(1); M.lp.setMatrixAt(i, tmpM.compose(tp, tq.identity(), ts)); });
+  M.lp.instanceMatrix.needsUpdate = true;
+}
+function animSpark(t) {
+  const c = CELLS.lanh, cyc = 6, u = (t / cyc) % 1, n = Math.floor(t / cyc);
+  stats.repaired = n;
+  const dir = new V3(Math.cos(n * 2.3 + 0.5), 0.4 * Math.sin(n * 1.7) + 0.2, Math.abs(Math.sin(n * 2.3 + 0.5)) * 0.8 + 0.4).normalize();
+  const vis = u < 0.4 && tach < 0.2;
+  spark.visible = vis; sparkTrail.visible = vis;
+  if (vis) {
+    const k = ease(u / 0.4); const r = lerp(3.2, 0.45, k);
+    spark.position.copy(dir).multiplyScalar(r); sparkTrail.position.copy(spark.position); sparkTrail.quaternion.setFromUnitVectors(UP, dir.clone().negate()); sparkTrail.scale.set(1, -0.7, 1);
+  }
+  if (u >= 0.4 && u < 0.55) { c.chromM.userData.emDyn = new Col('#D90429'); c.chromM.userData.eiDyn = 0.8 * Math.sin((u - 0.4) / 0.15 * Math.PI); }
+  else if (u >= 0.55 && u < 0.85) { c.chromM.userData.emDyn = new Col('#2EC4B6'); c.chromM.userData.eiDyn = 0.6 * Math.sin((u - 0.55) / 0.3 * Math.PI); }
+  else c.chromM.userData.eiDyn = 0;
+}
+function animTcell(t, c) {
+  const u = (t / 6) % 1; const app = u < 0.45 ? ease(u / 0.45) : u < 0.7 ? 1 : 1 - ease((u - 0.7) / 0.3);
+  tState = app;
+  const toC = new V3(CX, 0, 0).sub(TC0).normalize();
+  TC.g.position.copy(TC0).addScaledVector(toC, 0.38 * app); TC.g.rotation.y = t * 0.3;
+  const block = u > 0.45 && u < 0.72 ? Math.sin((u - 0.45) / 0.27 * Math.PI) : 0;
+  TC.m.userData.emDyn = new Col('#9aa3ad'); TC.m.userData.eiDyn = 0.35 * block;
+  c.recs.pdl1[0].pv.parent.children; // noop
+  c.recs.pdl1.forEach(r => r.pv.children[0].material.userData.eiDyn = 0.05 + 0.6 * block);
+}
+
+// áp dụng độ mờ, chọn, xuyên thấu
+function applyLook(now) {
+  for (const m of MATS[cur]) {
+    const p = m.userData.part;
+    let f = partVis(p) * (partOp[p] ?? 1) * (m.userData.anim ?? 1);
+    if (sel && sel !== p) f *= (m.userData.ghost || OUTER.has(p)) ? 0.5 : 0.25;
+    if (xray && OUTER.has(p) && sel !== p) f *= 0.35;
+    m.visible = f > 0.01;
+    if (m.isShaderMaterial) {
+      m.uniforms.uA.value = m.userData.a0 * f * (sel === p ? 1.5 : 1);
+      if (sel === p) m.uniforms.uCol.value.copy(m.userData.col0).lerp(ACC, 0.45); else m.uniforms.uCol.value.copy(m.userData.col0);
+    } else {
+      const o = m.userData.op * f; m.opacity = o; m.depthWrite = o >= 0.999 && !m.userData.tr0;
+      if (m.emissive) {
+        if (sel === p) { m.emissive.copy(ACC); m.emissiveIntensity = 0.32 + 0.14 * Math.sin(now * 4); }
+        else { m.emissive.copy(m.userData.emDyn || m.userData.em0); m.emissiveIntensity = m.userData.eiDyn ?? m.userData.ei0; }
+      }
+    }
+  }
+}
+
+// ============ VÒNG LẶP ============
+const clock = new THREE.Clock();
+let fpsN = 0, fpsT = 0, now = 0;
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.05); now += dt;
+  const dts = running ? dt * speed : 0; simT += dts;
+  // tour
+  if (tour.active && !tour.paused) { tour.t += dt * 1000; const s = tour.steps[tour.i]; if (tour.t > (s.ms || tour.ms)) tour.next(); }
+  // tách
+  if (Math.abs(tachTarget - tach) > 1e-4) { tach += (tachTarget - tach) * Math.min(1, dt * 2.6); if (Math.abs(tachTarget - tach) < 0.002) tach = tachTarget; $('vTach').textContent = Math.round(tach * 100) + '%'; }
+  applyTach(tach);
+  // camera bay
+  if (fly) {
+    fly.t += dt; const k = ease(clamp(fly.t / fly.dur));
+    camera.position.lerpVectors(fly.p0, fly.p1, k); controls.target.lerpVectors(fly.t0, fly.t1, k);
+    if (fly.t >= fly.dur) fly = null;
+  }
+  controls.update();
+  // thống kê chu kỳ
+  const hPrev = Math.floor((simT - dts) / hCyc), cPrev = Math.floor((simT - dts) / cCyc);
+  if (Math.floor(simT / hCyc) > hPrev && stats.hDiv < 3) stats.hDiv++;
+  if (Math.floor(simT / cCyc) > cPrev) stats.cDiv++;
+  stats.hPh = (simT / hCyc) % 1; stats.cPh = (simT / cCyc) % 1;
+  // hoạt ảnh theo cảnh
+  if (cur === 'lanh') { animHealthy(CELLS.lanh, simT, true); animSpark(simT); stats.hGlu += CELLS.lanh.gs.N * CELLS.lanh.gs.rate * dts; }
+  if (cur === 'ss') { animHealthy(CELLS.ssH, simT, true); animCancer(CELLS.ssC, simT); animTcell(simT, CELLS.ssC); }
+  if (cur === 'bt') animCancer(CELLS.bt, simT);
+  if (cur === 'dc') { if (running) metaG = Math.min(metaStage, metaG + dts / 7); animMeta(simT); }
+  applyLook(now);
+  renderer.render(scene, camera);
+  updLabels();
+  liveT += dt; if (liveT > 0.12) { liveT = 0; renderLive(); }
+  fpsN++; fpsT += dt; if (fpsT > 0.5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' fps'; window.__fps = fpsN / fpsT; fpsN = 0; fpsT = 0; }
+}
+
+// khởi động
+updClip();
+setScene('lanh', false);
+const c0 = CAMS.lanh0; camera.position.set(...c0.camera); controls.target.set(...c0.target);
+setCap(defaultCap());
+loop();
+window.__ready = true;
+window.__dbg = {setScene, setStage, select, CAMS, flyTo, get metaG() { return metaG; }, set metaG(v) { metaG = v; }, set tach(v) { tach = tachTarget = v; }};
+</script>
+</body>
+</html>

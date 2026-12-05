@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Giải phẫu GPU NVIDIA Blackwell – mô hình 3D bóc tách</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fbf8f4}
+body{background:radial-gradient(ellipse at 45% 45%,#fffdf9 0%,#fbf8f4 55%,#f2ede5 100%)}
+#app{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;color:#1d2329;font-family:'Inter','Segoe UI',system-ui,sans-serif}
+#gl{position:absolute;left:0;top:0;width:1600px;height:900px;display:block;touch-action:none;cursor:grab}
+#gl:active{cursor:grabbing}
+#lbl{position:absolute;left:0;top:0;width:1600px;height:900px;pointer-events:none;z-index:1}
+#lbl>div{pointer-events:none}
+.lb{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;transition:opacity .25s}
+.lb i{flex:none;width:11px;height:11px;border-radius:50%;background:#fff;border:2.5px solid var(--c,#888);box-shadow:0 0 0 3px rgba(255,255,255,.7),0 1px 4px rgba(0,0,0,.25)}
+.lb span{background:rgba(255,255,255,.93);border:1px solid rgba(29,35,41,.12);border-left:4px solid var(--c,#888);border-radius:6px;padding:3px 8px 3px 7px;font:700 12px/1.25 'Inter','Segoe UI',sans-serif;color:#1d2329;box-shadow:0 2px 8px rgba(20,30,50,.08)}
+.lb small{display:block;font:600 10px/1.2 'Inter','Segoe UI',sans-serif;color:#6b747c}
+.lb.hot span{font-weight:650;font-size:11.2px;padding:2px 7px 2px 6px}
+.lb.sel span{background:#fff4ec;border-color:rgba(232,89,12,.45);border-left-color:#e8590c}
+.lb.sel i{border-color:#e8590c}
+.lb.dim{opacity:.35}
+.lb:hover span{background:#fff}
+.ui{position:absolute;inset:0;pointer-events:none;transition:opacity .35s;z-index:2}
+.ui.hide{opacity:0}
+.ui.hide *{pointer-events:none!important}
+.pnl{position:absolute;background:rgba(255,255,255,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(29,35,41,.09);border-radius:12px;box-shadow:0 1px 2px rgba(20,30,40,.04),0 10px 30px rgba(20,30,50,.07);pointer-events:auto;box-sizing:border-box}
+.kp{font:700 10.5px/1 ui-monospace,'Cascadia Mono',Consolas,monospace;letter-spacing:1.2px;color:#7b8590;text-transform:uppercase;margin:12px 0 7px}
+.ttl{position:absolute;left:20px;top:12px}
+.ttl h1{margin:0;font:800 21px/1.1 'Inter','Segoe UI',sans-serif;letter-spacing:-.2px}
+.ttl p{margin:4px 0 0;font:500 12px/1.3 'Inter','Segoe UI',sans-serif;color:#5c6670}
+.warn{position:absolute;left:50%;top:58px;transform:translateX(-50%);padding:4px 12px;border-radius:14px;background:rgba(255,244,236,.95);border:1px solid rgba(232,89,12,.3);color:#a33c06;font:700 11.5px 'Inter','Segoe UI',sans-serif;white-space:nowrap}
+.seg{display:flex;background:rgba(255,255,255,.9);border:1px solid rgba(29,35,41,.1);border-radius:10px;padding:3px;gap:2px;box-shadow:0 4px 16px rgba(20,30,50,.06);align-items:center}
+.top{position:absolute;left:50%;top:12px;transform:translateX(-50%);pointer-events:auto}
+.bt{height:30px;border:1px solid rgba(29,35,41,.14);border-radius:8px;background:#fff;font:650 12.5px 'Inter','Segoe UI',sans-serif;color:#1d2329;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;padding:0 10px;transition:background .15s,color .15s}
+.bt:hover{background:#f4f5f6}
+.bt b{font:700 10px ui-monospace,Consolas,monospace;opacity:.55}
+.seg .bt{border:0;background:transparent;padding:0 11px}
+.seg .bt:hover{background:rgba(29,35,41,.06)}
+.bt.on,.seg .bt.on{background:#1d2329;color:#fff}
+.bt.acc,.seg .bt.acc{background:#e8590c;color:#fff;border-color:#e8590c}
+.bt.acc:hover{background:#d24f08}
+.bt:disabled{opacity:.4;cursor:default}
+/* left */
+.left{left:16px;top:84px;width:300px;height:802px;padding:4px 14px 12px;display:flex;flex-direction:column;overflow:hidden}
+.mb{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px;margin:0 0 6px;border:1px solid rgba(29,35,41,.12);border-radius:10px;background:#fff;cursor:pointer;font-family:inherit}
+.mb:hover{background:#f7f7f8}
+.mb b{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(29,35,41,.08);font:800 13px 'Inter','Segoe UI',sans-serif;color:#4a535b}
+.mb span{font:700 13px/1.25 'Inter','Segoe UI',sans-serif;color:#1d2329}
+.mb small{display:block;font:500 11px/1.3 'Inter','Segoe UI',sans-serif;color:#6b747c;margin-top:1px}
+.mb.on{border-color:rgba(232,89,12,.55);background:#fff6f0}
+.mb.on b{background:#e8590c;color:#fff}
+.row{display:flex;align-items:center;gap:8px}
+.row input[type=range]{flex:1;accent-color:#e8590c;margin:0}
+.row .v{width:58px;text-align:right;font:700 11.5px ui-monospace,Consolas,monospace;color:#4a535b}
+.mini{height:24px;font-size:11.5px;padding:0 8px}
+#plist{flex:1;overflow-y:auto;margin:0 -6px;padding:0 6px;scrollbar-width:thin;min-height:120px}
+.pi{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:8px;cursor:pointer;margin:1px 0}
+.pi:hover{background:rgba(29,35,41,.05)}
+.pi.sel{background:rgba(232,89,12,.09)}
+.pi .dot{flex:none;width:12px;height:12px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.pi .nm{flex:1;min-width:0;font:650 12.3px/1.3 'Inter','Segoe UI',sans-serif;color:#1d2329}
+.pi .nm small{display:block;font:500 10.8px/1.3 'Inter','Segoe UI',sans-serif;color:#7b8590;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pi .ic{flex:none;width:24px;height:22px;border:1px solid rgba(29,35,41,.12);border-radius:6px;background:#fff;cursor:pointer;font-size:11px;display:grid;place-items:center;color:#4a535b;padding:0}
+.pi .ic:hover{background:#f1f2f3}
+.pi .ic.on{background:#1d2329;color:#fff}
+.pi.off .nm{opacity:.4;text-decoration:line-through}
+#legend{display:none;flex-wrap:wrap;gap:5px 12px;margin:2px 0 4px}
+#legend span{display:flex;align-items:center;gap:6px;font:600 11.3px 'Inter','Segoe UI',sans-serif;color:#4a535b}
+#legend i{width:11px;height:11px;border-radius:50%}
+.keys{font:500 10.8px/1.55 'Inter','Segoe UI',sans-serif;color:#7b8590;border-top:1px solid rgba(29,35,41,.08);padding-top:7px;margin-top:6px}
+.keys kbd{font:700 10px ui-monospace,Consolas,monospace;background:rgba(29,35,41,.07);border-radius:4px;padding:1px 4px;color:#39424a}
+#bSM{width:100%;height:32px;margin:6px 0 2px;display:none}
+/* right */
+.right{left:1270px;top:14px;width:314px;height:872px;padding:4px 14px 12px;display:flex;flex-direction:column;overflow:hidden}
+.scr{flex:1;overflow-y:auto;overflow-x:hidden;margin:0 -6px;padding:0 6px;scrollbar-width:thin}
+.card{border-radius:10px;padding:10px 12px;margin:2px 0 10px;background:rgba(255,248,240,.92);border:1px solid rgba(232,89,12,.18)}
+.card.idle{background:rgba(246,247,248,.85);border-color:rgba(29,35,41,.08)}
+.card.step{background:rgba(240,246,252,.95);border-color:rgba(47,127,208,.25)}
+.card h3{margin:2px 0 2px;font:800 16px/1.25 'Inter','Segoe UI',sans-serif}
+.card .en{font:600 12px/1.3 'Inter','Segoe UI',sans-serif;color:#7b8590;font-style:italic}
+.card .grp{font:700 10px ui-monospace,Consolas,monospace;letter-spacing:1px;text-transform:uppercase;color:#a0522d}
+.card .tag{display:inline-block;margin:6px 0 6px;padding:3px 8px;border-radius:6px;background:rgba(232,89,12,.1);color:#b23a06;font:650 11.5px/1.4 'Inter','Segoe UI',sans-serif}
+.card p{margin:0 0 7px;font:500 12.3px/1.5 'Inter','Segoe UI',sans-serif;color:#39424a}
+.card p b{color:#1d2329}
+.card .h{font:700 10.5px ui-monospace,Consolas,monospace;letter-spacing:1px;text-transform:uppercase;color:#7b8590;margin:9px 0 5px}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:3px 2px;margin:0 0 4px}
+.flow .lt{font:700 11px 'Inter','Segoe UI',sans-serif;color:#4a535b;margin-right:4px;width:100%}
+.flow span{font:600 11px/1.3 'Inter','Segoe UI',sans-serif;padding:2px 6px;border-radius:5px;background:#fff;border:1px solid rgba(29,35,41,.12)}
+.flow span.hi{background:#e8590c;color:#fff;border-color:#e8590c}
+.flow em{font-style:normal;color:#9aa2a9;font-size:11px}
+.stk{display:flex;flex-direction:column;gap:2px;margin:4px 0 6px}
+.stk div{font:600 11px/1 'Inter','Segoe UI',sans-serif;padding:5px 8px;border-radius:5px;background:rgba(29,35,41,.05);color:#5c6670;display:flex;justify-content:space-between}
+.stk div.hi{background:#1d2329;color:#fff}
+.sl2{display:flex;justify-content:space-between;gap:10px;font:600 11.6px/1.35 'Inter','Segoe UI',sans-serif;color:#4a535b;border-top:1px solid rgba(29,35,41,.07);padding:5px 0 4px}
+.sl2 b{font:700 11.6px/1.35 'Inter','Segoe UI',sans-serif;color:#1d2329;text-align:right;max-width:62%}
+.sl2 b.pend{color:#9a6b2f;font-weight:600;font-style:italic}
+sup.src{font:700 9px ui-monospace,Consolas,monospace;color:#2f6db0;background:rgba(47,109,176,.1);border-radius:3px;padding:0 3px;margin-left:3px;cursor:help}
+.note{font:500 11.3px/1.45 'Inter','Segoe UI',sans-serif!important;color:#7b6a55!important;background:rgba(232,194,122,.14);border-radius:6px;padding:6px 8px}
+.cbtn{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.cbtn .bt{height:28px;font-size:12px}
+.srcs p{font:500 10.8px/1.45 'Inter','Segoe UI',sans-serif!important;color:#5c6670!important;margin:0 0 3px!important}
+.livebox{flex:none;border-top:1px solid rgba(29,35,41,.1);padding-top:4px;margin-top:4px}
+.rd{display:flex;justify-content:space-between;align-items:baseline;min-height:22px;border-bottom:1px solid rgba(29,35,41,.06);gap:8px}
+.rd:last-child{border:0}
+.rd span{font:600 11.6px 'Inter','Segoe UI',sans-serif;color:#4a535b;white-space:nowrap}
+.rd b{font:700 12px ui-monospace,Consolas,monospace;text-align:right;white-space:nowrap}
+.rd b i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.meter{height:5px;border-radius:3px;background:rgba(29,35,41,.08);overflow:hidden;margin:3px 0 4px}
+.meter i{display:block;height:100%;border-radius:3px;background:#e8590c}
+/* bottom */
+.bottom{left:332px;top:790px;width:924px;height:96px;padding:6px 14px 10px}
+#cap{height:38px;display:flex;align-items:center;justify-content:center;text-align:center;font:700 16.5px/1.3 'Inter','Segoe UI',sans-serif;color:#1d2329;padding:0 20px}
+.brow{display:flex;align-items:center;gap:8px;margin-top:4px;height:38px}
+.ib{width:38px;padding:0!important;font-size:14px!important;height:34px!important}
+#bPlay{width:auto;min-width:110px;padding:0 12px!important;font-size:13px!important}
+#chips{flex:1;display:flex;gap:5px;overflow:hidden}
+.chip{flex:1;min-width:0;height:30px;border-radius:8px;border:1px solid rgba(29,35,41,.12);background:#fff;font:650 11.5px 'Inter','Segoe UI',sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px;position:relative;color:#1d2329}
+.chip:hover{background:#f4f5f6}
+.chip.done{background:rgba(29,35,41,.06)}
+.chip.on{background:#1d2329;color:#fff;border-color:#1d2329}
+.chip u{position:absolute;left:0;bottom:0;height:3px;background:#e8590c;width:0}
+.spd{display:flex;align-items:center;gap:6px;font:650 12px 'Inter','Segoe UI',sans-serif;color:#4a535b}
+.spd input{width:84px;accent-color:#e8590c}
+.spd b{font:700 11.5px ui-monospace,Consolas,monospace;width:34px}
+.wm{position:absolute;left:340px;top:762px;font:600 11px 'Inter','Segoe UI',sans-serif;color:#9aa2a9}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <div id="lbl"></div>
+  <div class="ui" id="ui">
+    <div class="ttl">
+      <h1>Giải phẫu GPU NVIDIA Blackwell</h1>
+      <p>AI &amp; đồ họa hiện đại · từ vỏ đóng gói tới lõi silicon</p>
+    </div>
+    <div class="warn">⚠ Mô hình minh họa — không đúng tỷ lệ thực</div>
+    <div class="top seg">
+      <button class="bt acc" id="bExplode">Bóc tách <b>E</b></button>
+      <button class="bt" id="bAssemble">Lắp ráp</button>
+      <button class="bt" id="bXray">Xuyên thấu <b>X</b></button>
+      <button class="bt on" id="bLabels">Nhãn <b>L</b></button>
+      <button class="bt" id="bReset">Góc nhìn gốc</button>
+      <button class="bt" id="bTour">Tour tự động <b>T</b></button>
+    </div>
+
+    <div class="pnl left">
+      <div class="kp">Chế độ</div>
+      <button class="mb on" data-mode="pkg"><b>1</b><span>Bóc tách lớp đóng gói<small>Package Teardown · 5 lớp vật lý</small></span></button>
+      <button class="mb" data-mode="micro"><b>2</b><span>Vi kiến trúc đế silicon<small>Microarchitecture · GPC / TPC / SM</small></span></button>
+      <button class="mb" data-mode="pipe"><b>3</b><span>Luồng xử lý dữ liệu<small>Data Pipeline · 5 bước</small></span></button>
+      <div class="kp">Bóc tách</div>
+      <div class="row"><input type="range" id="sExp" min="0" max="100" value="0"><span class="v" id="vExp">0%</span></div>
+      <div class="kp">Mặt cắt (cắt lớp)</div>
+      <div class="row"><input type="range" id="sCut" min="0" max="100" value="100"><span class="v" id="vCut">tắt</span></div>
+      <div class="row" style="margin-top:6px"><span style="font:600 11.5px 'Segoe UI',sans-serif;color:#5c6670">Trục cắt</span>
+        <div class="seg" style="padding:2px"><button class="bt mini on" data-ax="x">X (ngang)</button><button class="bt mini" data-ax="z">Z (sâu)</button></div></div>
+      <div class="kp" id="listTitle">Các lớp</div>
+      <div id="plist"></div>
+      <button class="bt acc" id="bSM">🔍 Phóng to SM</button>
+      <div id="legend"></div>
+      <div class="keys"><kbd>Chuột trái</kbd> xoay · <kbd>phải</kbd> kéo · <kbd>cuộn</kbd> zoom<br><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> chế độ · <kbd>Space</kbd> chạy/dừng · <kbd>←</kbd><kbd>→</kbd> bước<br><kbd>E</kbd> bóc tách · <kbd>X</kbd> xuyên thấu · <kbd>H</kbd> ẩn bảng · <kbd>Esc</kbd> bỏ chọn</div>
+    </div>
+
+    <div class="pnl right">
+      <div class="kp">Thông tin chi tiết</div>
+      <div class="scr" id="info"></div>
+      <div class="livebox"><div class="kp" style="margin-top:6px">Trạng thái trực tiếp</div><div id="live"></div></div>
+    </div>
+
+    <div class="wm">Click vào lớp/bộ phận hoặc hotspot (chấm tròn) để xem chi tiết</div>
+    <div class="pnl bottom">
+      <div id="cap"></div>
+      <div class="brow">
+        <button class="bt ib" id="bPrev" title="Bước trước (←)">⏮</button>
+        <button class="bt ib acc" id="bPlay">▶ Phát</button>
+        <button class="bt ib" id="bNext" title="Bước tiếp (→)">⏭</button>
+        <div id="chips"></div>
+        <div class="spd">Tốc độ <input type="range" id="sSpd" min="0.1" max="3" step="0.1" value="1"><b id="vSpd">1.0×</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = s => document.querySelector(s);
+const APPW = 1600, APPH = 900;
+const V3 = THREE.Vector3;
+const ACC = new THREE.Color('#e8590c'), BLACK = new THREE.Color(0, 0, 0);
+const COL = {blue: '#2f7fd0', amber: '#e09a12', green: '#2a9d68', rose: '#d9485f'};
+
+/* ===================== NGUỒN TÀI LIỆU ===================== */
+const SRC = {
+  S1: 'NVIDIA Blackwell Architecture Technical Brief (2024) và trang nvidia.com/blackwell-architecture — áp dụng cho B200.',
+  S2: 'NVIDIA DGX B200 và GB200 NVL72 datasheet (nvidia.com).',
+  S3: 'NVIDIA RTX Blackwell GPU Architecture whitepaper (2025) — số liệu của chip đồ họa GB202, KHÔNG phải B200.',
+  S4: 'JEDEC JESD238 – chuẩn HBM3 (HBM3e kế thừa giao diện 1024 bit/cụm).',
+  S5: 'TSMC – công nghệ CoWoS-L; NVIDIA GTC 2024 (Blackwell dùng CoWoS-L).',
+  S6: 'NVIDIA CUDA C++ Programming Guide (mô hình thread/block/warp).'
+};
+const PEND = 'Đang cập nhật theo tài liệu NVIDIA';
+
+/* ===================== DỮ LIỆU THÔNG TIN ===================== */
+const STACK = ['IHS / Khung gia cường', 'GPU Compute Dies ×2', 'HBM3e ×8', 'Silicon Interposer (CoWoS-L)', 'Substrate & BGA'];
+const INFO = {
+  /* ---------- CHẾ ĐỘ 1 ---------- */
+  ihs: {grp: 'Lớp 1 / 5 · Trên cùng', ten: 'Nắp tản nhiệt tích hợp & khung gia cường', en: 'Integrated Heat Spreader / Stiffener Frame', layer: 1,
+    viTri: 'Trên cùng, phủ lên mặt trên hai đế GPU và các tháp HBM; khung gia cường dán quanh chu vi substrate.',
+    vaiTro: 'Nắp kim loại nhận nhiệt từ mặt trên các đế silicon qua lớp vật liệu dẫn nhiệt (TIM), dàn đều rồi truyền ra tấm lạnh (cold plate) hoặc bộ tản nhiệt. Khung kim loại giữ phẳng gói chip, chống cong vênh khi nhiệt độ thay đổi và khi chịu lực ép của hệ tản nhiệt.',
+    duong: [{loai: 'Đường đi của nhiệt', chain: ['Lõi GPU & HBM', 'TIM', 'IHS', 'Cold plate', 'Chất lỏng làm mát'], hi: 2}],
+    so: [['Vật liệu nắp (thông dụng trong ngành)', 'Đồng mạ niken', ''], ['Cấu hình nắp của B200', PEND + ' (nhiều module trung tâm dữ liệu dùng đế trần + khung gia cường, tản nhiệt tiếp xúc trực tiếp)', ''], ['Làm mát GB200 NVL72', 'Bằng chất lỏng (liquid-cooled)', 'S2']]},
+  tim: {grp: 'Lớp 1 · Chi tiết', ten: 'Vật liệu dẫn nhiệt (TIM)', en: 'Thermal Interface Material', layer: 1,
+    viTri: 'Lớp mỏng giữa mặt silicon và mặt dưới nắp IHS.',
+    vaiTro: 'Lấp đầy các khe hở vi mô giữa hai bề mặt kim loại/silicon vốn không phẳng tuyệt đối, giảm nhiệt trở. Có thể là keo tản nhiệt, kim loại hàn (solder TIM) hoặc tấm dẫn nhiệt tùy thiết kế.',
+    duong: [{loai: 'Đường đi của nhiệt', chain: ['Mặt silicon', 'TIM', 'IHS'], hi: 1}],
+    so: [['Loại TIM dùng trên B200', PEND, '']]},
+  stiff: {grp: 'Lớp 1 · Chi tiết', ten: 'Khung gia cường', en: 'Stiffener Frame', layer: 1,
+    viTri: 'Vành kim loại dán trên mép substrate, bao quanh interposer.',
+    vaiTro: 'Gói chip cỡ lớn có hệ số giãn nở nhiệt khác nhau giữa silicon và substrate hữu cơ, dễ cong vênh làm nứt mối hàn. Khung cứng giữ phẳng gói khi hàn reflow, khi vận hành nóng–nguội và khi lắp tản nhiệt.',
+    duong: [{loai: 'Đường đi lực cơ học', chain: ['Lực ép tản nhiệt', 'Khung gia cường', 'Substrate', 'Bo mạch'], hi: 1}],
+    so: [['Vật liệu / kích thước trên B200', PEND, '']]},
+  dies: {grp: 'Lớp 2 / 5', ten: 'Đế tính toán GPU ×2', en: 'GPU Compute Dies + NV-HBI', layer: 2,
+    viTri: 'Giữa gói, nằm trên interposer (qua micro-bumps), bên dưới TIM và nắp IHS; 8 tháp HBM xếp ở hai phía.',
+    vaiTro: 'Hai đế silicon đặt cạnh nhau, mỗi đế có kích thước chạm giới hạn của máy quang khắc (reticle-limited). Chúng chứa toàn bộ SM, Tensor Cores, L2 Cache, bộ điều khiển bộ nhớ và NVLink. Liên kết NV-HBI nối hai đế, giữ bộ nhớ đệm nhất quán nên phần mềm thấy một GPU duy nhất.',
+    duong: [{loai: 'Tín hiệu dữ liệu', chain: ['HBM', 'Interposer', 'μbump', 'Memory Controller', 'L2 → SM', 'NV-HBI ↔ đế còn lại'], hi: 4},
+            {loai: 'Điện năng', chain: ['VRM trên bo', 'BGA', 'Substrate', 'C4', 'TSV interposer', 'μbump', 'Lõi GPU'], hi: 6}],
+    so: [['Số transistor (B200, tổng 2 đế)', '208 tỷ', 'S1'], ['Tiến trình', 'TSMC 4NP (tùy biến)', 'S1'], ['Kích thước mỗi đế', 'Chạm giới hạn reticle', 'S1'], ['Liên kết hai đế NV-HBI', '10 TB/s', 'S1'], ['Số GPC / SM của B200', PEND, '']]},
+  nvhbi: {grp: 'Lớp 2 · Chi tiết', ten: 'NV-HBI – liên kết giữa hai đế', en: 'NVIDIA High-Bandwidth Interface', layer: 2,
+    viTri: 'Dọc mép tiếp giáp của hai đế GPU, chạy qua lớp dây mật độ cao bên dưới.',
+    vaiTro: 'Liên kết die-to-die băng thông rất lớn, độ trễ thấp, cho phép hai đế chia sẻ L2 và bộ nhớ HBM của nhau một cách nhất quán (coherent) — nhờ vậy B200 vận hành như một GPU thống nhất thay vì hai GPU rời.',
+    duong: [{loai: 'Tín hiệu', chain: ['SM đế A', 'L2 đế A', 'NV-HBI', 'L2 đế B', 'SM / HBM phía đế B'], hi: 2}],
+    so: [['Băng thông (B200)', '10 TB/s', 'S1']]},
+  hbm: {grp: 'Lớp 3 / 5', ten: 'Cụm bộ nhớ HBM3e', en: 'High Bandwidth Memory Stacks', layer: 3,
+    viTri: 'Đứng trên interposer, xếp thành hai hàng ở hai phía các đế GPU (4 cụm cho mỗi đế).',
+    vaiTro: 'Mỗi cụm là một tháp gồm nhiều lớp DRAM (8–12 lớp tùy thế hệ/sản phẩm) xếp chồng, nối thẳng đứng bằng TSV, đặt trên Base Logic Die. Giao diện rất rộng và đường dây chỉ dài vài mm qua interposer cho băng thông khổng lồ với năng lượng mỗi bit thấp hơn bộ nhớ đặt ngoài gói.',
+    duong: [{loai: 'Tín hiệu', chain: ['Memory Controller', 'μbump', 'Dây interposer', 'μbump', 'Base Logic Die', 'TSV', 'Các lớp DRAM'], hi: 4}],
+    so: [['Số cụm (B200)', '8 (theo hình ảnh công bố)', 'S1'], ['Dung lượng (B200)', 'Tối đa 192 GB HBM3e theo công bố 2024; datasheet hệ thống ghi 180–186 GB/GPU tùy cấu hình', 'S1'], ['Băng thông bộ nhớ (B200)', '8 TB/s', 'S1'], ['Độ rộng giao diện mỗi cụm', '1024 bit', 'S4'], ['Số lớp DRAM mỗi cụm trên B200', PEND, '']]},
+  basedie: {grp: 'Lớp 3 · Chi tiết', ten: 'Base Logic Die', en: 'Đế logic ở đáy tháp HBM', layer: 3,
+    viTri: 'Lớp dưới cùng của mỗi tháp HBM, tiếp xúc interposer qua micro-bumps.',
+    vaiTro: 'Chứa mạch giao tiếp vật lý (PHY) với bộ điều khiển bộ nhớ của GPU, bộ đệm, mạch kiểm tra và định tuyến TSV lên các lớp DRAM phía trên.',
+    duong: [{loai: 'Tín hiệu', chain: ['Interposer', 'μbump', 'Base Logic Die', 'TSV', 'DRAM'], hi: 2}], so: [['Chi tiết trên B200', PEND, '']]},
+  tsv: {grp: 'Chi tiết', ten: 'TSV – Through-Silicon Via', en: 'Lỗ xuyên silicon', layer: 3,
+    viTri: 'Các trụ đồng thẳng đứng xuyên qua từng lớp DRAM trong tháp HBM (và xuyên qua interposer).',
+    vaiTro: 'Nối điện theo phương thẳng đứng giữa các lớp silicon xếp chồng. Hàng nghìn TSV chạy song song tạo nên giao diện rất rộng mà không cần dây nối vòng ra mép chip.',
+    duong: [{loai: 'Tín hiệu & nguồn', chain: ['Base Logic Die', 'TSV', 'DRAM lớp 1…n'], hi: 1}],
+    so: [['Độ rộng giao diện HBM3 / cụm', '1024 bit', 'S4']]},
+  interposer: {grp: 'Lớp 4 / 5', ten: 'Silicon Interposer (CoWoS)', en: 'Interposer – TSMC CoWoS-L', layer: 4,
+    viTri: 'Nằm giữa: trên là hai đế GPU và 8 tháp HBM (qua micro-bumps), dưới là package substrate (qua C4 bumps).',
+    vaiTro: 'Mạng dây dẫn mật độ rất cao truyền dữ liệu băng thông lớn giữa GPU và HBM, và giữa hai đế GPU. TSV xuyên interposer đưa nguồn và tín hiệu I/O xuống substrate.',
+    them: 'Chính xác hơn: Blackwell dùng CoWoS-L — một interposer lớp dây (RDL) có nhúng các cầu silicon cục bộ (LSI) ở nơi cần mật độ cao nhất, thay cho một tấm silicon nguyên khối. Mô hình vẽ đơn giản thành một tấm.',
+    duong: [{loai: 'Tín hiệu', chain: ['GPU', 'μbump', 'Dây RDL / cầu LSI', 'μbump', 'HBM'], hi: 2},
+            {loai: 'Điện năng', chain: ['Substrate', 'C4 bumps', 'TSV interposer', 'μbump', 'GPU / HBM'], hi: 2}],
+    so: [['Công nghệ đóng gói', 'TSMC CoWoS-L', 'S5'], ['Số lớp dây / mật độ μbump', PEND, '']]},
+  lsi: {grp: 'Lớp 4 · Chi tiết', ten: 'Cầu silicon cục bộ (LSI)', en: 'Local Silicon Interconnect – CoWoS-L', layer: 4,
+    viTri: 'Nhúng trong interposer, ngay dưới ranh giới GPU↔HBM và dưới khe giữa hai đế GPU.',
+    vaiTro: 'Các mảnh silicon nhỏ mang dây dẫn cực mịn, chỉ đặt ở nơi cần mật độ kết nối cao nhất. Cách này cho phép gói chip lớn hơn giới hạn kích thước của một tấm interposer silicon nguyên khối.',
+    duong: [{loai: 'Tín hiệu', chain: ['GPU', 'μbump', 'Cầu LSI', 'μbump', 'HBM / đế còn lại'], hi: 2}], so: [['Công nghệ', 'CoWoS-L', 'S5'], ['Số lượng cầu trên B200', PEND, '']]},
+  rdl: {grp: 'Lớp 4 · Chi tiết', ten: 'Lớp dây phân phối (RDL)', en: 'Redistribution Layers', layer: 4,
+    viTri: 'Các lớp kim loại mỏng trong interposer.',
+    vaiTro: 'Định tuyến hàng nghìn đường tín hiệu song song từ PHY bộ nhớ trên đế GPU tới Base Logic Die của HBM, và các đường NV-HBI giữa hai đế.',
+    duong: [{loai: 'Tín hiệu', chain: ['Memory Controller', 'RDL', 'HBM'], hi: 1}], so: [['Số lớp / bước dây trên B200', PEND, '']]},
+  ubump: {grp: 'Lớp 4 · Chi tiết', ten: 'Micro-bumps (μbump)', en: 'Micro-bumps', layer: 4,
+    viTri: 'Mặt trên interposer, dưới đáy đế GPU và tháp HBM.',
+    vaiTro: 'Mối hàn cực nhỏ, bước rất mịn — mọi tín hiệu và dòng điện của GPU và HBM đều đi qua đây.',
+    duong: [{loai: 'Tín hiệu & nguồn', chain: ['Interposer', 'μbump', 'GPU / HBM'], hi: 1}], so: [['Bước / số lượng trên B200', PEND, '']]},
+  c4: {grp: 'Lớp 4 · Chi tiết', ten: 'C4 bumps', en: 'Controlled Collapse Chip Connection', layer: 4,
+    viTri: 'Mặt dưới interposer, hàn xuống package substrate.',
+    vaiTro: 'Bi hàn lớn hơn micro-bump, nối interposer với substrate; mang nguồn điện và tín hiệu I/O (PCIe, NVLink…) ra ngoài.',
+    duong: [{loai: 'Điện năng', chain: ['Substrate', 'C4', 'TSV interposer'], hi: 1}], so: [['Số lượng trên B200', PEND, '']]},
+  substrate: {grp: 'Lớp 5 / 5 · Dưới cùng', ten: 'Package Substrate & BGA', en: 'Package Substrate · BGA Balls · Decoupling Capacitors', layer: 5,
+    viTri: 'Đáy của gói chip; mặt dưới là lưới bi BGA hàn lên bo mạch/module.',
+    vaiTro: 'Tấm mạch hữu cơ nhiều lớp: "nới" bước chân cực mịn của C4 ra bước chân thô của BGA, chứa các mặt phẳng nguồn (power plane) dày để phân phối dòng điện rất lớn từ bộ ổn áp (VRM) trên bo mạch lên interposer. Tụ ổn áp đặt sát chip giữ điện áp lõi ổn định.',
+    duong: [{loai: 'Điện năng', chain: ['VRM trên bo', 'Mạch in bo mạch', 'BGA', 'Mặt phẳng nguồn substrate', 'Tụ ổn áp', 'C4 → Interposer'], hi: 3},
+            {loai: 'Tín hiệu I/O', chain: ['CPU / NIC', 'Bo mạch', 'BGA', 'Substrate', 'Interposer', 'GPU'], hi: 3}],
+    so: [['Số bi BGA / số lớp substrate (B200)', PEND, ''], ['Công suất thiết kế (B200)', PEND + ' (tùy hệ thống)', '']]},
+  bga: {grp: 'Lớp 5 · Chi tiết', ten: 'Bi hàn BGA', en: 'Ball Grid Array', layer: 5,
+    viTri: 'Lưới bi hàn phủ kín mặt dưới substrate.',
+    vaiTro: 'Hàn gói chip lên bo mạch. Một tỷ lệ lớn bi dành cho nguồn (VDD) và đất (GND) để dẫn dòng điện rất lớn với điện trở thấp; số còn lại cho tín hiệu PCIe/NVLink và điều khiển.',
+    duong: [{loai: 'Điện năng', chain: ['Bo mạch', 'BGA', 'Substrate'], hi: 1}], so: [['Số bi trên B200', PEND, '']]},
+  caps: {grp: 'Lớp 5 · Chi tiết', ten: 'Tụ ổn áp', en: 'Decoupling Capacitors', layer: 5,
+    viTri: 'Mặt trên substrate quanh interposer và mặt dưới (giữa lưới BGA).',
+    vaiTro: 'Như "bình chứa" điện tích ngay cạnh chip: cấp dòng tức thời khi hàng nghìn nhân chuyển trạng thái cùng lúc, chống sụt áp và lọc nhiễu nguồn.',
+    duong: [{loai: 'Điện năng', chain: ['Mặt phẳng nguồn', 'Tụ ổn áp', 'C4', 'Lõi GPU'], hi: 1}], so: [['Số lượng / giá trị trên B200', PEND, '']]},
+
+  /* ---------- CHẾ ĐỘ 2 ---------- */
+  m_io: {grp: 'Khối 1 / 4 · Biên đế', ten: 'GigaThread Engine & bộ điều khiển NVLink / PCIe', en: 'Front-end & I/O Controllers',
+    viTri: 'Dọc mép ngoài của đế (trong mô hình: cạnh trái); cạnh đối diện là giao diện NV-HBI sang đế thứ hai.',
+    vaiTro: 'Cửa ngõ của GPU: nhận lệnh và dữ liệu từ CPU (qua PCIe hoặc NVLink-C2C) và từ các GPU khác (qua NVLink), rồi GigaThread Engine phân phối công việc xuống các GPC.',
+    duong: [{loai: 'Tác vụ', chain: ['CPU / mạng', 'PCIe / NVLink', 'GigaThread', 'GPC', 'SM'], hi: 2}],
+    so: [['NVLink thế hệ 5 (B200)', '1,8 TB/s mỗi GPU (tổng hai chiều)', 'S1'], ['Kết nối CPU Grace (GB200)', 'NVLink-C2C 900 GB/s', 'S2'], ['Thế hệ PCIe trên B200', PEND, '']]},
+  gigathread: {grp: 'Khối 1 · Chi tiết', ten: 'GigaThread Engine', en: 'Bộ lập lịch toàn cục',
+    viTri: 'Biên đế, gần các bộ điều khiển I/O.',
+    vaiTro: 'Nhận kernel từ trình điều khiển, chia lưới thread (grid) thành các thread block và phát chúng tới những SM còn đủ tài nguyên; quản lý nhiều luồng công việc chạy đồng thời và chuyển ngữ cảnh.',
+    duong: [{loai: 'Tác vụ', chain: ['Driver / CPU', 'GigaThread', 'GPC', 'SM (warp)'], hi: 1}], so: [['Kích thước warp', '32 thread', 'S6'], ['Chi tiết B200', PEND, '']]},
+  nvlink: {grp: 'Khối 1 · Chi tiết', ten: 'Bộ điều khiển NVLink (thế hệ 5)', en: 'NVLink Controllers',
+    viTri: 'Biên đế.',
+    vaiTro: 'Liên kết điểm–điểm tốc độ cao nối GPU với GPU khác (qua NVLink Switch) trong cùng máy chủ hoặc cả tủ rack — trao đổi trọng số, gradient, kích hoạt khi huấn luyện/suy luận phân tán.',
+    duong: [{loai: 'Dữ liệu', chain: ['L2', 'NVLink', 'NVLink Switch', 'GPU khác'], hi: 1}],
+    so: [['Băng thông (B200)', '1,8 TB/s mỗi GPU', 'S1'], ['Miền NVLink GB200 NVL72', '72 GPU', 'S2']]},
+  pcie: {grp: 'Khối 1 · Chi tiết', ten: 'Bộ điều khiển PCIe', en: 'PCI Express Controller',
+    viTri: 'Biên đế.',
+    vaiTro: 'Giao tiếp với CPU máy chủ, card mạng và thiết bị lưu trữ: nạp lệnh, sao chép dữ liệu vào/ra bộ nhớ GPU.',
+    duong: [{loai: 'Dữ liệu', chain: ['CPU / NIC', 'PCIe', 'GigaThread / Copy Engine', 'HBM'], hi: 1}], so: [['Thế hệ PCIe trên B200', PEND, '']]},
+  m_gpc: {grp: 'Khối 2 / 4', ten: 'GPC – Graphics Processing Cluster', en: 'GPC → TPC → SM',
+    viTri: 'Chiếm phần lớn diện tích đế, xếp thành hai hàng hai bên dải L2 trung tâm.',
+    vaiTro: 'Mỗi GPC là một cụm xử lý gần như độc lập. GPC chứa nhiều TPC; mỗi TPC gồm 2 SM. Nhân bản GPC là cách GPU mở rộng sức tính toán song song.',
+    duong: [{loai: 'Tác vụ', chain: ['GigaThread', 'GPC', 'TPC', 'SM', 'Warp 32 thread'], hi: 1}],
+    so: [['GB202 (RTX Blackwell, chip đầy đủ)', '12 GPC · 96 TPC · 192 SM', 'S3'], ['Số GPC / TPC / SM của B200', PEND, ''], ['Trong mô hình', '8 GPC × 4 TPC × 2 SM (minh họa)', '']]},
+  raster: {grp: 'Khối 2 · Chi tiết', ten: 'Raster Engine (đầu GPC)', en: 'Khối đồ họa của GPC',
+    viTri: 'Đầu mỗi GPC.',
+    vaiTro: 'Trên GPU đồ họa, Raster Engine chuyển tam giác thành điểm ảnh (rasterization). Với tác vụ tính toán thuần (AI) khối này không tham gia.',
+    duong: [{loai: 'Đồ họa', chain: ['Hình học', 'Raster Engine', 'SM (đổ bóng điểm ảnh)'], hi: 1}], so: [['Có trên B200 hay không', PEND, '']]},
+  tpc: {grp: 'Khối 2 · Chi tiết', ten: 'TPC – Texture Processing Cluster', en: 'Cặp 2 SM',
+    viTri: 'Bên trong GPC.',
+    vaiTro: 'Nhóm 2 SM dùng chung một số tài nguyên; trên GPU đồ họa có thêm PolyMorph Engine xử lý hình học.',
+    duong: [{loai: 'Tác vụ', chain: ['GPC', 'TPC', 'SM ×2'], hi: 1}], so: [['SM / TPC (GB202)', '2', 'S3']]},
+  sm: {grp: 'Khối 2 · Chi tiết', ten: 'SM – Streaming Multiprocessor', en: 'Đơn vị xử lý cơ bản', smBtn: true,
+    viTri: 'Bên trong TPC (mỗi ô xanh là một SM).',
+    vaiTro: 'Mỗi SM nhận các warp (32 thread), lập lịch và thực thi chúng trên CUDA Cores, Tensor Cores, RT Core; dữ liệu tạm nằm trong Register File và L1/Shared Memory. Bấm "Phóng to SM" để bóc tách bên trong.',
+    duong: [{loai: 'Dữ liệu', chain: ['L2', 'L1 / Shared', 'Register File', 'CUDA / Tensor Cores', 'L1 → L2'], hi: 3}],
+    so: [['CUDA Cores / SM (GB202)', '128', 'S3'], ['Tensor Cores / SM (GB202)', '4 – thế hệ 5', 'S3'], ['RT Core / SM (GB202)', '1 – thế hệ 4', 'S3'], ['L1 / Shared / SM (GB202)', '128 KB', 'S3'], ['Cấu hình SM của B200', PEND, '']]},
+  m_l2: {grp: 'Khối 3 / 4 · Trung tâm', ten: 'L2 Cache & Memory Controllers', en: 'L2 Cache · Memory Controllers · HBM PHY',
+    viTri: 'L2 ở dải trung tâm đế; bộ điều khiển bộ nhớ và PHY HBM nằm ở mép trên/dưới, sát các tháp HBM.',
+    vaiTro: 'Trạm trung chuyển giữa các SM và HBM: L2 giữ dữ liệu dùng chung cho mọi SM, giảm số lần phải truy cập HBM; bộ điều khiển bộ nhớ sắp xếp yêu cầu đọc/ghi và điều khiển giao diện vật lý tới từng cụm HBM.',
+    duong: [{loai: 'Dữ liệu', chain: ['HBM', 'PHY', 'Memory Controller', 'L2', 'L1 của SM'], hi: 3}],
+    so: [['Dung lượng L2 – GB202 (đầy đủ)', '128 MB', 'S3'], ['Dung lượng L2 – B200', PEND, ''], ['Băng thông HBM3e (B200)', '8 TB/s', 'S1']]},
+  l2: {grp: 'Khối 3 · Chi tiết', ten: 'L2 Cache', en: 'Bộ nhớ đệm cấp 2 dùng chung',
+    viTri: 'Dải trung tâm đế, chia thành hai nửa nối bằng crossbar.',
+    vaiTro: 'SRAM dung lượng lớn dùng chung cho tất cả SM. Dữ liệu từ HBM được giữ tại đây để nhiều SM tái sử dụng; với B200, L2 của hai đế được giữ nhất quán qua NV-HBI.',
+    duong: [{loai: 'Dữ liệu', chain: ['Memory Controller', 'L2', 'Crossbar', 'SM'], hi: 1}], so: [['L2 B200', PEND, ''], ['L2 GB202 (đầy đủ)', '128 MB', 'S3']]},
+  mc: {grp: 'Khối 3 · Chi tiết', ten: 'Memory Controllers & HBM PHY', en: 'Bộ điều khiển bộ nhớ',
+    viTri: 'Mép đế, đối diện từng tháp HBM.',
+    vaiTro: 'Xếp hàng, gom nhóm các yêu cầu đọc/ghi; PHY phát/nhận tín hiệu điện qua micro-bumps và dây interposer tới Base Logic Die của HBM.',
+    duong: [{loai: 'Dữ liệu', chain: ['L2', 'Memory Controller', 'PHY', 'Interposer', 'HBM'], hi: 1}], so: [['Băng thông HBM3e (B200)', '8 TB/s', 'S1'], ['Số kênh bộ nhớ B200', PEND, '']]},
+  m_base: {grp: 'Khối 4 / 4 · Nền', ten: 'Nền đế silicon', en: 'Die substrate & power grid',
+    viTri: 'Đáy đế GPU, tiếp xúc micro-bumps.',
+    vaiTro: 'Tấm silicon chứa transistor và mạng lưới cấp nguồn, xung nhịp. Trong mô hình là mặt nền đặt các khối chức năng.',
+    duong: [{loai: 'Điện năng', chain: ['μbump', 'Lưới nguồn', 'Các khối logic'], hi: 1}], so: [['Tiến trình', 'TSMC 4NP', 'S1']]},
+  /* ---------- SM ---------- */
+  s_cuda: {grp: 'SM · Khối 1', ten: 'CUDA Cores (FP32 / INT32)', en: 'Nhân xử lý vô hướng',
+    viTri: 'Mỗi phân vùng xử lý (1/4 SM) có 32 nhân — ô xanh nhỏ.',
+    vaiTro: 'Thực hiện phép cộng/nhân số thực 32-bit (FP32) và số nguyên 32-bit (INT32). Cả warp 32 thread chạy cùng một lệnh trên 32 nhân (mô hình SIMT).',
+    them: 'Trên RTX Blackwell (GB202), toàn bộ 128 nhân/SM đều có thể chạy FP32 hoặc INT32 (hợp nhất), thay vì một nửa chỉ chạy FP32 như thế hệ Ada.',
+    duong: [{loai: 'Dữ liệu', chain: ['Register File', 'CUDA Cores', 'Register File'], hi: 1}],
+    so: [['CUDA Cores / SM (GB202)', '128 (4 × 32)', 'S3'], ['Cấu hình trên B200', PEND, '']]},
+  s_tensor: {grp: 'SM · Khối 2', ten: 'Tensor Cores (thế hệ 5) + Transformer Engine', en: 'Nhân nhân–cộng ma trận',
+    viTri: 'Mỗi phân vùng xử lý có 1 Tensor Core — khối vàng.',
+    vaiTro: 'Thực hiện phép nhân–cộng ma trận (MMA), phép toán lõi của mạng nơ-ron. Transformer Engine thế hệ 2 tự động chọn độ chính xác thấp (FP8, FP4) cho từng lớp với hệ số tỷ lệ vi mô (micro-tensor scaling) để tăng tốc mà vẫn giữ độ chính xác.',
+    duong: [{loai: 'Dữ liệu', chain: ['L1 / Shared', 'Register File', 'Tensor Core', 'Register File'], hi: 2}],
+    so: [['Định dạng (B200)', 'FP4, FP6, FP8, FP16/BF16, TF32, INT8, FP64', 'S1'], ['Transformer Engine', 'Thế hệ 2, micro-tensor scaling', 'S1'], ['Tensor Cores / SM (GB202)', '4', 'S3'], ['Số Tensor Cores của B200', PEND, '']]},
+  s_rt: {grp: 'SM · Khối 3', ten: 'RT Core (thế hệ 4) & Texture Units', en: 'Ray tracing & lấy mẫu texture',
+    viTri: 'Phía dưới SM, cạnh L1.',
+    vaiTro: 'RT Core tăng tốc dò tia: duyệt cây phân cấp khối bao (BVH) và kiểm tra giao cắt tia–tam giác, giải phóng CUDA Cores cho phép đổ bóng. Texture Units lấy mẫu và lọc ảnh texture cho đồ họa.',
+    duong: [{loai: 'Đồ họa', chain: ['SM phát tia', 'RT Core (BVH)', 'Kết quả giao cắt', 'CUDA Cores (shading)'], hi: 1}],
+    so: [['RT Core / SM (GB202)', '1 – thế hệ 4', 'S3'], ['Texture Units / SM (GB202)', '4', 'S3'], ['RT Core trên B200 (trung tâm dữ liệu)', PEND, '']]},
+  tex: {grp: 'SM · Chi tiết', ten: 'Texture Units', en: 'Bộ lấy mẫu texture',
+    viTri: 'Cạnh RT Core, gần L1.',
+    vaiTro: 'Đọc và lọc dữ liệu texture (song tuyến, dị hướng) cho đồ họa; cũng có thể đọc dữ liệu thông qua đường texture trong tính toán.',
+    duong: [{loai: 'Dữ liệu', chain: ['L1', 'Texture Units', 'Register File'], hi: 1}], so: [['Texture Units / SM (GB202)', '4', 'S3']]},
+  s_l1: {grp: 'SM · Khối 4', ten: 'L1 Data Cache / Shared Memory', en: 'SRAM trong SM',
+    viTri: 'Dải dài phía dưới các phân vùng xử lý, dùng chung cho cả SM.',
+    vaiTro: 'Bộ nhớ có độ trễ thấp nhất sau thanh ghi. Phần Shared Memory do lập trình viên quản lý để các thread trong cùng block trao đổi dữ liệu; phần còn lại làm L1 cache tự động. Tỷ lệ chia có thể cấu hình.',
+    duong: [{loai: 'Dữ liệu', chain: ['L2', 'L1 / Shared', 'Register File'], hi: 1}], so: [['Dung lượng / SM (GB202)', '128 KB', 'S3'], ['Dung lượng trên B200', PEND, '']]},
+  s_sched: {grp: 'SM · Khối 5', ten: 'Warp Scheduler, Dispatch & Register File', en: 'Lập lịch & thanh ghi',
+    viTri: 'Đầu mỗi phân vùng xử lý; trên cùng là L1 Instruction Cache.',
+    vaiTro: 'Mỗi chu kỳ, Warp Scheduler chọn một warp sẵn sàng và phát lệnh cho nhân thực thi; khi một warp chờ bộ nhớ, warp khác chạy ngay — đây là cách GPU che độ trễ. Register File giữ thanh ghi riêng của từng thread.',
+    duong: [{loai: 'Lệnh', chain: ['L1 I-Cache', 'Warp Scheduler', 'Dispatch', 'CUDA / Tensor Cores'], hi: 1}],
+    so: [['Phân vùng xử lý / SM (GB202)', '4', 'S3'], ['Kích thước warp', '32 thread', 'S6'], ['Register File (GB202)', '64 KB mỗi phân vùng', 'S3']]},
+  /* ---------- CHẾ ĐỘ 3 ---------- */
+  p_board: {grp: 'Ngoài gói chip', ten: 'Bo mạch & thiết bị ngoài', en: 'Baseboard · CPU · NIC · NVLink',
+    viTri: 'Dưới gói chip.',
+    vaiTro: 'Nguồn dữ liệu đầu vào (CPU, card mạng/lưu trữ) và đích của kết quả (NVLink Switch tới GPU khác, hoặc cổng hình ảnh với GPU đồ họa).',
+    duong: [{loai: 'Dữ liệu', chain: ['CPU / NIC', 'Bo mạch', 'BGA', 'GPU'], hi: 1}], so: [['NVLink-C2C (GB200, CPU Grace ↔ GPU)', '900 GB/s', 'S2']]},
+  cpu: {grp: 'Ngoài gói chip', ten: 'CPU / NIC – nguồn dữ liệu', en: 'Host CPU · Network Interface',
+    viTri: 'Trên bo mạch.', vaiTro: 'Gửi lệnh và dữ liệu (trọng số mô hình, batch đầu vào, dữ liệu cảnh đồ họa) tới GPU.',
+    duong: [{loai: 'Dữ liệu', chain: ['CPU / NIC', 'PCIe / NVLink-C2C', 'GPU'], hi: 0}], so: [['GB200: 1 CPU Grace + 2 GPU B200', 'NVLink-C2C 900 GB/s', 'S2']]},
+  nvport: {grp: 'Ngoài gói chip', ten: 'NVLink → GPU khác', en: 'NVLink Switch',
+    viTri: 'Đích xuất kết quả.', vaiTro: 'Kết quả (ví dụ gradient, kích hoạt) được gửi tới các GPU khác trong máy chủ hoặc tủ rack qua NVLink.',
+    duong: [{loai: 'Dữ liệu', chain: ['HBM / L2', 'NVLink', 'NVLink Switch', 'GPU khác'], hi: 2}], so: [['NVLink thế hệ 5 (B200)', '1,8 TB/s mỗi GPU', 'S1'], ['GB200 NVL72', '72 GPU trong một miền NVLink', 'S2']]},
+  disp: {grp: 'Ngoài gói chip', ten: 'Xuất tín hiệu hình ảnh', en: 'Display Output (GPU đồ họa)',
+    viTri: 'Đích xuất khung hình.', vaiTro: 'Với GPU đồ họa (ví dụ dòng RTX Blackwell), khung hình hoàn chỉnh được bộ xuất hình ảnh đọc từ bộ nhớ và đưa ra cổng màn hình. B200 trung tâm dữ liệu không dùng đường này.',
+    duong: [{loai: 'Hình ảnh', chain: ['Bộ nhớ khung hình', 'Display Engine', 'Màn hình'], hi: 1}], so: [['Chi tiết cổng xuất', PEND, '']]}
+};
+const ALIAS = {lid: 'ihs', dieA: 'dies', dieB: 'dies', dram: 'hbm', tsv_i: 'tsv', nvhbi_m: 'nvhbi', gpc: 'm_gpc', xbar: 'l2',
+  warp: 's_sched', regfile: 's_sched', icache: 's_sched', cuda: 's_cuda', tensor: 's_tensor', rt: 's_rt', l1: 's_l1',
+  p_sub: 'substrate', p_int: 'interposer', p_hbm: 'hbm', p_dies: 'dies', gt: 'gigathread'};
+const infoOf = id => INFO[id] || INFO[ALIAS[id]] || null;
+
+/* ===================== RENDERER / CẢNH ===================== */
+const app = $('#app'), canvas = $('#gl');
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true});
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight('#ffffff', '#c9c2bb', 0.9));
+const key = new THREE.DirectionalLight('#ffffff', 1.7); key.position.set(1.5, 2.5, 2.5); scene.add(key);
+const rim = new THREE.DirectionalLight('#dfe8ff', 0.8); rim.position.set(-2, 1, -2); scene.add(rim);
+
+const camera = new THREE.PerspectiveCamera(36, APPW / APPH, 0.1, 400);
+camera.setViewOffset(APPW, APPH, 22, 34, APPW, APPH);
+const labelR = new CSS2DRenderer(); labelR.setSize(APPW, APPH); $('#lbl').appendChild(labelR.domElement);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.screenSpacePanning = true;
+controls.minDistance = 2.5; controls.maxDistance = 70;
+
+function fit() {
+  const s = Math.min(innerWidth / APPW, innerHeight / APPH);
+  app.style.transform = `translate(${(innerWidth - APPW * s) / 2}px,${(innerHeight - APPH * s) / 2}px) scale(${s})`;
+  renderer.setPixelRatio(Math.min(devicePixelRatio * s, 2));
+  renderer.setSize(APPW, APPH, false);
+}
+addEventListener('resize', fit); fit();
+
+/* ===================== VẬT LIỆU ===================== */
+function std(c, o = {}) {
+  const m = new THREE.MeshStandardMaterial({color: c, roughness: 0.55, metalness: 0, envMapIntensity: 0.6,
+    side: o.transparent ? THREE.FrontSide : THREE.DoubleSide, ...o});
+  m.userData.op = m.transparent ? m.opacity : 1; m.userData.tr0 = m.transparent; return m;
+}
+const tra = (c, op, o = {}) => std(c, {transparent: true, opacity: op, depthWrite: false, ...o});
+function eachMat(obj, fn) {
+  obj.traverse(o => { if (!o.isMesh) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => fn(m, o)); });
+}
+function setOpacity(obj, f) {
+  eachMat(obj, m => {
+    if (m.isShaderMaterial) { m.uniforms.uA.value = m.userData.a0 * f; return; }
+    const v = m.userData.op * f; m.opacity = v;
+    const tr = m.userData.tr0 || v < 0.995;
+    if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }
+    m.depthWrite = !tr;
+  });
+}
+function setGlow(obj, col, k) { eachMat(obj, m => { if (m.emissive) m.emissive.copy(col).multiplyScalar(k); }); }
+const matsOf = obj => { const a = []; eachMat(obj, m => { if (m.emissive && !a.includes(m)) a.push(m); }); return a; };
+
+/* ===================== HÌNH HỌC TIỆN ÍCH ===================== */
+const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+function mesh(geo, mat, x = 0, y = 0, z = 0, sub) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (sub) m.userData.sub = sub; return m; }
+function ring(ow, od, iw, idp, h, mat, y, sub) {
+  const g = new THREE.Group(), tw = (ow - iw) / 2, td = (od - idp) / 2;
+  g.add(mesh(B(ow, h, td), mat, 0, y, (od - td) / 2, sub), mesh(B(ow, h, td), mat, 0, y, -(od - td) / 2, sub),
+        mesh(B(tw, h, idp), mat, (ow - tw) / 2, y, 0, sub), mesh(B(tw, h, idp), mat, -(ow - tw) / 2, y, 0, sub));
+  return g;
+}
+function inst(geo, mat, list, sub) {
+  const im = new THREE.InstancedMesh(geo, mat, list.length), d = new THREE.Object3D();
+  list.forEach((p, i) => { d.position.set(p[0], p[1], p[2]); d.rotation.set(0, p[3] || 0, 0); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
+  im.computeBoundingSphere(); im.userData.sub = sub; return im;
+}
+
+/* ===================== CHẾ ĐỘ 1: GÓI CHIP ===================== */
+const HX = [-2.6, -0.9, 0.9, 2.6], HZ = [-2.25, 2.25], DIE_X = [-1.75, 1.75];
+
+function dieTex() {
+  const W = 660, H = 600, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#8598b4'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#e6cdb0'; g.fillRect(10, 200, 46, 200);              // GigaThread (mép ngoài)
+  g.fillStyle = '#9fd1b0'; g.fillRect(10, 50, 46, 130); g.fillRect(10, 420, 46, 130); // NVLink / PCIe
+  g.fillStyle = '#e8c27a'; g.fillRect(W - 30, 40, 22, H - 80);         // NV-HBI (mép trong)
+  g.fillStyle = '#a9cdd5'; [80, 350].forEach(x => { g.fillRect(x, 10, 230, 32); g.fillRect(x, H - 42, 230, 32); }); // MC / PHY
+  g.fillStyle = '#c3a8dc'; g.fillRect(72, 266, 548, 68);               // L2
+  [[54, 252], [348, 546]].forEach(([y0, y1]) => {
+    for (let i = 0; i < 4; i++) {
+      const x = 72 + i * 138, w = 128;
+      g.fillStyle = '#b2c2d6'; g.fillRect(x, y0, w, y1 - y0);
+      g.fillStyle = '#9fc3e0';
+      for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) g.fillRect(x + 6 + a * 30.5, y0 + 8 + b * 47, 25, 38);
+    }
+  });
+  g.strokeStyle = 'rgba(40,50,70,.25)'; g.lineWidth = 2; g.strokeRect(1, 1, W - 2, H - 2);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+function buildSubstrate() {
+  const g = new THREE.Group();
+  g.add(mesh(B(11, 0.45, 9), std('#a9c4a0', {roughness: 0.75}), 0, 0, 0));
+  g.add(mesh(B(10.9, 0.02, 8.9), std('#93b78b', {roughness: 0.6}), 0, 0.235, 0));
+  const balls = [];
+  for (let x = -5.1; x <= 5.11; x += 0.4) for (let z = -4.1; z <= 4.11; z += 0.4) {
+    if (Math.abs(x) < 1.3 && Math.abs(z) < 1.0) continue; balls.push([x, -0.31, z]);
+  }
+  g.add(inst(new THREE.SphereGeometry(0.13, 12, 8), std('#cfd4d8', {metalness: 0.35, roughness: 0.35}), balls, 'bga'));
+  const caps = [];
+  for (let z = -3; z <= 3.01; z += 0.75) { caps.push([4.15, 0.31, z, Math.PI / 2]); caps.push([-4.15, 0.31, z, Math.PI / 2]); }
+  for (let x = -3.5; x <= 3.51; x += 0.875) { caps.push([x, 0.31, 3.4, 0]); caps.push([x, 0.31, -3.4, 0]); }
+  for (let x = -1.0; x <= 1.01; x += 0.5) for (let z = -0.6; z <= 0.61; z += 0.4) caps.push([x, -0.31, z, 0]);
+  const ends = [];
+  caps.forEach(c => { const dx = Math.cos(c[3]) * 0.17, dz = -Math.sin(c[3]) * 0.17; ends.push([c[0] + dx, c[1], c[2] + dz, c[3]], [c[0] - dx, c[1], c[2] - dz, c[3]]); });
+  g.add(inst(B(0.3, 0.16, 0.18), std('#c9a27a', {roughness: 0.5}), caps, 'caps'));
+  g.add(inst(B(0.05, 0.17, 0.19), std('#dcdfe2', {metalness: 0.4, roughness: 0.3}), ends, 'caps'));
+  return g;
+}
+function buildInterposer() {
+  const g = new THREE.Group();
+  g.add(mesh(B(7.4, 0.3, 6.0), tra('#c3cdd9', 0.5, {roughness: 0.35}), 0, 0.47, 0));
+  const lsiM = tra('#b9a6d8', 0.85);
+  HX.forEach(x => HZ.forEach(z => g.add(mesh(B(1.1, 0.1, 0.7), lsiM, x, 0.5, Math.sign(z) * 1.6, 'lsi'))));
+  g.add(mesh(B(0.9, 0.1, 2.6), lsiM, 0, 0.5, 0, 'lsi'));
+  const wires = [];
+  HX.forEach(x => HZ.forEach(z => { for (let k = 0; k < 7; k++) wires.push([x - 0.45 + k * 0.15, 0.585, Math.sign(z) * 1.7]); }));
+  g.add(inst(B(0.04, 0.025, 1.3), std('#c98d55', {roughness: 0.4, metalness: 0.2}), wires, 'rdl'));
+  const hw = []; for (let k = 0; k < 12; k++) hw.push([0, 0.585, -1.1 + k * 0.2, Math.PI / 2]);
+  g.add(inst(B(0.04, 0.025, 1.4), std('#d9b26a', {roughness: 0.4}), hw, 'rdl'));
+  const tsv = []; for (let x = -3.3; x <= 3.31; x += 0.6) for (let z = -2.7; z <= 2.71; z += 0.6) tsv.push([x, 0.47, z]);
+  g.add(inst(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 6), std('#d9b26a', {roughness: 0.4}), tsv, 'tsv_i'));
+  const c4 = []; for (let x = -3.5; x <= 3.51; x += 0.35) for (let z = -2.8; z <= 2.81; z += 0.35) c4.push([x, 0.272, z]);
+  g.add(inst(new THREE.SphereGeometry(0.055, 8, 6), std('#c7ccd1', {metalness: 0.35, roughness: 0.35}), c4, 'c4'));
+  const ub = [];
+  DIE_X.forEach(dx => { for (let x = dx - 1.5; x <= dx + 1.51; x += 0.3) for (let z = -1.35; z <= 1.36; z += 0.3) ub.push([x, 0.645, z]); });
+  HX.forEach(hx => HZ.forEach(hz => { for (let x = hx - 0.6; x <= hx + 0.61; x += 0.3) for (let z = hz - 0.45; z <= hz + 0.46; z += 0.3) ub.push([x, 0.645, z]); }));
+  g.add(inst(new THREE.CylinderGeometry(0.035, 0.035, 0.05, 6), std('#d4d8dc', {metalness: 0.35, roughness: 0.3}), ub, 'ubump'));
+  return g;
+}
+function buildHBM() {
+  const g = new THREE.Group();
+  const baseM = std('#aab4c0', {roughness: 0.45}), dA = tra('#9fc3e0', 0.62, {roughness: 0.35}), dB = tra('#b8d4ea', 0.62, {roughness: 0.35});
+  const tsvs = [];
+  HX.forEach(x => HZ.forEach(z => {
+    g.add(mesh(B(1.45, 0.08, 1.15), baseM, x, 0.71, z, 'basedie'));
+    for (let i = 0; i < 8; i++) g.add(mesh(B(1.45, 0.038, 1.15), i % 2 ? dB : dA, x, 0.772 + i * 0.045, z, 'dram'));
+    for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) tsvs.push([x - 0.45 + a * 0.3, 0.92, z - 0.3 + b * 0.3]);
+  }));
+  g.add(inst(new THREE.CylinderGeometry(0.028, 0.028, 0.42, 8), std('#d9b26a', {roughness: 0.35, metalness: 0.2}), tsvs, 'tsv'));
+  return g;
+}
+const DIE_TEX = dieTex();
+function buildDies() {
+  const g = new THREE.Group();
+  DIE_X.forEach((x, i) => {
+    const side = std('#7f93ae', {roughness: 0.4}), top = std('#ffffff', {map: DIE_TEX, roughness: 0.45});
+    const m = new THREE.Mesh(B(3.3, 0.42, 3.0), [side, side, top, side, side, side]);
+    m.position.set(x, 0.88, 0); if (i === 1) m.rotation.y = Math.PI; m.userData.sub = i ? 'dieB' : 'dieA'; g.add(m);
+  });
+  g.add(mesh(B(0.2, 0.16, 2.6), std('#e8c27a', {roughness: 0.35}), 0, 0.8, 0, 'nvhbi'));
+  return g;
+}
+function buildIHS() {
+  const g = new THREE.Group();
+  g.add(mesh(B(7.2, 0.04, 5.9), tra('#efe6d2', 0.7), 0, 1.14, 0, 'tim'));
+  const lidM = tra('#cfc8bf', 0.5, {roughness: 0.3, metalness: 0.2});
+  g.add(mesh(B(9.2, 0.24, 7.6), lidM, 0, 1.28, 0, 'lid'));
+  g.add(ring(9.2, 7.6, 8.8, 7.2, 0.935, lidM, 0.6925, 'lid'));
+  g.add(ring(10.6, 8.6, 9.6, 8.0, 0.4, std('#b3bac1', {roughness: 0.35, metalness: 0.35}), 0.425, 'stiff'));
+  return g;
+}
+
+/* ===================== CHẾ ĐỘ 2: VI KIẾN TRÚC ===================== */
+const GPC_POS = []; for (const z of [2.35, -2.35]) for (const x of [-3.45, -1.15, 1.15, 3.45]) GPC_POS.push([x, z]);
+const MSM = [];
+function buildMBase() {
+  const g = new THREE.Group();
+  g.add(mesh(B(12, 0.4, 10), std('#8a9db8', {roughness: 0.5}), 0, 0.2, 0));
+  g.add(ring(12, 10, 11.8, 9.8, 0.02, std('#a7b7cc'), 0.41));
+  return g;
+}
+function buildML2() {
+  const g = new THREE.Group(), l2m = std('#c3a8dc', {roughness: 0.45}), mcm = std('#a9cdd5', {roughness: 0.45});
+  g.add(mesh(B(4.4, 0.25, 1.3), l2m, -2.35, 0.525, 0, 'l2'), mesh(B(4.4, 0.25, 1.3), l2m, 2.35, 0.525, 0, 'l2'));
+  g.add(mesh(B(0.3, 0.18, 0.8), std('#b49bd0'), 0, 0.49, 0, 'xbar'));
+  const lane = tra('#c3a8dc', 0.6);
+  for (const x of [-2.3, 2.3]) for (const z of [-4.45, 4.45]) {
+    g.add(mesh(B(2.4, 0.25, 0.7), mcm, x, 0.525, z, 'mc'));
+    for (const o of [-0.6, 0.6]) g.add(mesh(B(0.12, 0.05, 3.4), lane, x + o, 0.43, Math.sign(z) * 2.4, 'mc'));
+  }
+  return g;
+}
+function buildMGPC() {
+  const g = new THREE.Group(), gm = std('#c4d0de', {roughness: 0.6}), rm = std('#e6cdb0'), tm = std('#b2c2d6');
+  GPC_POS.forEach(([gx, gz]) => {
+    const gg = new THREE.Group(); gg.position.set(gx, 0, gz); if (gz < 0) gg.rotation.y = Math.PI;
+    gg.add(mesh(B(2.1, 0.12, 3.2), gm, 0, 0.46, 0, 'gpc'));
+    gg.add(mesh(B(1.9, 0.12, 0.32), rm, 0, 0.58, 1.36, 'raster'));
+    for (const tz of [0.5, -0.85]) for (const tx of [-0.48, 0.48]) {
+      gg.add(mesh(B(0.92, 0.06, 1.3), tm, tx, 0.55, tz, 'tpc'));
+      for (const sz of [0.31, -0.31]) { const m = mesh(B(0.8, 0.16, 0.56), std('#9fc3e0', {roughness: 0.45}), tx, 0.66, tz + sz, 'sm'); m.userData.ph = Math.random() * 6.28; gg.add(m); MSM.push(m); }
+    }
+    g.add(gg);
+  });
+  return g;
+}
+function buildMIO() {
+  const g = new THREE.Group();
+  g.add(mesh(B(1.0, 0.35, 2.4), std('#e6cdb0'), -5.35, 0.58, 0, 'gigathread'));
+  const nv = std('#9fd1b0');
+  for (const z of [2.3, 3.9, -2.3]) g.add(mesh(B(1.0, 0.28, 1.3), nv, -5.35, 0.55, z, 'nvlink'));
+  g.add(mesh(B(1.0, 0.28, 1.3), std('#d4dca3'), -5.35, 0.55, -3.9, 'pcie'));
+  g.add(mesh(B(0.7, 0.28, 8.6), std('#e8c27a'), 5.45, 0.55, 0, 'nvhbi_m'));
+  return g;
+}
+/* ---- SM phóng to ---- */
+const PART_C = [[-1.9, -2.4], [1.9, -2.4], [-1.9, 0.75], [1.9, 0.75]];
+function buildSBase() {
+  const g = new THREE.Group();
+  g.add(mesh(B(8, 0.25, 10), std('#dde4ec', {roughness: 0.6}), 0, 0.125, 0));
+  const pm = tra('#b9c6d6', 0.6);
+  PART_C.forEach(([x, z]) => g.add(mesh(B(3.6, 0.02, 3.05), pm, x, 0.26, z)));
+  return g;
+}
+function buildSSched() {
+  const g = new THREE.Group(), wm = std('#e6cdb0'), rm = std('#d8c7e8');
+  g.add(mesh(B(7.4, 0.16, 0.5), wm, 0, 0.33, -4.4, 'icache'));
+  PART_C.forEach(([px, pz]) => { g.add(mesh(B(3.4, 0.18, 0.42), wm, px, 0.34, pz - 1.2, 'warp')); g.add(mesh(B(3.4, 0.22, 0.48), rm, px, 0.36, pz - 0.66, 'regfile')); });
+  return g;
+}
+function buildSCuda() {
+  const g = new THREE.Group(), m = std('#9fc3e0', {roughness: 0.45});
+  PART_C.forEach(([px, pz]) => {
+    const l = []; for (let c = 0; c < 8; c++) for (let r = 0; r < 4; r++) l.push([px - 1.65 + c * 0.3, 0.42, pz - 0.2 + r * 0.38]);
+    g.add(inst(B(0.24, 0.3, 0.3), m, l, 'cuda'));
+  });
+  return g;
+}
+function buildSTensor() {
+  const g = new THREE.Group(), m = std('#e8c27a', {roughness: 0.4});
+  PART_C.forEach(([px, pz]) => g.add(mesh(B(1.0, 0.5, 1.25), m, px + 1.2, 0.5, pz + 0.38, 'tensor')));
+  return g;
+}
+function buildSRT() {
+  const g = new THREE.Group(), tm = std('#d4dca3');
+  g.add(mesh(B(2.6, 0.45, 0.9), std('#9fd1b0'), -2.2, 0.475, 4.15, 'rt'));
+  for (let i = 0; i < 4; i++) g.add(mesh(B(0.75, 0.3, 0.6), tm, 0.55 + i * 0.95, 0.4, 4.15, 'tex'));
+  return g;
+}
+function buildSL1() { const g = new THREE.Group(); g.add(mesh(B(7.4, 0.32, 0.75), std('#a9cdd5'), 0, 0.41, 2.95, 'l1')); return g; }
+
+/* ===================== CHẾ ĐỘ 3: PIPELINE ===================== */
+const Y = {board: -0.6, subB: -0.3, subT: 0.3, intB: 1.1, intM: 1.27, intT: 1.45, hbm: 2.5, top: 2.8};
+const PSM = [], TAG = {};
+function buildPBoard() {
+  const g = new THREE.Group();
+  g.add(mesh(B(19, 0.12, 13), std('#e3e8de', {roughness: 0.8}), 0, -0.78, 0));
+  const cpu = mesh(B(1.8, 0.7, 1.4), std('#c3a8dc'), -7.6, -0.37, 3, 'cpu');
+  const nvp = mesh(B(1.6, 0.5, 1.2), std('#9fd1b0'), -7.4, -0.47, -3, 'nvport');
+  const dsp = mesh(B(1.6, 0.5, 1.2), std('#d4dca3'), 7.4, -0.47, 3, 'disp');
+  g.add(cpu, nvp, dsp); TAG.cpu = cpu; TAG.nvport = nvp; TAG.disp = dsp;
+  return g;
+}
+function buildPSub() { const g = buildSubstrate(); TAG.sub = g; return g; }
+function buildPInt() { const g = buildInterposer(); g.position.y = 0.8; TAG.int = g; const w = new THREE.Group(); w.add(g); return w; }
+function buildPHbm() { const g = buildHBM(); g.position.y = 1.6; TAG.hbm = g; const w = new THREE.Group(); w.add(g); return w; }
+function buildPDies() {
+  const w = new THREE.Group(), g = buildDies(); g.position.y = 1.6; w.add(g);
+  TAG.nvhbi = g.children.find(o => o.userData.sub === 'nvhbi');
+  const l2g = new THREE.Group(), gtg = new THREE.Group(), mcg = new THREE.Group(), smg = new THREE.Group();
+  DIE_X.forEach((dx, i) => {
+    const s = i ? 1 : -1, cx = dx - s * 0.05;
+    l2g.add(mesh(B(2.6, 0.05, 0.42), std('#c3a8dc'), cx, 1.115, 0, 'l2'));
+    gtg.add(mesh(B(0.32, 0.07, 1.1), std('#e6cdb0'), dx + s * 1.45, 1.12, 0, 'gt'));
+    for (const o of [-0.85, 0.85]) for (const z of [-1.33, 1.33]) mcg.add(mesh(B(1.2, 0.05, 0.22), std('#a9cdd5'), dx + o, 1.115, z, 'mc'));
+    for (let c = 0; c < 6; c++) for (const z of [-0.95, -0.55, 0.55, 0.95]) {
+      const m = mesh(B(0.36, 0.06, 0.32), std('#9fc3e0'), cx + (c - 2.5) * 0.43, 1.12, z, 'sm');
+      m.userData.ph = Math.random() * 6.28; m.userData.die = i; smg.add(m); PSM.push(m);
+    }
+  });
+  g.add(l2g, gtg, mcg, smg); TAG.l2 = l2g; TAG.gt = gtg; TAG.mc = mcg; TAG.sm = smg;
+  return w;
+}
+
+/* ===================== KHAI BÁO BỘ PHẬN ===================== */
+const PARTS = {
+  pkg: [
+    {id: 'ihs', ten: 'Nắp tản nhiệt & khung gia cường', en: 'IHS / Stiffener Frame', short: '1 · IHS', mau: '#cfc8bf', build: buildIHS, dist: 6.0, order: 1, xray: 0.22},
+    {id: 'dies', ten: 'Đế tính toán GPU ×2', en: 'GPU Compute Dies + NV-HBI', short: '2 · GPU Dies', mau: '#7f93ae', build: buildDies, dist: 4.2, order: 2},
+    {id: 'hbm', ten: 'Cụm bộ nhớ HBM3e ×8', en: 'HBM Stacks · TSV · Base Die', short: '3 · HBM', mau: '#9fc3e0', build: buildHBM, dist: 2.6, order: 3},
+    {id: 'interposer', ten: 'Silicon Interposer', en: 'CoWoS-L · RDL · μbump · C4', short: '4 · Interposer', mau: '#b9a6d8', build: buildInterposer, dist: 1.3, order: 4, xray: 0.7},
+    {id: 'substrate', ten: 'Package Substrate & BGA', en: 'Substrate · BGA · Tụ ổn áp', short: '5 · Substrate', mau: '#a9c4a0', build: buildSubstrate, dist: 0, order: 5, xray: 0.45}
+  ],
+  micro: [
+    {id: 'm_io', ten: 'GigaThread & NVLink / PCIe', en: 'Front-end & I/O Controllers', short: '1 · GigaThread & I/O', mau: '#e6cdb0', build: buildMIO, dist: 4.3, order: 1},
+    {id: 'm_gpc', ten: 'GPC → TPC → SM', en: 'Graphics Processing Clusters', short: '2 · GPC / SM', mau: '#9fc3e0', build: buildMGPC, dist: 2.8, order: 2, xray: 0.35},
+    {id: 'm_l2', ten: 'L2 Cache & Memory Controllers', en: 'L2 · MC · HBM PHY', short: '3 · L2 & MC', mau: '#c3a8dc', build: buildML2, dist: 1.3, order: 3},
+    {id: 'm_base', ten: 'Nền đế silicon', en: 'Die substrate', short: '4 · Nền silicon', mau: '#8a9db8', build: buildMBase, dist: 0, order: 4, xray: 0.4}
+  ],
+  sm: [
+    {id: 's_cuda', ten: 'CUDA Cores (FP32/INT32)', en: '4 × 32 nhân', short: '1 · CUDA Cores', mau: '#9fc3e0', build: buildSCuda, dist: 2.6, order: 1},
+    {id: 's_tensor', ten: 'Tensor Cores + Transformer Engine', en: 'Thế hệ 5 · FP4/FP8/FP16', short: '2 · Tensor Cores', mau: '#e8c27a', build: buildSTensor, dist: 3.5, order: 2},
+    {id: 's_rt', ten: 'RT Core & Texture Units', en: 'Ray tracing', short: '3 · RT Core', mau: '#9fd1b0', build: buildSRT, dist: 1.9, order: 3},
+    {id: 's_l1', ten: 'L1 Data Cache / Shared Memory', en: 'SRAM dùng chung trong SM', short: '4 · L1 / Shared', mau: '#a9cdd5', build: buildSL1, dist: 1.0, order: 4},
+    {id: 's_sched', ten: 'Warp Scheduler & Register File', en: 'Lập lịch · thanh ghi · I-Cache', short: '5 · Scheduler', mau: '#e6cdb0', build: buildSSched, dist: 4.4, order: 5}
+  ],
+  pipe: [
+    {id: 'p_board', ten: 'Bo mạch, CPU/NIC, NVLink', en: 'Nguồn & đích dữ liệu', mau: '#c3a8dc', build: buildPBoard, dist: 0, base: 1},
+    {id: 'p_sub', ten: 'Package Substrate', en: 'BGA · tụ ổn áp', mau: '#a9c4a0', build: buildPSub, dist: 0, base: 0.45},
+    {id: 'p_int', ten: 'Silicon Interposer', en: 'CoWoS-L', mau: '#b9a6d8', build: buildPInt, dist: 0, base: 0.6},
+    {id: 'p_hbm', ten: 'HBM3e ×8', en: 'Bộ nhớ', mau: '#9fc3e0', build: buildPHbm, dist: 0, base: 1},
+    {id: 'p_dies', ten: 'GPU Dies: L2 · GigaThread · SM', en: 'Hai đế + NV-HBI', mau: '#7f93ae', build: buildPDies, dist: 0, base: 0.92}
+  ]
+};
+const G = {pkg: new THREE.Group(), micro: new THREE.Group(), sm: new THREE.Group(), pipe: new THREE.Group()};
+Object.values(G).forEach(g => scene.add(g));
+const PBYID = {};
+for (const k in PARTS) PARTS[k].forEach(p => {
+  p.obj = p.build(); p.e = 0; p.te = 0; p.mode = k;
+  p.obj.traverse(o => { o.userData.pid = p.id; });
+  G[k].add(p.obj); PBYID[p.id] = p;
+});
+G.sm.add(buildSBase());
+scene.updateMatrixWorld(true);
+MSM.forEach(m => { m.userData.p0 = m.getWorldPosition(new V3()); });
+
+/* ===================== NHÃN / HOTSPOT ===================== */
+const LBL = [];
+function addLabel(pid, pos, text, small, sub, kind = 'hot') {
+  const p = PBYID[pid], el = document.createElement('div');
+  el.className = 'lb ' + kind; el.style.setProperty('--c', p.mau);
+  el.innerHTML = `<i></i><span>${text}${small ? `<small>${small}</small>` : ''}</span>`;
+  el.addEventListener('pointerdown', e => e.stopPropagation());
+  el.addEventListener('click', e => { e.stopPropagation(); stopTour(); select(pid, sub || null, true); });
+  const o = new CSS2DObject(el); o.position.set(...pos); o.center.set(0, 0.5); p.obj.add(o);
+  LBL.push({o, el, pid, sub: sub || null, kind});
+}
+// Chế độ 1
+addLabel('ihs', [-4.6, 1.42, 3.8], '1 · IHS & khung gia cường', 'Integrated Heat Spreader', null, 'part');
+addLabel('ihs', [3.2, 1.16, 2.9], 'TIM', 'vật liệu dẫn nhiệt', 'tim');
+addLabel('ihs', [5.3, 0.62, -4.3], 'Khung gia cường', 'Stiffener', 'stiff');
+addLabel('dies', [-3.4, 1.1, 1.5], '2 · GPU Compute Dies ×2', 'Đế A + Đế B', null, 'part');
+addLabel('dies', [0, 0.95, 1.3], 'NV-HBI', '10 TB/s (B200)', 'nvhbi');
+addLabel('hbm', [2.6, 1.12, 2.82], '3 · HBM3e ×8', 'tháp DRAM xếp chồng', null, 'part');
+addLabel('hbm', [-2.6, 1.13, -2.4], 'TSV', 'Through-Silicon Via', 'tsv');
+addLabel('hbm', [-0.2, 0.71, -2.82], 'Base Logic Die', null, 'basedie');
+addLabel('interposer', [-3.7, 0.62, 2.6], '4 · Silicon Interposer', 'CoWoS-L', null, 'part');
+addLabel('interposer', [3.15, 0.67, -1.35], 'Micro-bumps', null, 'ubump');
+addLabel('interposer', [0.45, 0.55, -1.6], 'Cầu LSI / dây RDL', null, 'lsi');
+addLabel('interposer', [3.5, 0.27, 2.8], 'C4 bumps', null, 'c4');
+addLabel('substrate', [-5.5, 0.2, 4.5], '5 · Package Substrate', 'BGA · tụ ổn áp', null, 'part');
+addLabel('substrate', [5.1, -0.36, 4.1], 'Bi BGA', null, 'bga');
+addLabel('substrate', [4.15, 0.36, -3], 'Tụ ổn áp', 'decoupling', 'caps');
+// Chế độ 2
+addLabel('m_io', [-5.35, 0.8, 0], 'GigaThread Engine', null, 'gigathread');
+addLabel('m_io', [-5.35, 0.72, 3.1], 'NVLink', 'thế hệ 5', 'nvlink');
+addLabel('m_io', [-5.35, 0.72, -3.9], 'PCIe', null, 'pcie');
+addLabel('m_io', [5.45, 0.72, -3.6], 'NV-HBI', '→ đế thứ hai', 'nvhbi_m');
+addLabel('m_gpc', [-4.5, 0.6, 3.95], 'GPC ×8', '(số lượng minh họa)', null, 'part');
+addLabel('m_gpc', [-1.15 + 0.94, 0.6, 2.35 + 0.5], 'TPC', '2 SM', 'tpc');
+addLabel('m_gpc', [1.15 + 0.88, 0.75, 2.35 + 0.81], 'SM', 'click → Phóng to', 'sm');
+addLabel('m_gpc', [3.45, 0.66, 3.75], 'Raster Engine', null, 'raster');
+addLabel('m_l2', [-2.35, 0.68, 0], 'L2 Cache', 'dải trung tâm', 'l2');
+addLabel('m_l2', [2.3, 0.68, 4.45], 'Memory Controller + HBM PHY', null, 'mc');
+addLabel('m_base', [5.6, 0.42, 4.7], 'Nền silicon', null, null, 'part');
+// SM
+addLabel('s_cuda', [-3.55, 0.6, -2.4], 'CUDA Cores', '32 / phân vùng', null, 'part');
+addLabel('s_tensor', [1.9 + 1.7, 0.78, -2.0], 'Tensor Core', 'thế hệ 5', null, 'part');
+addLabel('s_rt', [-3.5, 0.72, 4.15], 'RT Core', 'thế hệ 4', null, 'part');
+addLabel('s_rt', [3.5, 0.58, 4.4], 'Texture Units', null, 'tex');
+addLabel('s_l1', [3.7, 0.6, 2.95], 'L1 / Shared Memory', null, null, 'part');
+addLabel('s_sched', [-3.7, 0.45, -3.6], 'Warp Scheduler', null, 'warp');
+addLabel('s_sched', [3.7, 0.5, -3.06], 'Register File', null, 'regfile');
+addLabel('s_sched', [3.7, 0.42, -4.4], 'L1 Instruction Cache', null, 'icache');
+// Pipeline
+addLabel('p_board', [-7.6, 0.0, 3], 'CPU / NIC', 'nguồn dữ liệu', 'cpu');
+addLabel('p_board', [-7.4, -0.2, -3], 'NVLink → GPU khác', null, 'nvport');
+addLabel('p_board', [7.4, -0.2, 3], 'Xuất hình ảnh', '(GPU đồ họa)', 'disp');
+addLabel('p_sub', [-5.5, 0.2, 4.5], 'Substrate', null);
+addLabel('p_int', [-3.7, 1.42, 2.6], 'Interposer', null);
+addLabel('p_hbm', [2.6, 2.72, 2.82], 'HBM3e', null);
+addLabel('p_dies', [-3.25, 2.8, 0], 'GigaThread', null, 'gt');
+addLabel('p_dies', [-1.0, 2.76, 0], 'L2', null, 'l2');
+addLabel('p_dies', [2.35, 2.78, -0.95], 'SM', null, 'sm');
+addLabel('p_dies', [0, 2.6, 1.3], 'NV-HBI', null, 'nvhbi');
+addLabel('p_dies', [2.6, 2.75, -1.33], 'Memory Ctrl', null, 'mc');
+
+/* ===================== HẠT DỮ LIỆU ===================== */
+const PMAX = 1400;
+const pPos = new Float32Array(PMAX * 3), pCol = new Float32Array(PMAX * 3);
+for (let i = 0; i < PMAX; i++) pPos[i * 3 + 1] = -999;
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+function dotTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,1)'); gr.addColorStop(0.72, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const pMat = new THREE.PointsMaterial({size: 0.22, map: dotTex(), vertexColors: true, transparent: true, depthWrite: false, alphaTest: 0.04, sizeAttenuation: true});
+const points = new THREE.Points(pGeo, pMat); points.frustumCulled = false; points.renderOrder = 20; scene.add(points);
+const PT = []; for (let i = 0; i < PMAX; i++) PT.push({on: false, path: null, d: 0, flow: null});
+let flows = [];
+const _c = new THREE.Color();
+function mkPath(pts) { return {pts, res: pts.map(() => new V3()), cum: new Float32Array(pts.length), len: 0}; }
+function mkFlow(key, list, rate, speed) { return {key, col: new THREE.Color(COL[key]), paths: list.map(mkPath), rate, speed, acc: 0}; }
+function resolvePath(p) {
+  let L = 0;
+  for (let i = 0; i < p.pts.length; i++) {
+    const s = p.pts[i], v = p.res[i].set(s[1], s[2], s[3]);
+    if (s[0]) v.add(PBYID[s[0]].obj.position);
+    if (i) L += v.distanceTo(p.res[i - 1]); p.cum[i] = L;
+  }
+  p.len = L;
+}
+function samplePath(p, d, out) {
+  let i = 1; while (i < p.pts.length - 1 && p.cum[i] < d) i++;
+  const a = p.cum[i - 1], b = p.cum[i], k = b > a ? (d - a) / (b - a) : 0;
+  return out.lerpVectors(p.res[i - 1], p.res[i], Math.min(1, Math.max(0, k)));
+}
+let pIdx = 0;
+function spawn(f) {
+  for (let n = 0; n < PMAX; n++) {
+    pIdx = (pIdx + 1) % PMAX; const q = PT[pIdx];
+    if (!q.on) { q.on = true; q.flow = f; q.path = f.paths[(Math.random() * f.paths.length) | 0]; q.d = 0; return; }
+  }
+}
+function clearParticles() { PT.forEach(q => q.on = false); for (let i = 0; i < PMAX; i++) pPos[i * 3 + 1] = -999; pGeo.attributes.position.needsUpdate = true; }
+const _v = new V3();
+function particlesRunning() { return S.mode === 'pipe' ? PS.playing : S.flowOn; }
+function stepParticles(dt) {
+  flows.forEach(f => f.paths.forEach(resolvePath));
+  const run = particlesRunning(), sp = S.speed;
+  if (run) flows.forEach(f => { f.acc += dt * f.rate * Math.min(sp, 1.6); while (f.acc >= 1) { f.acc--; spawn(f); } });
+  for (let i = 0; i < PMAX; i++) {
+    const q = PT[i];
+    if (!q.on) { pPos[i * 3 + 1] = -999; continue; }
+    if (run) q.d += dt * q.flow.speed * sp;
+    if (q.d >= q.path.len) { q.on = false; pPos[i * 3 + 1] = -999; continue; }
+    samplePath(q.path, q.d, _v);
+    pPos[i * 3] = _v.x; pPos[i * 3 + 1] = _v.y; pPos[i * 3 + 2] = _v.z;
+    const c = q.flow.col; pCol[i * 3] = c.r; pCol[i * 3 + 1] = c.g; pCol[i * 3 + 2] = c.b;
+  }
+  pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+}
+function countByKey() { const r = {}; PT.forEach(q => { if (q.on) r[q.flow.key] = (r[q.flow.key] || 0) + 1; }); return r; }
+
+/* ---- dòng chảy chế độ 1: điện năng / tín hiệu / nhiệt ---- */
+const rnd = (a, b) => a + Math.random() * (b - a);
+function pkgFlows() {
+  const power = [], sig = [], heat = [];
+  for (let i = 0; i < 16; i++) {
+    const x = (Math.random() < 0.5 ? -1 : 1) * rnd(0.4, 3.1), z = rnd(-1.3, 1.3);
+    power.push([['substrate', x * 1.45, -0.7, z * 2.6], ['substrate', x * 1.45, -0.31, z * 2.6], ['substrate', x * 1.15, 0.2, z * 1.6], ['interposer', x * 1.05, 0.27, z * 1.15], ['interposer', x, 0.62, z], ['dies', x, 0.67, z], ['dies', x, 1.0, z]]);
+  }
+  HX.forEach(hx => HZ.forEach(hz => {
+    const s = Math.sign(hz);
+    const a = [['dies', hx, 1.0, s * 1.15], ['dies', hx, 0.68, s * 1.35], ['interposer', hx, 0.585, s * 1.25], ['interposer', hx, 0.585, s * 2.1], ['hbm', hx, 0.7, hz], ['hbm', hx, 1.05, hz]];
+    sig.push(a, a.slice().reverse());
+  }));
+  for (const z of [-1, 0, 1]) { const a = [['dies', -1.4, 1.0, z], ['dies', -0.2, 0.85, z], ['dies', 0.2, 0.85, z], ['dies', 1.4, 1.0, z]]; sig.push(a, a.slice().reverse()); }
+  for (let i = 0; i < 14; i++) {
+    const hb = i >= 10, x = hb ? HX[i % 4] : (Math.random() < 0.5 ? -1 : 1) * rnd(0.4, 3.1), z = hb ? HZ[i % 2] : rnd(-1.3, 1.3);
+    heat.push([['dies', x, 1.09, z], ['ihs', x, 1.14, z], ['ihs', x, 1.4, z], ['ihs', x * 1.15, 3.4, z * 1.15]]);
+  }
+  return [mkFlow('amber', power, 26, 2.2), mkFlow('blue', sig, 34, 2.4), mkFlow('rose', heat, 16, 1.4)];
+}
+function microFlows() {
+  const disp = [], mem = [], res = [];
+  MSM.forEach(m => {
+    const p = m.userData.p0;
+    disp.push([['m_io', -5.35, 0.8, 0], ['m_io', -4.7, 0.78, 0], ['m_gpc', -4.6, 0.7, 0], ['m_gpc', p.x, 0.7, 0], ['m_gpc', p.x, 0.78, p.z]]);
+    const s = Math.sign(p.z), mx = p.x < 0 ? -2.3 : 2.3;
+    mem.push([['m_l2', mx, 0.7, s * 4.45], ['m_l2', mx + 0.6, 0.5, s * 2.4], ['m_l2', p.x, 0.68, s * 0.5], ['m_gpc', p.x, 0.7, s * 0.6], ['m_gpc', p.x, 0.78, p.z]]);
+  });
+  for (const z of [-3, -1.5, 0, 1.5, 3]) { const a = [['m_l2', 4.4, 0.7, 0], ['m_io', 5.1, 0.72, z], ['m_io', 5.45, 0.72, z]]; res.push(a, a.slice().reverse()); }
+  return [mkFlow('amber', disp, 34, 3.2), mkFlow('blue', mem, 30, 3.0), mkFlow('green', res, 10, 2.5)];
+}
+function smFlows() {
+  const inp = [], mid = [], out = [];
+  PART_C.forEach(([px, pz]) => {
+    for (const o of [-1.2, -0.6, 0]) inp.push([['s_l1', px + o, 0.6, 2.95], ['s_l1', px + o, 0.6, 2.4], ['s_sched', px + o, 0.5, pz - 0.66], ['s_cuda', px + o - 0.3, 0.6, pz + 0.4]]);
+    mid.push([['s_sched', px, 0.45, pz - 1.2], ['s_sched', px + 1.0, 0.5, pz - 0.66], ['s_tensor', px + 1.2, 0.8, pz + 0.38]]);
+    mid.push([['s_l1', px + 1.2, 0.6, 2.95], ['s_sched', px + 1.2, 0.5, pz - 0.66], ['s_tensor', px + 1.2, 0.8, pz + 0.2]]);
+    out.push([['s_tensor', px + 1.2, 0.8, pz + 0.38], ['s_l1', px + 1.2, 0.6, 2.95]]);
+    out.push([['s_cuda', px - 0.6, 0.6, pz + 0.4], ['s_l1', px - 0.6, 0.6, 2.95]]);
+  });
+  return [mkFlow('blue', inp, 30, 2.4), mkFlow('amber', mid, 20, 2.4), mkFlow('green', out, 16, 2.2)];
+}
+
+/* ---- pipeline 5 bước ---- */
+const Pp = (x, y, z) => [null, x, y, z];
+const STEPS = (() => {
+  const CPU = [-7.6, 0.05, 3], NVP = [-7.4, -0.15, -3], DSP = [7.4, -0.15, 3];
+  const s1 = [], s2 = [], s3 = [], s4 = [], s5 = [];
+  HX.forEach(hx => HZ.forEach(hz => {
+    const s = Math.sign(hz);
+    s1.push([Pp(...CPU), Pp(-6.2, Y.board, 2.2), Pp(hx * 1.2, Y.board, hz * 1.25), Pp(hx * 1.2, Y.subB, hz * 1.25), Pp(hx * 1.1, Y.subT, hz * 1.1), Pp(hx, Y.intB, hz), Pp(hx, Y.intT, hz), Pp(hx, Y.hbm, hz)]);
+    s2.push([Pp(hx, Y.hbm, hz), Pp(hx, Y.intM, hz), Pp(hx, Y.intM, s * 1.2), Pp(hx, Y.top, s * 1.33), Pp(hx, Y.top, s * 0.3), Pp(hx * 0.85, Y.top, 0)]);
+    for (const port of [NVP, DSP]) s5.push([Pp(hx, Y.hbm, hz), Pp(hx, Y.intM, hz), Pp(hx * 1.1, Y.subT, hz * 1.1), Pp(hx * 1.2, Y.subB, hz * 1.25), Pp(hx * 1.2, Y.board, hz * 1.25), Pp(port[0] * 0.8, Y.board, port[2]), Pp(...port)]);
+  }));
+  const tiles = PSM.map(m => ({x: m.position.x, z: m.position.z, die: m.userData.die}));
+  tiles.forEach(t => {
+    const dx = DIE_X[t.die], s = t.die ? 1 : -1, gtx = dx + s * 1.45, cx = dx - s * 0.05;
+    s3.push([Pp(cx + rnd(-1, 1), Y.top, 0), Pp(gtx, Y.top + 0.06, 0), Pp(gtx, Y.top + 0.06, t.z), Pp(t.x, Y.top, t.z)]);
+    const c = [t.x, Y.top + 0.03, t.z];
+    s4.push([Pp(c[0] - 0.15, c[1], c[2] - 0.1), Pp(c[0] + 0.15, c[1], c[2] - 0.1), Pp(c[0] + 0.15, c[1], c[2] + 0.1), Pp(c[0] - 0.15, c[1], c[2] + 0.1), Pp(c[0] - 0.15, c[1], c[2] - 0.1)]);
+    const sz = Math.sign(t.z), cand = HX.filter(h => Math.sign(h) === s);
+    const hx = cand.reduce((a, b) => Math.abs(b - t.x) < Math.abs(a - t.x) ? b : a);
+    s5.push([Pp(t.x, Y.top, t.z), Pp(t.x, Y.top, 0), Pp(hx, Y.top, 0), Pp(hx, Y.top, sz * 1.33), Pp(hx, Y.intM, sz * 1.2), Pp(hx, Y.intM, sz * 2.25), Pp(hx, Y.hbm, sz * 2.25)]);
+  });
+  const A = tiles.filter(t => !t.die), Bt = tiles.filter(t => t.die);
+  for (let k = 0; k < 14; k++) {
+    const a = A[(Math.random() * A.length) | 0], b = Bt[(Math.random() * Bt.length) | 0];
+    const p = [Pp(a.x, Y.top, a.z), Pp(-0.35, Y.top, a.z * 0.5), Pp(0.35, Y.top, b.z * 0.5), Pp(b.x, Y.top, b.z)];
+    s4.push(p, p.slice().reverse()); s4.push(p, p.slice().reverse());
+  }
+  return [
+    {ten: 'Nạp dữ liệu vào HBM', key: 'blue', paths: s1, rate: 46, speed: 3.6, hl: ['cpu', 'sub', 'int', 'hbm'],
+     mo: 'Dữ liệu — trọng số mô hình AI hoặc dữ liệu khung hình — đi từ CPU/NIC trên bo mạch qua bi BGA → các lớp dây của Package Substrate → C4 bumps → TSV và dây RDL của Interposer → ghi vào các tháp HBM3e.',
+     chain: ['CPU / NIC', 'Bo mạch', 'BGA', 'Substrate', 'Interposer', 'HBM']},
+    {ten: 'Qua Interposer vào L2 Cache', key: 'blue', paths: s2, rate: 46, speed: 2.6, hl: ['hbm', 'int', 'mc', 'l2'],
+     mo: 'Bộ điều khiển bộ nhớ đọc dữ liệu từ HBM qua giao diện rộng (1024 bit mỗi cụm theo chuẩn HBM3), chạy trong lớp dây Interposer chỉ vài mm, đi lên đế GPU qua micro-bumps rồi vào L2 Cache ở vùng trung tâm.',
+     chain: ['HBM', 'Interposer', 'μbump', 'Memory Controller', 'L2']},
+    {ten: 'Phân chia tác vụ', key: 'amber', paths: s3, rate: 70, speed: 2.4, hl: ['l2', 'gt', 'sm'],
+     mo: 'GigaThread Engine chia công việc (kernel) thành các thread block, mỗi block gồm nhiều warp 32 thread. Hàng chục nghìn thread được phát tới các SM còn trống tài nguyên.',
+     chain: ['L2', 'GigaThread', 'Thread block', 'Warp ×32 thread', 'SM']},
+    {ten: 'Tính toán song song tại CUDA & Tensor Cores', key: 'amber', paths: s4, rate: 90, speed: 1.3, hl: ['sm', 'nvhbi'],
+     mo: 'Dữ liệu vào L1/Shared Memory của từng SM. CUDA Cores xử lý phép toán FP32/INT32; Tensor Cores nhân ma trận ở FP16/FP8/FP4 cùng Transformer Engine. Với Blackwell hai đế, dữ liệu dùng chung được đồng bộ qua NV-HBI (10 TB/s, B200).',
+     chain: ['L1 / Shared', 'Register File', 'CUDA & Tensor Cores', 'NV-HBI ↔ đế B']},
+    {ten: 'Ghi & xuất kết quả', key: 'green', paths: s5, rate: 60, speed: 3.2, hl: ['l2', 'mc', 'int', 'hbm', 'nvport', 'disp'],
+     mo: 'Kết quả đi L1 → L2 → Memory Controller → Interposer → HBM. Sau đó được xuất qua NVLink thế hệ 5 (1,8 TB/s mỗi GPU, B200) tới GPU khác trong cụm máy chủ, hoặc — với GPU đồ họa — xuất tín hiệu hình ảnh ra màn hình.',
+     chain: ['SM / L1', 'L2', 'Memory Ctrl', 'HBM', 'NVLink / Display']}
+  ].map(s => ({...s, flow: mkFlow(s.key, s.paths, s.rate, s.speed)}));
+})();
+// đường dẫn mờ cho từng bước
+STEPS.forEach(st => {
+  const g = new THREE.Group(), m = new THREE.LineBasicMaterial({color: COL[st.key], transparent: true, opacity: 0.3, depthWrite: false});
+  st.flow.paths.forEach(p => { resolvePath(p); g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(p.res), m)); });
+  g.visible = false; st.lines = g; G.pipe.add(g);
+});
+const TAGM = {}; for (const k in TAG) TAGM[k] = matsOf(TAG[k]);
+const PS = {step: 0, t: 0, dur: 7, playing: true, auto: true};
+
+/* ===================== TRẠNG THÁI ===================== */
+const S = {mode: 'pkg', sm: false, sel: null, sub: null, xray: false, labels: true, flowOn: false, speed: 1, cut: 100, cutAx: 'x', hidden: new Set(), iso: null, tstep: 0, cap: ''};
+const curKey = () => S.mode === 'micro' && S.sm ? 'sm' : S.mode;
+const curParts = () => PARTS[curKey()];
+const VIEWS = {
+  pkg: {p: [14.5, 11.5, 17.5], t: [0, 0.9, 0]}, pkgX: {p: [18, 15, 22], t: [0, 3.4, 0]},
+  micro: {p: [1, 17, 16.5], t: [0, 0.8, 0.4]}, microX: {p: [1.5, 18, 20], t: [0, 2.4, 0]},
+  sm: {p: [0.5, 14.5, 13.5], t: [0, 0.6, 0.4]}, smX: {p: [0.8, 16, 17], t: [0, 2.3, 0.4]},
+  pipe: {p: [4.5, 13.5, 21], t: [-0.3, 0.9, 0]}
+};
+const EXT = {pkg: [5.8, 4.8], micro: [6.2, 5.2], sm: [4.2, 5.2], pipe: [9.6, 6.6]};
+
+/* ===================== CAMERA ===================== */
+const fly = {on: false};
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function flyTo(v, d = 1.2) {
+  fly.p0 = camera.position.clone(); fly.t0 = controls.target.clone();
+  fly.p1 = new V3(...v.p); fly.t1 = new V3(...v.t); fly.t = 0; fly.d = d; fly.on = true;
+}
+controls.addEventListener('start', () => { fly.on = false; });
+function focusPart(p) {
+  const box = new THREE.Box3().setFromObject(p.obj, false);
+  if (box.isEmpty()) return;
+  const c = box.getCenter(new V3()), sz = box.getSize(new V3());
+  c.y += p.dist * (ease(p.te) - ease(p.e));
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  if (dir.y < 0.45) { dir.y = 0.45; dir.normalize(); }
+  const dist = Math.max(sz.x, sz.z, sz.y * 2) * 1.75 + 4;
+  flyTo({p: c.clone().add(dir.multiplyScalar(dist)).toArray(), t: c.toArray()}, 1.1);
+}
+
+/* ===================== HIỂN THỊ ===================== */
+function applyVisual() {
+  const k = curKey();
+  curParts().forEach(p => {
+    let f = 1;
+    if (S.hidden.has(p.id)) f = 0;
+    if (S.iso && S.iso !== p.id) f = 0;
+    if (k !== 'pipe' && S.sel && S.sel !== p.id) f *= 0.28;
+    if (S.xray && p.id !== S.sel) f *= (p.xray ?? 1);
+    if (k === 'pipe') f *= p.base;
+    setOpacity(p.obj, f); p.obj.visible = f > 0.01;
+    if (k !== 'pipe') setGlow(p.obj, p.id === S.sel ? ACC : BLACK, p.id === S.sel ? 0.2 : 0);
+  });
+  renderList();
+}
+function chainVisible(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
+function updateLabels() {
+  LBL.forEach(l => {
+    const vis = S.labels && chainVisible(l.o.parent);
+    l.o.visible = vis;
+    if (!vis) return;
+    const sel = S.sel === l.pid && (l.kind === 'part' ? !S.sub : S.sub === l.sub);
+    l.el.classList.toggle('sel', sel);
+    l.el.classList.toggle('dim', curKey() !== 'pipe' && !!S.sel && S.sel !== l.pid);
+  });
+}
+function applyCut() {
+  const k = curKey();
+  if (S.cut >= 100) { renderer.clippingPlanes = []; $('#vCut').textContent = 'tắt'; return; }
+  const e = EXT[k][S.cutAx === 'x' ? 0 : 1], c = -e + (S.cut / 100) * 2 * e;
+  clipPlane.normal.set(S.cutAx === 'x' ? -1 : 0, 0, S.cutAx === 'z' ? -1 : 0); clipPlane.constant = c;
+  renderer.clippingPlanes = [clipPlane]; $('#vCut').textContent = S.cut + '%';
+}
+const clipPlane = new THREE.Plane(new V3(-1, 0, 0), 0);
+
+/* ===================== GIAO DIỆN TRÁI ===================== */
+const plist = $('#plist');
+function renderList() {
+  const k = curKey();
+  $('#listTitle').textContent = {pkg: 'Chú thích 5 lớp (trên → dưới)', micro: 'Các khối trong đế GPU', sm: 'Bên trong một SM', pipe: 'Các thành phần trên đường dữ liệu'}[k];
+  plist.innerHTML = curParts().map(p => `<div class="pi${S.sel === p.id ? ' sel' : ''}${S.hidden.has(p.id) ? ' off' : ''}" data-id="${p.id}">
+    <span class="dot" style="background:${p.mau}"></span><span class="nm">${p.ten}<small>${p.en}</small></span>
+    <button class="ic" data-act="eye" title="Ẩn / hiện">${S.hidden.has(p.id) ? '○' : '●'}</button>
+    <button class="ic${S.iso === p.id ? ' on' : ''}" data-act="iso" title="Chỉ hiện bộ phận này">◎</button></div>`).join('');
+  $('#bSM').style.display = S.mode === 'micro' ? 'flex' : 'none';
+  $('#bSM').textContent = S.sm ? '← Quay lại toàn đế GPU' : '🔍 Phóng to SM';
+  const lg = $('#legend');
+  const L = {pkg: [['amber', 'Điện năng'], ['blue', 'Tín hiệu'], ['rose', 'Nhiệt']], micro: [['amber', 'Tác vụ / warp'], ['blue', 'Dữ liệu bộ nhớ'], ['green', 'NV-HBI']],
+    sm: [['blue', 'Dữ liệu vào'], ['amber', 'Lệnh / ma trận'], ['green', 'Kết quả']], pipe: [['blue', 'Dữ liệu đầu vào'], ['amber', 'Dữ liệu trung gian'], ['green', 'Kết quả']]}[k];
+  lg.style.display = (k === 'pipe' || S.flowOn) ? 'flex' : 'none';
+  lg.innerHTML = '<div class="kp" style="width:100%;margin:8px 0 2px">Màu hạt dữ liệu</div>' + L.map(([c, t]) => `<span><i style="background:${COL[c]}"></i>${t}</span>`).join('');
+}
+plist.addEventListener('click', e => {
+  const row = e.target.closest('.pi'); if (!row) return; stopTour();
+  const id = row.dataset.id, act = e.target.dataset.act;
+  if (act === 'eye') { S.hidden.has(id) ? S.hidden.delete(id) : S.hidden.add(id); if (S.sel === id) S.sel = null; applyVisual(); return; }
+  if (act === 'iso') { S.iso = S.iso === id ? null : id; applyVisual(); return; }
+  select(id, null, true);
+});
+
+/* ===================== GIAO DIỆN PHẢI ===================== */
+const info = $('#info');
+const src = s => s ? s.split('/').map(x => `<sup class="src" title="${SRC[x]}">${x}</sup>`).join('') : '';
+function rowsHTML(so) { return so.map(([k, v, s]) => `<div class="sl2"><span>${k}</span><b class="${v.startsWith(PEND) ? 'pend' : ''}">${v}${src(s)}</b></div>`).join(''); }
+function flowHTML(d) { return `<div class="flow"><span class="lt" style="background:none;border:0;padding:0">${d.loai}</span>${d.chain.map((c, i) => `${i ? '<em>→</em>' : ''}<span class="${i === d.hi ? 'hi' : ''}">${c}</span>`).join('')}</div>`; }
+function cardHTML(id) {
+  const d = infoOf(id); if (!d) return '';
+  const owner = S.sel && S.sub && id === S.sub && infoOf(S.sub) !== infoOf(S.sel) ? PBYID[S.sel] : null;
+  let h = `<div class="card"><div class="grp">${d.grp}</div><h3>${d.ten}</h3><div class="en">${d.en}</div>`;
+  if (owner) h += `<div class="cbtn"><button class="bt" data-sel="${owner.id}">↑ Thuộc: ${owner.ten}</button></div>`;
+  if (d.layer) h += `<div class="h">Vị trí trong chồng lớp</div><div class="stk">${STACK.map((s, i) => `<div class="${i + 1 === d.layer ? 'hi' : ''}"><span>${i + 1}. ${s}</span><span>${i === 0 ? 'trên' : i === 4 ? 'dưới' : ''}</span></div>`).join('')}</div>`;
+  h += `<p><b>Vị trí:</b> ${d.viTri}</p><p><b>Vai trò:</b> ${d.vaiTro}</p>`;
+  if (d.them) h += `<p class="note">${d.them}</p>`;
+  if (d.duong) h += `<div class="h">Đường đi tín hiệu / điện năng</div>` + d.duong.map(flowHTML).join('');
+  if (d.so) h += `<div class="h">Thông số</div>` + rowsHTML(d.so);
+  if (d.smBtn) h += `<div class="cbtn"><button class="bt acc" data-sm="1">🔍 Phóng to SM</button></div>`;
+  return h + '</div>';
+}
+function introHTML() {
+  const k = curKey();
+  if (k === 'pkg') return `<div class="card idle"><div class="grp">Chế độ 1 · Package Teardown</div><h3>Tổ hợp đóng gói Blackwell</h3><div class="en">Ví dụ: NVIDIA B200</div>
+    <p>Hai đế GPU kích thước chạm giới hạn reticle đặt cạnh nhau, nối bằng NV-HBI, cùng 8 tháp HBM3e trên một interposer CoWoS-L. Bấm <b>Bóc tách</b> để tách 5 lớp; click từng lớp hoặc chấm hotspot để xem vai trò và đường đi tín hiệu/điện năng. <b>▶ Phát</b> hiện dòng điện năng, tín hiệu và nhiệt.</p>
+    <div class="h">Thông số chính (B200)</div>${rowsHTML([['Transistor', '208 tỷ', 'S1'], ['Tiến trình', 'TSMC 4NP', 'S1'], ['NV-HBI (giữa 2 đế)', '10 TB/s', 'S1'], ['Băng thông HBM3e', '8 TB/s', 'S1'], ['NVLink thế hệ 5', '1,8 TB/s / GPU', 'S1'], ['GB200 Superchip', '2 GPU B200 + 1 CPU Grace', 'S2']])}</div>`;
+  if (k === 'micro') return `<div class="card idle"><div class="grp">Chế độ 2 · Microarchitecture</div><h3>Bên trong một GPU Compute Die</h3>
+    <p>Đế được tách thành 4 khối: GigaThread & I/O ở biên, các GPC (chứa TPC → SM), L2 Cache & Memory Controllers ở trung tâm, và nền silicon. Click một ô SM rồi bấm <b>Phóng to SM</b>.</p>
+    <p class="note">Bố cục và số lượng khối trong mô hình là minh họa. NVIDIA chưa công bố sơ đồ bố trí (floorplan) chi tiết và số SM của B200 — ${PEND.toLowerCase()}.</p></div>`;
+  if (k === 'sm') return `<div class="card idle"><div class="grp">Chế độ 2 · Phóng to SM</div><h3>Streaming Multiprocessor</h3>
+    <p>Vẽ theo sơ đồ SM của GPU RTX Blackwell (GB202): 4 phân vùng xử lý, mỗi phân vùng có Warp Scheduler, Register File, 32 CUDA Cores và 1 Tensor Core thế hệ 5; SM có 1 RT Core thế hệ 4, 4 Texture Units và 128 KB L1/Shared Memory.${src('S3')}</p>
+    <p class="note">SM của B200 (trung tâm dữ liệu) có thể khác cấu hình này — ${PEND.toLowerCase()}.</p></div>`;
+  return '';
+}
+function stepHTML() {
+  const st = STEPS[PS.step];
+  return `<div class="card step"><div class="grp" style="color:${COL[st.key]}">Bước ${PS.step + 1} / 5</div><h3>${st.ten}</h3>
+    <div class="meter"><i id="stepBar" style="width:0%;background:${COL[st.key]}"></i></div><p>${st.mo}</p>${flowHTML({loai: 'Đường đi', chain: st.chain, hi: -1})}</div>`;
+}
+function srcHTML() { return `<div class="card idle srcs"><div class="h" style="margin-top:0">Nguồn số liệu</div>${Object.entries(SRC).map(([k, v]) => `<p><sup class="src">${k}</sup> ${v}</p>`).join('')}<p>Ô ghi “${PEND}” là thông số chưa có nguồn chính thức — không suy đoán.</p></div>`; }
+function renderRight() {
+  let h = '';
+  if (S.mode === 'pipe') h += stepHTML();
+  if (S.sel) h += cardHTML(S.sub && infoOf(S.sub) ? S.sub : S.sel); else h += introHTML();
+  info.innerHTML = h + srcHTML();
+}
+info.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; stopTour();
+  if (b.dataset.sm) enterSM(true);
+  if (b.dataset.sel) select(b.dataset.sel, null, true);
+});
+
+/* ===================== CHỌN ===================== */
+function select(pid, sub, focus) {
+  if (!pid) { S.sel = null; S.sub = null; applyVisual(); renderRight(); return; }
+  S.sel = pid; S.sub = sub || null;
+  applyVisual(); renderRight();
+  if (focus && curKey() !== 'pipe') focusPart(PBYID[pid]);
+}
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function pick(e) {
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObject(G[curKey()], true);
+  for (const h of hits) {
+    const o = h.object; if (!o.isMesh || !chainVisible(o)) continue;
+    const m = Array.isArray(o.material) ? o.material[2] : o.material;
+    if (m.opacity < 0.15) continue;
+    if (renderer.clippingPlanes.length && clipPlane.distanceToPoint(h.point) < 0) continue;
+    const pid = o.userData.pid; if (!pid) continue;
+    return {pid, sub: o.userData.sub || null};
+  }
+  return null;
+}
+let down = null;
+canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  stopTour(); const h = pick(e);
+  if (h) select(h.pid, h.sub, true); else select(null);
+});
+
+/* ===================== CHẾ ĐỘ ===================== */
+function setMode(k, noFly) {
+  S.mode = k === 'sm' ? 'micro' : k; S.sm = k === 'sm';
+  for (const g in G) G[g].visible = g === k;
+  S.sel = null; S.sub = null; S.iso = null; S.hidden.clear(); S.tstep = 0;
+  clearParticles(); STEPS.forEach(s => s.lines.visible = false);
+  if (k === 'pipe') { setPipeStep(0); PS.playing = true; } else flows = S.flowOn ? FLOWS[k]() : [];
+  pMat.size = k === 'micro' ? 0.42 : k === 'sm' ? 0.36 : 0.3;
+  document.querySelectorAll('.mb').forEach(b => b.classList.toggle('on', b.dataset.mode === S.mode));
+  ['sExp', 'bExplode', 'bAssemble', 'bXray'].forEach(id => $('#' + id).disabled = k === 'pipe');
+  curParts().forEach(p => { p.e = p.te = 0; p.obj.position.set(0, 0, 0); });
+  $('#sExp').value = 0; $('#vExp').textContent = '0%';
+  if (k !== 'pipe') S.cap = {pkg: 'Chế độ 1 · Bóc tách 5 lớp đóng gói vật lý — bấm Bóc tách hoặc ⏭ để tháo từng lớp', micro: 'Chế độ 2 · Vi kiến trúc bên trong một GPU Compute Die', sm: 'Bên trong một SM: CUDA Cores, Tensor Cores, RT Core, L1 / Shared Memory'}[k];
+  resetGlows(); applyCut(); applyVisual(); renderChips(); renderRight(); updatePlayBtn();
+  if (!noFly) flyTo(VIEWS[k], 1.0);
+}
+const FLOWS = {pkg: pkgFlows, micro: microFlows, sm: smFlows};
+function enterSM(on) { setMode(on && !S.sm ? 'sm' : 'micro'); }
+document.querySelectorAll('.mb').forEach(b => b.addEventListener('click', () => { stopTour(); setMode(b.dataset.mode); }));
+$('#bSM').addEventListener('click', () => { stopTour(); enterSM(!S.sm); });
+function resetGlows() {
+  for (const k in TAGM) TAGM[k].forEach(m => m.emissive.setScalar(0));
+  PSM.forEach(m => m.material.emissive.setScalar(0)); MSM.forEach(m => m.material.emissive.setScalar(0));
+}
+
+/* ===================== BÓC TÁCH / TỪNG BƯỚC ===================== */
+function setExplode(v, instant) {
+  curParts().forEach(p => { p.te = v; if (instant) p.e = v; });
+  $('#sExp').value = Math.round(v * 100); $('#vExp').textContent = Math.round(v * 100) + '%';
+}
+function goTStep(k) {
+  const parts = curParts().slice().sort((a, b) => a.order - b.order), n = parts.length;
+  S.tstep = Math.max(0, Math.min(n, k));
+  parts.forEach(p => p.te = p.order <= S.tstep ? 1 : 0);
+  if (S.tstep === 0) { select(null); flyTo(VIEWS[curKey()]); S.cap = 'Đã lắp ráp hoàn chỉnh'; }
+  else { const p = parts[S.tstep - 1]; select(p.id, null, true); S.cap = `${S.tstep}/${n} · ${p.ten}`; }
+  renderChips();
+}
+function renderChips() {
+  const k = curKey(), c = $('#chips');
+  if (k === 'pipe') c.innerHTML = STEPS.map((s, i) => `<button class="chip${i === PS.step ? ' on' : i < PS.step ? ' done' : ''}" data-i="${i}" title="${s.ten}">${i + 1} · ${s.ten}${i === PS.step ? '<u id="chipBar"></u>' : ''}</button>`).join('');
+  else c.innerHTML = curParts().slice().sort((a, b) => a.order - b.order).map(p => `<button class="chip${p.order === S.tstep ? ' on' : p.order < S.tstep ? ' done' : ''}" data-i="${p.order}" title="${p.ten}">${p.short}</button>`).join('');
+}
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return; stopTour();
+  const i = +b.dataset.i; if (curKey() === 'pipe') setPipeStep(i); else goTStep(S.tstep === i ? i - 1 : i);
+});
+function nextStep(d) {
+  if (curKey() === 'pipe') setPipeStep(PS.step + d);
+  else { const n = curParts().length; goTStep((S.tstep + d + n + 1) % (n + 1)); }
+}
+function setPipeStep(i) {
+  PS.step = (i + 5) % 5; PS.t = 0;
+  const st = STEPS[PS.step];
+  clearParticles(); flows = [st.flow];
+  STEPS.forEach((s, j) => s.lines.visible = j === PS.step);
+  resetGlows();
+  S.cap = `Bước ${PS.step + 1} · ${st.ten}`;
+  renderChips(); renderRight();
+}
+function updatePlayBtn() {
+  const on = particlesRunning(), b = $('#bPlay');
+  b.textContent = curKey() === 'pipe' ? (on ? '⏸ Tạm dừng' : '▶ Phát') : (on ? '⏸ Dừng dòng chảy' : '▶ Dòng chảy');
+  b.classList.toggle('acc', !on);
+}
+function togglePlay() {
+  if (curKey() === 'pipe') PS.playing = !PS.playing;
+  else { S.flowOn = !S.flowOn; flows = S.flowOn ? FLOWS[curKey()]() : []; if (!S.flowOn) { clearParticles(); resetGlows(); applyVisual(); } renderList(); }
+  updatePlayBtn();
+}
+
+/* ===================== NÚT ===================== */
+$('#bExplode').onclick = () => { stopTour(); setExplode(1); S.tstep = curParts().length; renderChips(); if (!S.sel) flyTo(VIEWS[curKey() + 'X'] || VIEWS[curKey()]); };
+$('#bAssemble').onclick = () => { stopTour(); setExplode(0); S.tstep = 0; renderChips(); if (!S.sel) flyTo(VIEWS[curKey()]); };
+$('#sExp').oninput = e => { stopTour(); setExplode(e.target.value / 100, true); };
+$('#sCut').oninput = e => { S.cut = +e.target.value; applyCut(); };
+document.querySelectorAll('[data-ax]').forEach(b => b.onclick = () => { S.cutAx = b.dataset.ax; document.querySelectorAll('[data-ax]').forEach(x => x.classList.toggle('on', x === b)); applyCut(); });
+function toggleXray() { if (curKey() === 'pipe') return; S.xray = !S.xray; $('#bXray').classList.toggle('on', S.xray); applyVisual(); }
+$('#bXray').onclick = toggleXray;
+function toggleLabels() { S.labels = !S.labels; $('#bLabels').classList.toggle('on', S.labels); }
+$('#bLabels').onclick = toggleLabels;
+$('#bReset').onclick = () => { stopTour(); select(null); flyTo(VIEWS[curKey()]); };
+$('#bPlay').onclick = () => { stopTour(); togglePlay(); };
+$('#bPrev').onclick = () => { stopTour(); nextStep(-1); };
+$('#bNext').onclick = () => { stopTour(); nextStep(1); };
+$('#sSpd').oninput = e => { S.speed = +e.target.value; $('#vSpd').textContent = S.speed.toFixed(1) + '×'; };
+$('#bTour').onclick = () => tourOn ? stopTour() : window.tour.play();
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+  const k = e.key.toLowerCase();
+  if (k === 'h') $('#ui').classList.toggle('hide');
+  else if (k === 'x') toggleXray();
+  else if (k === 'l') toggleLabels();
+  else if (k === 't') tourOn ? stopTour() : window.tour.play();
+  else if (k === ' ') { e.preventDefault(); if (tourOn) stopTour(); else togglePlay(); }
+  else if (k === 'arrowright') { e.preventDefault(); tourOn ? window.tour.next() : nextStep(1); }
+  else if (k === 'arrowleft') { e.preventDefault(); tourOn ? window.tour.prev() : nextStep(-1); }
+  else if (k === 'e') { const ex = curParts().some(p => p.te > 0.5); (ex ? $('#bAssemble') : $('#bExplode')).click(); }
+  else if (k === '1' || k === '2' || k === '3') { stopTour(); setMode(['pkg', 'micro', 'pipe'][+k - 1]); }
+  else if (k === 'escape') select(null);
+});
+
+/* ===================== TOUR (quay video) ===================== */
+let tourOn = false, tourTimer = null;
+const TOUR = [
+  {mode: 'pkg', tach: 0, view: 'pkg', chu: 'NVIDIA Blackwell B200: hai đế GPU và tám tháp HBM3e trên một gói CoWoS-L'},
+  {mode: 'pkg', tach: 1, view: 'pkgX', chu: 'Bóc tách 5 lớp đóng gói — từ nắp tản nhiệt xuống bi hàn BGA'},
+  {mode: 'pkg', tach: 1, chon: 'ihs', chu: 'Lớp 1 · Nắp tản nhiệt & khung gia cường: đưa nhiệt ra ngoài, giữ gói phẳng'},
+  {mode: 'pkg', tach: 1, chon: 'dies', chu: 'Lớp 2 · Hai đế GPU nối bằng NV-HBI 10 TB/s — hoạt động như một GPU'},
+  {mode: 'pkg', tach: 1, chon: 'hbm', chu: 'Lớp 3 · Tháp HBM3e: các lớp DRAM xếp chồng, nối bằng TSV'},
+  {mode: 'pkg', tach: 1, chon: 'interposer', chu: 'Lớp 4 · Interposer CoWoS-L: mạng dây mật độ cao giữa GPU và HBM'},
+  {mode: 'pkg', tach: 1, chon: 'substrate', chu: 'Lớp 5 · Substrate & BGA: phân phối điện năng từ bo mạch lên chip'},
+  {mode: 'pkg', tach: 1, view: 'pkgX', flow: true, chu: 'Điện năng đi lên, tín hiệu đi ngang qua interposer, nhiệt thoát lên trên'},
+  {mode: 'micro', tach: 0, view: 'micro', chu: 'Phóng vào bên trong một GPU Compute Die'},
+  {mode: 'micro', tach: 1, view: 'microX', chu: 'Bóc tách 4 khối vi kiến trúc'},
+  {mode: 'micro', tach: 1, chon: 'm_io', chu: 'GigaThread Engine & NVLink / PCIe: cửa ngõ nhận và phân phối công việc'},
+  {mode: 'micro', tach: 1, chon: 'm_gpc', chu: 'GPC → TPC → SM: nhân bản cụm xử lý để tính toán song song'},
+  {mode: 'micro', tach: 1, chon: 'm_l2', chu: 'L2 Cache & Memory Controllers: trạm trung chuyển giữa SM và HBM'},
+  {mode: 'sm', tach: 0, view: 'sm', flow: true, chu: 'Phóng to một SM — Streaming Multiprocessor'},
+  {mode: 'sm', tach: 1, chon: 's_cuda', chu: 'CUDA Cores: phép toán FP32 / INT32, 32 thread một warp'},
+  {mode: 'sm', tach: 1, chon: 's_tensor', chu: 'Tensor Cores thế hệ 5 + Transformer Engine: ma trận FP16 / FP8 / FP4'},
+  {mode: 'sm', tach: 1, chon: 's_rt', chu: 'RT Core: tăng tốc dò tia cho đồ họa'},
+  {mode: 'pipe', step: 0}, {mode: 'pipe', step: 1}, {mode: 'pipe', step: 2}, {mode: 'pipe', step: 3}, {mode: 'pipe', step: 4},
+  {mode: 'pkg', tach: 0, view: 'pkg', chu: 'Lắp ráp lại — một GPU thống nhất cho AI và đồ họa'}
+];
+function tourGo(i) {
+  window.tour.i = i = (i + TOUR.length) % TOUR.length;
+  const st = TOUR[i];
+  if (curKey() !== st.mode) { S.flowOn = !!st.flow; setMode(st.mode, true); }
+  if (st.mode === 'pipe') { setPipeStep(st.step); PS.playing = true; PS.auto = false; flyTo(VIEWS.pipe, 1.4); updatePlayBtn(); return; }
+  if (S.flowOn !== !!st.flow) togglePlay();
+  setExplode(st.tach ?? 0);
+  S.tstep = st.tach ? curParts().length : 0;
+  if (st.chon) select(st.chon, null, true); else { select(null); flyTo(VIEWS[st.view || st.mode], 1.4); }
+  S.cap = st.chu; renderChips();
+}
+function stopTour() { if (!tourOn) return; tourOn = false; clearInterval(tourTimer); PS.auto = true; PS.dur = 7; $('#bTour').classList.remove('on'); }
+window.tour = {
+  steps: TOUR, i: 0,
+  go: i => tourGo(i), next: () => tourGo(window.tour.i + 1), prev: () => tourGo(window.tour.i - 1),
+  play(ms = 6500) { stopTour(); tourOn = true; $('#bTour').classList.add('on'); PS.dur = ms / 1000; tourGo(0); tourTimer = setInterval(() => { if (window.tour.i >= TOUR.length - 1) { stopTour(); return; } tourGo(window.tour.i + 1); }, ms); },
+  stop: stopTour
+};
+
+/* ===================== VÒNG LẶP ===================== */
+const clock = new THREE.Clock();
+let time = 0, liveT = 0;
+const live = $('#live');
+function renderLive() {
+  const k = curKey(), parts = curParts();
+  const exp = k === 'pipe' ? 0 : parts.reduce((a, p) => a + p.e, 0) / parts.length;
+  const sel = S.sel ? (infoOf(S.sub || S.sel) || {}).ten || '' : '—';
+  let h = `<div class="rd"><span>Chế độ</span><b style="font-family:inherit">${{pkg: '1 · Đóng gói', micro: '2 · Vi kiến trúc', sm: '2 · SM', pipe: '3 · Pipeline'}[k]}</b></div>`;
+  if (k !== 'pipe') h += `<div class="rd"><span>Mức bóc tách</span><b>${Math.round(exp * 100)}%</b></div><div class="meter"><i style="width:${exp * 100}%"></i></div>`;
+  h += `<div class="rd"><span>Mặt cắt</span><b>${S.cut >= 100 ? 'tắt' : S.cutAx.toUpperCase() + ' · ' + S.cut + '%'}</b></div>`;
+  h += `<div class="rd"><span>Đang chọn</span><b style="font-family:inherit;max-width:170px;overflow:hidden;text-overflow:ellipsis">${sel}</b></div>`;
+  if (k === 'pipe') h += `<div class="rd"><span>Bước</span><b>${PS.step + 1} / 5 · ${PS.playing ? 'đang chạy' : 'tạm dừng'}</b></div>`;
+  if (k === 'pipe' || S.flowOn) {
+    const cnt = countByKey();
+    const L = k === 'pipe' ? [['blue', 'Đầu vào'], ['amber', 'Trung gian'], ['green', 'Kết quả']] : k === 'pkg' ? [['amber', 'Điện năng'], ['blue', 'Tín hiệu'], ['rose', 'Nhiệt']] : k === 'micro' ? [['amber', 'Tác vụ'], ['blue', 'Bộ nhớ'], ['green', 'NV-HBI']] : [['blue', 'Dữ liệu vào'], ['amber', 'Lệnh/ma trận'], ['green', 'Kết quả']];
+    h += L.map(([c, t]) => `<div class="rd"><span>Hạt minh họa · ${t}</span><b><i style="background:${COL[c]}"></i>${cnt[c] || 0}</b></div>`).join('');
+  }
+  live.innerHTML = h;
+}
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.05); time += dt;
+  const k = curKey();
+  // bóc tách
+  curParts().forEach(p => {
+    if (p.e !== p.te) { const s = dt * 1.1; p.e = Math.abs(p.te - p.e) <= s ? p.te : p.e + Math.sign(p.te - p.e) * s; }
+    p.obj.position.y = p.dist * ease(p.e);
+  });
+  // pipeline
+  if (k === 'pipe') {
+    if (PS.playing) { PS.t += dt * S.speed; if (PS.t >= PS.dur && PS.auto) setPipeStep(PS.step + 1); }
+    const st = STEPS[PS.step], col = new THREE.Color(COL[st.key]), pulse = 0.28 + 0.14 * Math.sin(time * 5);
+    for (const t in TAGM) { const on = st.hl.includes(t) && t !== 'sm'; TAGM[t].forEach(m => m.emissive.copy(on ? col : BLACK).multiplyScalar(on ? pulse : 0)); }
+    const smOn = st.hl.includes('sm');
+    PSM.forEach(m => { const a = smOn ? (PS.step === 3 ? Math.pow(Math.max(0, Math.sin(time * 4 + m.userData.ph)), 3) * 0.6 : pulse) : 0; m.material.emissive.copy(col).multiplyScalar(a); });
+    const pr = Math.min(1, PS.t / PS.dur) * 100, sb = document.getElementById('stepBar'), cb = document.getElementById('chipBar');
+    if (sb) sb.style.width = pr + '%'; if (cb) cb.style.width = pr + '%';
+  } else if (S.flowOn) {
+    if (k === 'micro') MSM.forEach(m => m.material.emissive.set(COL.amber).multiplyScalar(Math.pow(Math.max(0, Math.sin(time * 3 + m.userData.ph)), 4) * 0.45));
+    if (k === 'sm') {
+      const a = (0.5 + 0.5 * Math.sin(time * 4)) * 0.3, b = (0.5 + 0.5 * Math.sin(time * 4 + Math.PI)) * 0.3;
+      setGlow(PBYID.s_cuda.obj, new THREE.Color(COL.blue), a); setGlow(PBYID.s_tensor.obj, new THREE.Color(COL.amber), b);
+    }
+  }
+  stepParticles(dt);
+  if (fly.on) {
+    fly.t += dt / fly.d; const e = ease(Math.min(1, fly.t));
+    camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e);
+    if (fly.t >= 1) fly.on = false;
+  }
+  controls.update();
+  $('#cap').textContent = S.cap;
+  updateLabels();
+  liveT -= dt; if (liveT <= 0) { liveT = 0.2; renderLive(); updatePlayBtn(); }
+  renderer.render(scene, camera); labelR.render(scene, camera);
+}
+camera.position.set(...VIEWS.pkg.p); controls.target.set(...VIEWS.pkg.t);
+setMode('pkg', true);
+loop();
+</script>
+</body>
+</html>

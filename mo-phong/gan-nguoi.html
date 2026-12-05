@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gan người – mô hình 3D bóc tách</title>
+<style>
+:root{--acc:#e8590c;--ink:#1f1d1b;--mut:#5a534d;--line:#e6dfd7}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#fbf8f4;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink)}
+#c{position:fixed;inset:0;display:block;touch-action:none}
+.l2d{position:fixed!important;inset:0;pointer-events:none;z-index:2}
+.panel{position:fixed;background:rgba(255,255,255,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(0,0,0,.06);border-radius:14px;box-shadow:0 6px 24px rgba(60,40,20,.08);z-index:5}
+.hideui .panel{display:none}
+#top{top:12px;left:12px;right:12px;height:56px;display:flex;align-items:center;gap:10px;padding:0 14px}
+#top h1{font-size:16px;margin:0 8px 0 0;white-space:nowrap;line-height:1.15}
+#top h1 small{display:block;font-size:11px;font-weight:500;color:var(--mut)}
+.modes{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:nowrap}
+.btn{border:1px solid #d8d0c7;background:#fff;color:var(--ink);border-radius:9px;padding:7px 11px;font:inherit;font-size:13px;cursor:pointer;transition:background .15s,border-color .15s;line-height:1.2}
+.btn:hover{border-color:var(--acc)}
+.btn.on,.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.pri{font-weight:600}
+.btn.sm{padding:4px 8px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:default}
+.hint{font-size:11px;color:var(--mut);white-space:nowrap}
+#left{top:80px;left:12px;bottom:84px;width:270px;overflow:auto;padding:4px 14px 14px}
+#right{top:80px;right:12px;bottom:84px;width:330px;overflow:auto;padding:4px 14px 14px}
+#bottom{left:12px;right:12px;bottom:12px;height:60px;display:flex;align-items:center;gap:10px;padding:0 14px}
+h3{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:14px 0 8px;font-weight:700}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.lay{display:flex;align-items:center;gap:7px;padding:6px 6px;border-radius:9px;cursor:pointer;font-size:13px}
+.lay:hover{background:#f6efe8}
+.lay input{accent-color:var(--acc);margin:0}
+.lay .sw{width:12px;height:12px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.15)}
+.lay .nm{flex:1;line-height:1.25}
+.lay.peeled .nm{color:#9a918a}
+.lay.peeled .nm:after{content:" · đã bóc";font-size:11px;color:var(--acc)}
+.lay .iso{padding:2px 6px;font-size:11px}
+label.sl{display:block;font-size:12.5px;color:var(--mut);margin:8px 0}
+label.sl input{width:100%;accent-color:var(--acc)}
+.legend div{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:4px 0}
+.legend i{width:22px;height:6px;border-radius:3px;display:inline-block}
+.procs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.procs .btn{text-align:left;padding:8px 9px;font-size:12.5px}
+.procs .btn b{display:block;font-size:11px;opacity:.8;font-weight:600}
+.card{border-bottom:1px solid var(--line);padding:10px 0 12px}
+.card:last-child{border-bottom:0}
+.kick{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--acc);font-weight:700}
+#nTitle{font-size:17px;margin:4px 0 6px;line-height:1.25}
+#nText{font-size:14px;line-height:1.55;margin:0;color:#2b2724}
+.note{margin-top:8px;font-size:12.5px;line-height:1.45;background:#fff4ec;border-left:3px solid var(--acc);padding:7px 9px;border-radius:6px;color:#3a2f27}
+#iName{font-size:15.5px;margin:4px 0 6px}
+#iBody{font-size:13px;line-height:1.5;margin:0}
+#iBody dt{font-weight:700;color:var(--mut);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;margin-top:6px}
+#iBody dd{margin:2px 0 0}
+#iBody table{border-collapse:collapse;margin-top:6px;width:100%}
+#iBody td{border-top:1px solid var(--line);padding:3px 2px;font-size:12.5px}
+#live{font-size:13px;line-height:1.5}
+.bar{height:16px;border-radius:5px;overflow:hidden;display:flex;margin:3px 0 8px;background:#efe8e1;font-size:10.5px;color:#fff;font-weight:700}
+.bar span{display:flex;align-items:center;justify-content:center;white-space:nowrap;transition:width .4s}
+.kv{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:3px 0;font-size:12.5px}
+.kv b{font-variant-numeric:tabular-nums}
+.src{font-size:11px;color:#7d746c;line-height:1.45;margin-top:6px}
+#cap{flex:1;text-align:center;font-size:17px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dots{display:flex;gap:5px}
+#dots i{width:9px;height:9px;border-radius:50%;background:#ddd3c9;display:block;cursor:pointer}
+#dots i.on{background:var(--acc)}
+.sp{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.sp input{width:90px;accent-color:var(--acc)}
+.lbl{pointer-events:none}
+.lbl span{display:inline-block;font-size:11.5px;font-weight:600;color:#26221f;background:rgba(255,255,255,.9);border-left:3px solid #8c8178;padding:2px 6px;border-radius:4px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.lbl.sel span{border-left-color:var(--acc);color:var(--acc)}
+.lbl.tag span{background:rgba(255,248,238,.95);font-weight:700;font-size:12px;border-left-color:var(--acc)}
+.lbl.flow span{background:rgba(255,255,255,.95);font-weight:600;border-left-width:4px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:#1f1d1b;color:#fff;font-size:12.5px;padding:4px 8px;border-radius:6px;display:none;white-space:nowrap}
+#intro{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:4;font-size:12px;color:var(--mut);background:rgba(255,255,255,.8);padding:4px 10px;border-radius:20px;pointer-events:none}
+@media (max-width:1100px){#left{width:230px}#right{width:270px}#top h1 small{display:none}.modes .btn{font-size:12px;padding:6px 8px}}
+</style>
+</head>
+<body>
+<div id="top" class="panel">
+  <h1>GAN NGƯỜI<small>Cấu tạo &amp; chức năng – mô hình 3D bóc tách</small></h1>
+  <div class="modes">
+    <button class="btn mode on" data-mode="1">1 · Cấu tạo đại thể &amp; mạch – mật</button>
+    <button class="btn mode" data-mode="2">2 · Vi thể – tiểu thùy gan</button>
+    <button class="btn mode" data-mode="3">3 · 4 chức năng sinh hóa</button>
+  </div>
+  <span class="hint">H: ẩn bảng · X: xuyên thấu · L: nhãn · T: tour</span>
+</div>
+
+<div id="left" class="panel">
+  <h3 id="layTitle">Các lớp</h3>
+  <div id="layers"></div>
+  <div class="row">
+    <button id="bPeel" class="btn pri">Bóc lớp tiếp theo ▸</button>
+    <button id="bBack" class="btn">◂ Lắp lại</button>
+  </div>
+  <button id="bReset" class="btn sm">⟲ Lắp lại toàn bộ</button>
+
+  <div data-m="3">
+    <h3>4 chức năng của gan</h3>
+    <div class="procs" id="procs"></div>
+  </div>
+
+  <h3>Góc nhìn</h3>
+  <div class="row" id="views"></div>
+  <label class="sl">Thu nhỏ ◂ ▸ Phóng to<input type="range" id="zoom" min="0" max="100" value="50"></label>
+  <label class="sl" data-m="1">Mặt cắt (cắt nhu mô gan từ trước ra sau)<input type="range" id="cut" min="0" max="100" value="0"></label>
+  <div class="row">
+    <button id="bX" class="btn">Xuyên thấu (X)</button>
+    <button id="bL" class="btn on">Nhãn (L)</button>
+    <button id="bF" class="btn on">Dòng chảy</button>
+    <button id="bR" class="btn">Tự xoay</button>
+  </div>
+  <p class="src">Chuột trái: xoay · cuộn: phóng to/thu nhỏ · chuột phải: kéo. Trên màn hình cảm ứng: một ngón xoay, hai ngón phóng to. Chạm vào bộ phận để xem thông tin.</p>
+
+  <div data-m="12">
+    <h3>Chú giải màu</h3>
+    <div class="legend">
+      <div><i style="background:#d65a52"></i>Động mạch gan – máu giàu oxy</div>
+      <div><i style="background:#4f8fd8"></i>Tĩnh mạch cửa – máu giàu dinh dưỡng</div>
+      <div><i style="background:#2f4a9e"></i>Tĩnh mạch gan / trung tâm – máu đã lọc</div>
+      <div><i style="background:#4caf50"></i>Ống mật – dịch mật</div>
+      <div data-m="1"><i style="background:#2e7d4f"></i>Túi mật</div>
+      <div data-m="2"><i style="background:#9b7fc9"></i>Tế bào Kupffer</div>
+    </div>
+  </div>
+</div>
+
+<div id="right" class="panel">
+  <div class="card">
+    <div class="kick" id="nStep">Bước 1</div>
+    <h2 id="nTitle"></h2>
+    <p id="nText"></p>
+    <div id="nNote"></div>
+  </div>
+  <div class="card">
+    <div class="kick">Bộ phận</div>
+    <h3 id="iName" style="text-transform:none;letter-spacing:0;color:var(--ink)">Di chuột hoặc chạm vào một bộ phận</h3>
+    <div id="iBody"></div>
+  </div>
+  <div class="card">
+    <div class="kick">Số liệu</div>
+    <div id="live"></div>
+  </div>
+  <p class="src">Số liệu chính (25%/50%, 75%, 1,5 L/phút, 0,5–1 L mật/ngày) theo nội dung bài học. Số liệu bổ sung (khối lượng gan, kích thước và số lượng tiểu thùy, lượng máu chứa trong gan) theo Guyton &amp; Hall, <i>Textbook of Medical Physiology</i>, chương Gan. Hình dạng và tỷ lệ đã được đơn giản hóa để dễ quan sát.</p>
+</div>
+
+<div id="bottom" class="panel">
+  <button id="bPlay" class="btn pri" title="Chạy / dừng (Space)">⏸ Dừng</button>
+  <label class="sp">Tốc độ <input id="speed" type="range" min="0.1" max="3" step="0.1" value="1"><span id="spv">1×</span></label>
+  <button id="bPrev" class="btn" title="Bước trước (←)">⏮</button>
+  <div id="cap"></div>
+  <button id="bNext" class="btn" title="Bước tiếp (→)">⏭</button>
+  <div id="dots"></div>
+  <button id="bTour" class="btn">▶ Tour tự động (T)</button>
+</div>
+<div id="tip"></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const $ = s => document.querySelector(s);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const ACC = new THREE.Color('#e8590c'), GLOWC = new THREE.Color('#ffb347'), BLACK = new THREE.Color(0), WHITE = new THREE.Color(1, 1, 1);
+const C = {
+  liver: '#c98672', portal: '#4f8fd8', artery: '#d65a52', hepv: '#2f4a9e', ivc: '#4a62a8', bile: '#4caf50', gb: '#2e7d4f',
+  lig: '#efe4cf', duod: '#e6b8a0', cell: '#d9a38c', kupffer: '#9b7fc9'
+};
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const clamp01 = t => Math.max(0, Math.min(1, t));
+
+// ================= RENDERER / SCENE =================
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.localClippingEnabled = true;
+renderer.domElement.id = 'c';
+document.body.prepend(renderer.domElement);
+const css2d = new CSS2DRenderer();
+css2d.domElement.className = 'l2d';
+document.body.appendChild(css2d.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight('#ffffff', '#c9c2bb', 0.9));
+const key = new THREE.DirectionalLight('#ffffff', 1.7); key.position.set(1.5, 2.5, 2.5); scene.add(key);
+const rim = new THREE.DirectionalLight('#dfe8ff', 0.8); rim.position.set(-2, 1, -2); scene.add(rim);
+
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.05, 300);
+camera.position.set(0.6, 0.4, 8.5);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.target.set(0, -0.5, 0);
+
+const std = (c, o = {}) => {
+  const m = new THREE.MeshStandardMaterial({color: c, roughness: 0.55, metalness: 0, envMapIntensity: 0.6, ...o});
+  m.userData.op = m.transparent ? m.opacity : 1; m.userData.dw = m.depthWrite; return m;
+};
+const tra = (c, op, o = {}) => std(c, {transparent: true, opacity: op, depthWrite: false, ...o});
+
+const CLIP = new THREE.Plane(new THREE.Vector3(0, 0, -1), 5);
+const MG = {1: new THREE.Group(), 2: new THREE.Group(), 3: new THREE.Group()};
+Object.values(MG).forEach(g => scene.add(g));
+
+// ================= INFO (bộ phận) =================
+const INFO = {
+  // --- chế độ 1
+  baoglisson: {ten: 'Bao Glisson', nhom: 'Lớp 1 – Bao & dây chằng', viTri: 'Bọc kín toàn bộ bề mặt gan.', chucNang: 'Màng xơ mỏng nhưng dai, bảo vệ nhu mô gan và giữ hình dạng gan. Ở cửa gan, màng này đi theo mạch máu và ống mật vào sâu bên trong.'},
+  dcliem: {ten: 'Dây chằng liềm', nhom: 'Lớp 1 – Bao & dây chằng', viTri: 'Mặt trước – trên của gan, giữa thùy phải và thùy trái, nối lên cơ hoành và thành bụng trước.', chucNang: 'Nếp màng mỏng hình lưỡi liềm giúp treo và cố định gan. Ở mặt trước, đây là ranh giới giữa thùy phải và thùy trái. Bờ dưới của nó chứa dây chằng tròn – dấu vết của tĩnh mạch rốn thời bào thai.'},
+  dcvanh: {ten: 'Dây chằng vành', nhom: 'Lớp 1 – Bao & dây chằng', viTri: 'Mặt trên – sau của gan, nơi gan áp sát cơ hoành.', chucNang: 'Nếp màng nối mặt trên – sau của gan với cơ hoành, giữ gan nằm sát dưới cơ hoành.'},
+  cohoanh: {ten: 'Cơ hoành (bối cảnh)', nhom: 'Lớp 1 – Bao & dây chằng', viTri: 'Vòm cơ phía trên gan, ngăn khoang ngực và khoang bụng.', chucNang: 'Cơ hô hấp chính. Gan nằm ngay dưới vòm phải của cơ hoành và được treo vào đây nhờ các dây chằng.'},
+  thuyphai: {ten: 'Thùy phải', nhom: 'Lớp 2 – Các thùy gan', viTri: 'Bên phải cơ thể (bên trái màn hình khi nhìn từ phía trước). Đây là thùy lớn nhất.', chucNang: 'Chiếm phần lớn khối gan, chứa phần lớn tế bào gan làm nhiệm vụ chuyển hóa, giải độc và tạo mật.'},
+  thuytrai: {ten: 'Thùy trái', nhom: 'Lớp 2 – Các thùy gan', viTri: 'Bên trái cơ thể, dẹt và nhỏ hơn, nằm phía trước – trên dạ dày.', chucNang: 'Làm các chức năng giống thùy phải. Ở mặt trước, thùy trái và thùy phải ngăn cách nhau bởi dây chằng liềm.'},
+  thuyvuong: {ten: 'Thùy vuông', nhom: 'Lớp 2 – Các thùy gan', viTri: 'Mặt dưới gan, phía trước cửa gan, nằm giữa túi mật và dây chằng tròn.', chucNang: 'Một phần nhỏ của gan, chỉ thấy rõ khi nhìn mặt dưới. Về chức năng, nó thuộc nửa gan trái.'},
+  thuyduoi: {ten: 'Thùy đuôi', nhom: 'Lớp 2 – Các thùy gan', viTri: 'Mặt dưới – sau gan, phía sau cửa gan, sát tĩnh mạch chủ dưới.', chucNang: 'Phần gan nhỏ ở phía sau. Máu của thùy này đổ thẳng vào tĩnh mạch chủ dưới qua các tĩnh mạch nhỏ.'},
+  dmgan: {ten: 'Động mạch gan', nhom: 'Lớp 3 – Mạch máu kép', viTri: 'Đi vào gan ở cửa gan (mặt dưới), chạy song song với tĩnh mạch cửa rồi chia nhánh vào từng thùy.', chucNang: 'Đưa máu giàu oxy từ tim (qua động mạch chủ) đến nuôi gan.', so: {'Phần lượng máu vào gan': 'khoảng 25%', 'Phần oxy cung cấp cho gan': 'khoảng 50%'}},
+  tmcua: {ten: 'Tĩnh mạch cửa', nhom: 'Lớp 3 – Mạch máu kép', viTri: 'Đi vào gan ở cửa gan. Được tạo thành từ tĩnh mạch lách và tĩnh mạch mạc treo tràng trên (từ ruột).', chucNang: 'Đưa máu giàu chất dinh dưỡng – cùng thuốc và độc tố – từ dạ dày, ruột non và lách về gan để xử lý trước khi máu đi khắp cơ thể.', so: {'Phần lượng máu vào gan': 'khoảng 75%', 'Phần oxy cung cấp cho gan': 'khoảng 50%'}},
+  tmgan: {ten: 'Tĩnh mạch gan (phải, giữa, trái)', nhom: 'Lớp 3 – Mạch máu kép', viTri: 'Từ trong gan chạy lên mặt sau – trên, đổ vào tĩnh mạch chủ dưới.', chucNang: 'Dẫn máu đã được gan lọc và xử lý ra khỏi gan, vào tĩnh mạch chủ dưới rồi về tim.'},
+  tmchu: {ten: 'Tĩnh mạch chủ dưới', nhom: 'Lớp 3 – Mạch máu kép (bối cảnh)', viTri: 'Chạy dọc phía sau gan, đi thẳng lên tim.', chucNang: 'Tĩnh mạch lớn đưa máu từ nửa dưới cơ thể và từ gan về tim.'},
+  lach: {ten: 'Lách (bối cảnh)', nhom: 'Lớp 3 – Mạch máu kép', viTri: 'Bên trái ổ bụng, sau dạ dày.', chucNang: 'Phá hủy hồng cầu già. Máu từ lách theo tĩnh mạch lách đổ về tĩnh mạch cửa, mang theo sản phẩm phân hủy hồng cầu (gan dùng để tạo bilirubin).'},
+  ruot: {ten: 'Từ dạ dày, ruột non', nhom: 'Lớp 3 – Mạch máu kép', viTri: 'Phía dưới gan.', chucNang: 'Các tĩnh mạch từ dạ dày và ruột non góp máu vào tĩnh mạch cửa, mang theo chất vừa hấp thu từ thức ăn.'},
+  ongganphai: {ten: 'Ống gan phải', nhom: 'Lớp 4 – Đường mật', viTri: 'Trong nửa gan phải, chạy ra cửa gan.', chucNang: 'Thu mật từ nửa gan phải.'},
+  onggantrai: {ten: 'Ống gan trái', nhom: 'Lớp 4 – Đường mật', viTri: 'Trong nửa gan trái, chạy ra cửa gan.', chucNang: 'Thu mật từ nửa gan trái.'},
+  ongganchung: {ten: 'Ống gan chung', nhom: 'Lớp 4 – Đường mật', viTri: 'Ngay dưới cửa gan, nơi ống gan phải và ống gan trái hợp lại.', chucNang: 'Dẫn toàn bộ mật từ gan đi xuống, đến chỗ nối với ống túi mật.'},
+  ongtuimat: {ten: 'Ống túi mật', nhom: 'Lớp 4 – Đường mật', viTri: 'Nối cổ túi mật với ống gan chung.', chucNang: 'Đường đi hai chiều: mật đi vào túi mật để dự trữ, rồi đi ra khi túi mật co bóp.'},
+  ongmatchu: {ten: 'Ống mật chủ', nhom: 'Lớp 4 – Đường mật', viTri: 'Từ chỗ nối ống gan chung – ống túi mật đi xuống, đổ vào tá tràng.', chucNang: 'Đưa mật xuống tá tràng để giúp tiêu hóa chất béo.'},
+  tuimat: {ten: 'Túi mật', nhom: 'Lớp 4 – Đường mật', viTri: 'Nằm trong một hõm ở mặt dưới thùy phải; đáy túi nhô ra bờ dưới gan.', chucNang: 'Dự trữ và cô đặc mật giữa các bữa ăn; co bóp đẩy mật xuống ruột khi ăn đồ béo.'},
+  tatrang: {ten: 'Tá tràng (bối cảnh)', nhom: 'Lớp 4 – Đường mật', viTri: 'Đoạn đầu của ruột non, ngay sau dạ dày.', chucNang: 'Nơi mật đổ vào để nhũ hóa (chia nhỏ) chất béo trong thức ăn.'},
+  // --- chế độ 2
+  bobacua: {ten: 'Bộ ba cửa (khoảng cửa)', nhom: 'Thành phần 1 – Bộ ba cửa', viTri: 'Ở 6 góc của tiểu thùy lục giác.', chucNang: 'Bó gồm 3 ống chạy song song – nhánh động mạch gan, nhánh tĩnh mạch cửa và ống mật nhỏ – được bọc trong mô liên kết.'},
+  nhanhdm: {ten: 'Nhánh động mạch gan', nhom: 'Thành phần 1 – Bộ ba cửa', viTri: 'Trong bộ ba cửa (ống đỏ, nhỏ).', chucNang: 'Mang máu giàu oxy vào mao mạch nan hoa.'},
+  nhanhtmcua: {ten: 'Nhánh tĩnh mạch cửa', nhom: 'Thành phần 1 – Bộ ba cửa', viTri: 'Trong bộ ba cửa (ống xanh dương, to nhất).', chucNang: 'Mang máu giàu chất dinh dưỡng và chất độc từ ruột vào mao mạch nan hoa.'},
+  ongmatnho: {ten: 'Ống mật nhỏ', nhom: 'Thành phần 1 – Bộ ba cửa', viTri: 'Trong bộ ba cửa (ống xanh lá).', chucNang: 'Nhận mật từ các vi quản mật đổ ra rồi dẫn về các ống mật lớn hơn.'},
+  tebaogan: {ten: 'Tế bào gan (hepatocyte)', nhom: 'Thành phần 2 – Tế bào gan & mao mạch', viTri: 'Xếp thành dãy (bè) tỏa ra từ tĩnh mạch trung tâm như nan hoa bánh xe.', chucNang: 'Đơn vị làm việc chính của gan: chuyển hóa, tổng hợp, giải độc, dự trữ và tạo mật.'},
+  maomach: {ten: 'Mao mạch nan hoa (sinusoid)', nhom: 'Thành phần 2 – Tế bào gan & mao mạch', viTri: 'Khe giữa các dãy tế bào gan.', chucNang: 'Nơi máu động mạch gan và máu tĩnh mạch cửa trộn lẫn, chảy chậm từ rìa vào tâm. Thành mạch có nhiều lỗ nhỏ nên tế bào gan dễ dàng lấy và trả chất.'},
+  kupffer: {ten: 'Tế bào Kupffer', nhom: 'Thành phần 2 – Tế bào gan & mao mạch', viTri: 'Bám trên thành mao mạch nan hoa.', chucNang: 'Tế bào “dọn dẹp” của hệ miễn dịch: nuốt và tiêu diệt vi khuẩn, nội độc tố và hồng cầu già.'},
+  viquanmat: {ten: 'Vi quản mật', nhom: 'Thành phần 2 – Tế bào gan & mao mạch', viTri: 'Rãnh rất nhỏ giữa các tế bào gan nằm cạnh nhau, chạy dọc theo dãy tế bào.', chucNang: 'Nhận mật do tế bào gan tiết ra, dẫn mật từ tâm ra rìa – ngược chiều dòng máu – tới ống mật ở bộ ba cửa.'},
+  tmtrungtam: {ten: 'Tĩnh mạch trung tâm', nhom: 'Thành phần 3 – Tĩnh mạch trung tâm', viTri: 'Chính giữa tiểu thùy.', chucNang: 'Thu máu đã được lọc từ các mao mạch nan hoa. Nhiều tĩnh mạch trung tâm hợp lại dần thành tĩnh mạch gan.'},
+  // --- chế độ 3
+  mangtb: {ten: 'Màng tế bào gan', nhom: 'Tế bào gan', viTri: 'Bao quanh tế bào: một mặt hướng về mao mạch nan hoa, một mặt tạo thành vi quản mật.', chucNang: 'Kiểm soát chất ra vào: hút chất dinh dưỡng, độc tố từ máu vào; đưa sản phẩm ra máu hoặc ra mật.'},
+  nhan: {ten: 'Nhân tế bào', nhom: 'Tế bào gan', viTri: 'Giữa tế bào.', chucNang: 'Chứa ADN – “bản thiết kế” để tế bào tạo ra các enzyme và protein cần thiết.'},
+  lnc_tron: {ten: 'Lưới nội chất trơn', nhom: 'Bào quan', viTri: 'Hệ ống màng trong tế bào chất.', chucNang: 'Chứa nhiều enzyme giải độc (ví dụ Cytochrome P450). Tạo cholesterol, chất béo và tham gia chuyển hóa hormone.'},
+  lnc_hat: {ten: 'Lưới nội chất hạt', nhom: 'Bào quan', viTri: 'Các lớp màng có gắn ribosome (hạt nhỏ).', chucNang: 'Nơi lắp ráp protein từ axit amin: albumin, yếu tố đông máu, một số hormone.'},
+  golgi: {ten: 'Bộ máy Golgi', nhom: 'Bào quan', viTri: 'Gần nhân, phía mao mạch.', chucNang: 'Hoàn thiện và đóng gói protein trước khi đưa ra khỏi tế bào vào máu.'},
+  tythe: {ten: 'Ty thể', nhom: 'Bào quan', viTri: 'Rải rác trong tế bào chất.', chucNang: 'Nhà máy năng lượng: đốt glucose, axit béo để tạo năng lượng (ATP). Đây cũng là nơi bắt đầu chu trình ure khử độc amoniac.'},
+  glycogen: {ten: 'Hạt glycogen', nhom: 'Kho dự trữ', viTri: 'Tế bào chất.', chucNang: 'Dạng dự trữ của glucose: tăng lên sau bữa ăn, giảm đi khi đói.'},
+  khodutru: {ten: 'Kho sắt, đồng & vitamin', nhom: 'Kho dự trữ', viTri: 'Tế bào chất.', chucNang: 'Nơi gan cất sắt, đồng và vitamin A, D, E, K, B12, rồi giải phóng khi cơ thể cần.'},
+  giotmo: {ten: 'Giọt mỡ', nhom: 'Kho dự trữ', viTri: 'Tế bào chất.', chucNang: 'Chất béo được trữ tạm thời trong tế bào gan.'},
+  maomach3: {ten: 'Mao mạch nan hoa', nhom: 'Bối cảnh', viTri: 'Sát mặt bên trái của tế bào gan.', chucNang: 'Máu (trộn từ động mạch gan và tĩnh mạch cửa) chảy chậm từ rìa tiểu thùy về tĩnh mạch trung tâm, trao đổi chất với tế bào gan.'},
+  kupffer3: {ten: 'Tế bào Kupffer', nhom: 'Bối cảnh', viTri: 'Bám trên thành mao mạch nan hoa.', chucNang: 'Bắt giữ và tiêu diệt vi khuẩn, nội độc tố và hồng cầu già trong máu đi qua.'},
+  viquan3: {ten: 'Vi quản mật → ống mật', nhom: 'Bối cảnh', viTri: 'Mặt bên phải tế bào gan.', chucNang: 'Dẫn mật do tế bào tiết ra, chảy ngược chiều máu, ra ống mật.'},
+  tuimat3: {ten: 'Túi mật (sơ đồ)', nhom: 'Bối cảnh', viTri: 'Cuối đường mật.', chucNang: 'Dự trữ, cô đặc mật; co bóp khi ăn đồ béo.'},
+  tatrang3: {ten: 'Tá tràng (sơ đồ)', nhom: 'Bối cảnh', viTri: 'Đoạn đầu ruột non.', chucNang: 'Nơi mật nhũ hóa chất béo; phần mật còn lại theo phân ra ngoài.'},
+  than: {ten: 'Thận (sơ đồ)', nhom: 'Bối cảnh', viTri: 'Phía sau ổ bụng (vẽ tượng trưng).', chucNang: 'Lọc máu, thải ure và các chất tan trong nước ra nước tiểu.'}
+};
+
+// ================= LAYERS / REGISTRY =================
+const LAYERS = {1: [], 2: [], 3: []};
+const PARTMATS = {};
+function mkLayer(mode, id, ten, col, {dir = [0, 0, 0], dist = 0, minFade = 0, main = null, peelable = true} = {}) {
+  const g = new THREE.Group(); MG[mode].add(g);
+  const L = {mode, id, ten, col, g, dir: V(...dir), dist, minFade, main, peelable, peel: 0, target: 0, on: true, onv: 1, fade: 1, meshes: [], parts: []};
+  LAYERS[mode].push(L); return L;
+}
+function reg(obj, part, L, o = {}) {
+  obj.traverse(m => {
+    if (!m.isMesh) return;
+    m.userData.part = part; m.userData.L = L; if (o.outer) m.userData.outer = true;
+    L.meshes.push(m);
+    (PARTMATS[part] ||= new Set()).add(m.material);
+    if (o.clip) m.material.clippingPlanes = [CLIP];
+  });
+  if (!L.parts.includes(part)) L.parts.push(part);
+  return obj;
+}
+const LABELS = [];
+function label(text, pos, parent, {part = null, L = null, mode = 1, cls = '', dx = 0, dy = 0, col = null} = {}) {
+  const el = document.createElement('div'); el.className = 'lbl ' + cls;
+  const sp = document.createElement('span'); sp.textContent = text;
+  if (col) sp.style.borderLeftColor = col;
+  if (dx || dy) sp.style.transform = `translate(${dx}px,${dy}px)`;
+  el.appendChild(sp);
+  const o = new CSS2DObject(el); o.position.set(...pos); parent.add(o);
+  const rec = {o, el, part, L, mode}; LABELS.push(rec); return rec;
+}
+
+// ================= GEOMETRY HELPERS =================
+const curve = a => new THREE.CatmullRomCurve3(a.map(p => V(...p)), false, 'centripetal');
+function cat(...arrs) {
+  const out = [];
+  arrs.forEach(a => a.forEach((p, i) => {
+    if (out.length && i === 0) { const l = out[out.length - 1]; if (Math.hypot(l[0] - p[0], l[1] - p[1], l[2] - p[2]) < 1e-3) return; }
+    out.push(p);
+  }));
+  return out;
+}
+const rev = a => a.slice().reverse();
+const off = (a, d) => a.map(p => [p[0] + d[0], p[1] + d[1], p[2] + d[2]]);
+function blob(fn, ws = 64, hs = 48) {
+  const g = new THREE.SphereGeometry(1, ws, hs); const p = g.attributes.position; const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); fn(v); p.setXYZ(i, v.x, v.y, v.z); }
+  g.computeVertexNormals(); return g;
+}
+function vessel(arr, r, mat) {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve(arr), Math.max(24, arr.length * 16), r, 12, false), mat));
+  const s = new THREE.SphereGeometry(r, 12, 10);
+  [arr[0], arr[arr.length - 1]].forEach(p => { const b = new THREE.Mesh(s, mat); b.position.set(...p); g.add(b); });
+  return g;
+}
+const GBPTS = [[0, 0], [0.17, 0.04], [0.25, 0.2], [0.27, 0.45], [0.23, 0.7], [0.14, 0.92], [0.07, 1.04], [0.05, 1.12]].map(p => new THREE.Vector2(p[0], p[1]));
+function gallbladder(fundus, neck, mat, rs = 1) {
+  const m = new THREE.Mesh(new THREE.LatheGeometry(GBPTS, 32), mat);
+  const a = V(...fundus), d = V(...neck).sub(a); const k = d.length() / 1.12;
+  m.scale.set(rs, k, rs); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); m.position.copy(a);
+  return m;
+}
+function arrow(from, to, col, r = 0.05) {
+  const a = V(...from), d = V(...to).sub(a); const len = d.length();
+  const g = new THREE.Group(); const mat = std(col, {roughness: 0.4});
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len * 0.7, 10), mat); sh.position.y = len * 0.35;
+  const hd = new THREE.Mesh(new THREE.ConeGeometry(r * 2.6, len * 0.3, 16), mat); hd.position.y = len * 0.85;
+  g.add(sh, hd); g.position.copy(a); g.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
+  return g;
+}
+
+// ================= PARTICLE SETS =================
+const GEOS = {
+  s: new THREE.SphereGeometry(1, 12, 8), c: new THREE.BoxGeometry(1.3, 1.3, 1.3), x: new THREE.IcosahedronGeometry(1.15, 0),
+  d: new THREE.CylinderGeometry(1.2, 1.2, 0.45, 16), h: new THREE.CylinderGeometry(1.15, 1.15, 0.5, 6), r: new THREE.CapsuleGeometry(0.45, 1.5, 4, 8)
+};
+const tmpC = new THREE.Color(), tmpC2 = new THREE.Color();
+class PSet {
+  constructor(parent, shape = 's', layer = null) {
+    this.max = 400;
+    this.mat = new THREE.MeshStandardMaterial({roughness: 0.45, metalness: 0, envMapIntensity: 0.7});
+    this.mesh = new THREE.InstancedMesh(GEOS[shape], this.mat, this.max);
+    this.mesh.frustumCulled = false; this.mesh.count = 0;
+    for (let i = 0; i < this.max; i++) this.mesh.setColorAt(i, WHITE);
+    parent.add(this.mesh); this.items = []; this.layer = layer; this.arrived = 0; this.d = new THREE.Object3D();
+  }
+  add(pts, o = {}, n = 6) {
+    const c = pts.isCurve ? pts : curve(pts); const len = c.getLength();
+    const cs = (o.cs || [[0, o.c || '#ffffff']]).map(([t, col]) => [t, new THREE.Color(col)]);
+    for (let i = 0; i < n && this.items.length < this.max; i++) {
+      const it = {c, t: (i / n + (o.ph || 0) + (o.jit ? Math.random() * o.jit : 0)) % 1, sp: (o.v || 0.55) / len, s: o.s || 0.05, cs, die: !!o.die, r: Math.random() * 6, o: null};
+      if (o.spread) it.o = V((Math.random() - 0.5) * o.spread, (Math.random() - 0.5) * o.spread, (Math.random() - 0.5) * o.spread);
+      this.items.push(it);
+    }
+    this.mesh.count = this.items.length; return this;
+  }
+  colorAt(cs, t, out) {
+    let k = 0; for (let i = 0; i < cs.length; i++) if (t >= cs[i][0]) k = i;
+    out.copy(cs[k][1]);
+    if (k > 0) { const b = clamp01((t - cs[k][0]) / 0.05); out.copy(cs[k - 1][1]).lerp(cs[k][1], b); }
+    return out;
+  }
+  update(dt) {
+    const d = this.d; let i = 0;
+    for (const it of this.items) {
+      const prev = it.t; it.t = (it.t + dt * it.sp) % 1; if (it.t < prev) this.arrived++;
+      const t = it.t; it.c.getPointAt(t, d.position); if (it.o) d.position.add(it.o);
+      const end = it.die ? clamp01((1 - t) / 0.1) : clamp01((1 - t) / 0.03);
+      d.scale.setScalar(Math.max(1e-4, it.s * clamp01(t / 0.04) * end));
+      d.rotation.set(it.r + t * 5, it.r * 2 + t * 3, it.r);
+      d.updateMatrix(); this.mesh.setMatrixAt(i, d.matrix);
+      this.mesh.setColorAt(i, this.colorAt(it.cs, t, tmpC)); i++;
+    }
+    this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+  }
+  dispose() { this.mesh.parent && this.mesh.parent.remove(this.mesh); this.mat.dispose(); this.mesh.dispose(); }
+}
+const PSETS = {1: [], 2: [], 3: []};
+const ARROWS = [];
+
+// =====================================================================
+// =========================== CHẾ ĐỘ 1 ===============================
+// =====================================================================
+const L1 = mkLayer(1, 'l1', 'Lớp 1 – Bao Glisson & dây chằng treo gan', C.lig, {dir: [0, 1, 0], dist: 3.4, minFade: 0, main: 'baoglisson'});
+const L2 = mkLayer(1, 'l2', 'Lớp 2 – Các thùy gan', C.liver, {minFade: 0.13, main: 'thuyphai'});
+const L3 = mkLayer(1, 'l3', 'Lớp 3 – Hệ thống mạch máu kép', C.portal, {dir: [0, 0, -1], dist: 3, minFade: 0, main: 'tmcua'});
+const L4 = mkLayer(1, 'l4', 'Lớp 4 – Đường dẫn mật & túi mật', C.bile, {main: 'tuimat', peelable: false});
+{
+  // --- các thùy (lớp 2) + bao Glisson (lớp 1)
+  const capMat = tra('#e8cbbd', 0.2, {roughness: 0.22});
+  const lobes = [
+    {id: 'thuyphai', col: '#a3594b', pos: [-0.85, 0, 0], sp: [-0.35, 0.08, 0], g: blob(v => { const t = (v.x + 1) / 2; let y = v.y * (1 - 0.28 * t), z = v.z; if (y < 0) { y *= 0.5; z *= 0.88; } v.set(v.x * 1.25, y * 1.0, z * 0.9); })},
+    {id: 'thuytrai', col: '#ae6250', pos: [0.95, 0.22, 0.08], sp: [0.4, 0.08, 0], g: blob(v => { const t = (v.x + 1) / 2; let y = v.y * (1 - 0.7 * t); if (y < 0) y *= 0.6; v.set(v.x * 1.25, y * 0.6, v.z * 0.78 * (1 - 0.4 * t)); })},
+    {id: 'thuyvuong', col: '#965044', pos: [-0.08, -0.5, 0.42], sp: [0.05, -0.3, 0.35], g: blob(v => v.set(v.x * 0.3, v.y * 0.2, v.z * 0.32), 32, 24)},
+    {id: 'thuyduoi', col: '#8c4a3e', pos: [-0.12, -0.4, -0.5], sp: [0, -0.25, -0.35], g: blob(v => v.set(v.x * 0.28, v.y * 0.22, v.z * 0.3), 32, 24)}
+  ];
+  for (const d of lobes) {
+    const m = new THREE.Mesh(d.g, std(d.col, {roughness: 0.5})); m.position.set(...d.pos);
+    m.userData.base = m.position.clone(); m.userData.spread = V(...d.sp);
+    L2.g.add(m); reg(m, d.id, L2, {outer: true, clip: true});
+    const cap = new THREE.Mesh(d.g, capMat); cap.position.set(...d.pos); cap.scale.setScalar(1.04);
+    L1.g.add(cap); reg(cap, 'baoglisson', L1, {outer: true, clip: true});
+  }
+  label('Thùy phải', [-1.35, 0.25, 0.75], L2.g, {part: 'thuyphai', L: L2, col: '#c98672'});
+  label('Thùy trái', [1.25, 0.32, 0.5], L2.g, {part: 'thuytrai', L: L2, col: '#c98672'});
+  label('Thùy vuông (mặt dưới)', [-0.05, -0.86, 0.6], L2.g, {part: 'thuyvuong', L: L2, col: '#c98672', dx: 40});
+  label('Thùy đuôi (mặt dưới)', [-0.12, -0.72, -0.6], L2.g, {part: 'thuyduoi', L: L2, col: '#c98672', dx: 40});
+  label('Bao Glisson', [-1.9, 0.55, 0.6], L1.g, {part: 'baoglisson', L: L1, col: '#b9a48f', dx: -20});
+
+  // --- dây chằng liềm (mặt phẳng x = 0.08)
+  const sh = new THREE.Shape();
+  const fp = [[0.95, -0.35], [0.88, 0.2], [0.6, 0.66], [0.15, 0.9], [-0.35, 0.95], [-0.35, 1.4], [0.3, 1.45], [0.8, 1.3], [1.15, 0.6], [1.25, -0.1], [1.05, -0.45]];
+  sh.moveTo(fp[0][0], fp[0][1]); fp.slice(1).forEach(p => sh.lineTo(p[0], p[1])); sh.closePath();
+  const fg = new THREE.ShapeGeometry(sh, 8); fg.rotateY(-Math.PI / 2); fg.translate(0.08, 0, 0);
+  const ligMat = tra(C.lig, 0.78, {side: THREE.DoubleSide, roughness: 0.6});
+  const falc = new THREE.Mesh(fg, ligMat); L1.g.add(falc);
+  const teres = vessel([[0.08, -0.38, 0.97], [0.08, -0.62, 1.12], [0.1, -1.0, 1.32]], 0.035, ligMat);
+  L1.g.add(teres);
+  reg(falc, 'dcliem', L1); reg(teres, 'dcliem', L1);
+  label('Dây chằng liềm', [0.1, 1.25, 0.75], L1.g, {part: 'dcliem', L: L1, col: '#c9b48f', dx: 50});
+  // --- dây chằng vành
+  const vMat = std('#e3d2b6', {roughness: 0.6});
+  const cor1 = [[-1.95, 0.5, -0.42], [-1.3, 0.88, -0.56], [-0.55, 0.98, -0.56], [0.25, 0.8, -0.5]];
+  const cor = new THREE.Group();
+  cor.add(vessel(cor1, 0.045, vMat), vessel(off(cor1, [0, 0.14, -0.1]), 0.045, vMat));
+  L1.g.add(cor); reg(cor, 'dcvanh', L1);
+  label('Dây chằng vành', [-1.5, 1.05, -0.6], L1.g, {part: 'dcvanh', L: L1, col: '#c9b48f', dx: -30});
+  // --- cơ hoành (bối cảnh)
+  const dg = new THREE.SphereGeometry(1, 64, 24, 0, Math.PI * 2, 0, 1.15);
+  const dia = new THREE.Mesh(dg, tra('#d79a9a', 0.2, {side: THREE.DoubleSide, roughness: 0.7}));
+  dia.scale.set(2.7, 0.95, 1.9); dia.position.set(-0.1, 0.55, 0);
+  L1.g.add(dia); reg(dia, 'cohoanh', L1, {outer: true});
+  label('Cơ hoành', [-2.1, 1.3, 0], L1.g, {part: 'cohoanh', L: L1, col: '#d79a9a'});
+
+  // --- mạch máu (lớp 3)
+  const mP = std(C.portal, {roughness: 0.4}), mA = std(C.artery, {roughness: 0.4}), mH = std(C.hepv, {roughness: 0.4}), mI = std(C.ivc, {roughness: 0.45});
+  const P_trunk = [[0, -2.1, 0.05], [-0.1, -1.4, -0.05], [-0.15, -0.75, -0.1]];
+  const P_smv = [[-0.1, -3.1, 0.4], [-0.1, -2.6, 0.3], [0, -2.1, 0.05]];
+  const P_spl = [[1.85, -2.0, -0.38], [0.8, -2.2, -0.2], [0, -2.1, 0.05]];
+  const P_R = [[-0.15, -0.75, -0.1], [-0.6, -0.55, -0.1], [-1.1, -0.35, -0.05]];
+  const P_R1 = [[-1.1, -0.35, -0.05], [-1.6, -0.1, 0.3], [-1.9, 0.1, 0.4]];
+  const P_R2 = [[-1.1, -0.35, -0.05], [-1.5, 0.1, -0.35], [-1.7, 0.4, -0.4]];
+  const P_R3 = [[-0.6, -0.55, -0.1], [-0.9, 0.0, 0.35], [-0.8, 0.3, 0.5]];
+  const P_L = [[-0.15, -0.75, -0.1], [0.25, -0.6, -0.05], [0.7, -0.25, 0.0], [1.2, 0.05, 0.05]];
+  const P_L1 = [[0.7, -0.25, 0], [1.0, 0.1, 0.35], [1.4, 0.25, 0.3]];
+  const P_L2 = [[0.25, -0.6, -0.05], [0.45, -0.1, -0.2], [0.6, 0.2, -0.25]];
+  const portal = new THREE.Group();
+  portal.add(vessel(P_trunk, 0.13, mP), vessel(P_smv, 0.11, mP), vessel(P_spl, 0.09, mP), vessel(P_R, 0.095, mP), vessel(P_L, 0.085, mP),
+    vessel(P_R1, 0.05, mP), vessel(P_R2, 0.05, mP), vessel(P_R3, 0.045, mP), vessel(P_L1, 0.042, mP), vessel(P_L2, 0.04, mP));
+  L3.g.add(portal); reg(portal, 'tmcua', L3);
+  const spleen = new THREE.Mesh(blob(v => v.set(v.x * 0.28, v.y * 0.45, v.z * 0.2), 32, 24), tra('#b07f9a', 0.45));
+  spleen.position.set(2.15, -1.95, -0.42); spleen.rotation.z = 0.4; L3.g.add(spleen); reg(spleen, 'lach', L3);
+  const gut = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.1, 10, 28), tra('#e6b8a0', 0.45));
+  gut.position.set(-0.1, -3.3, 0.42); gut.rotation.x = 1.2; L3.g.add(gut); reg(gut, 'ruot', L3);
+  // động mạch gan
+  const dA = [0, 0.07, 0.13];
+  const A_main = [[0.95, -2.05, -0.6], [0.5, -1.8, 0.05], [0.14, -1.38, 0.2], [-0.04, -0.9, 0.08], [-0.15, -0.68, 0.03]];
+  const A_R = off(P_R, dA), A_L = off(P_L, dA), A_R1 = off(P_R1, dA), A_L1 = off(P_L1, dA), A_R2 = off(P_R2, dA);
+  const art = new THREE.Group();
+  art.add(vessel(A_main, 0.06, mA), vessel(A_R, 0.04, mA), vessel(A_L, 0.036, mA), vessel(A_R1, 0.025, mA), vessel(A_R2, 0.025, mA), vessel(A_L1, 0.022, mA));
+  L3.g.add(art); reg(art, 'dmgan', L3);
+  // tĩnh mạch gan + tĩnh mạch chủ dưới
+  const IVC = [[-0.35, -2.6, -0.75], [-0.35, 0.0, -0.72], [-0.3, 1.0, -0.6], [-0.25, 1.9, -0.5]];
+  const H_R = [[-1.95, -0.1, 0.2], [-1.6, 0.25, 0.05], [-0.9, 0.55, -0.3], [-0.33, 0.75, -0.63]];
+  const H_M = [[-0.3, 0.0, 0.5], [-0.25, 0.4, 0.0], [-0.31, 0.72, -0.6]];
+  const H_L = [[1.5, 0.3, 0.05], [0.9, 0.4, -0.1], [0.3, 0.6, -0.35], [-0.29, 0.76, -0.62]];
+  const H_R2 = [[-1.3, -0.2, 0.3], [-1.25, 0.15, 0.05], [-1.15, 0.47, -0.22]];
+  const hv = new THREE.Group();
+  hv.add(vessel(H_R, 0.08, mH), vessel(H_M, 0.07, mH), vessel(H_L, 0.06, mH), vessel(H_R2, 0.04, mH));
+  L3.g.add(hv); reg(hv, 'tmgan', L3);
+  const ivc = vessel(IVC, 0.17, mI); L3.g.add(ivc); reg(ivc, 'tmchu', L3);
+  label('Tĩnh mạch cửa', [0.1, -1.55, 0.05], L3.g, {part: 'tmcua', L: L3, col: C.portal, dx: 55});
+  label('Động mạch gan', [0.75, -1.9, -0.2], L3.g, {part: 'dmgan', L: L3, col: C.artery, dx: 40, dy: 14});
+  label('Tĩnh mạch gan', [-1.25, 0.5, -0.25], L3.g, {part: 'tmgan', L: L3, col: C.hepv, dx: -30});
+  label('Tĩnh mạch chủ dưới → tim', [-0.25, 1.85, -0.5], L3.g, {part: 'tmchu', L: L3, col: C.hepv});
+  label('Lách', [2.15, -1.55, -0.42], L3.g, {part: 'lach', L: L3, col: '#b07f9a'});
+  label('Từ dạ dày, ruột non', [-0.1, -3.55, 0.42], L3.g, {part: 'ruot', L: L3, col: C.portal});
+  label('Từ tim (động mạch chủ)', [0.95, -2.2, -0.6], L3.g, {part: 'dmgan', L: L3, col: C.artery, dx: 40, dy: 10});
+
+  // dòng chảy lớp 3
+  const fP = new PSet(L3.g, 's', L3), fA = new PSet(L3.g, 's', L3), fH = new PSet(L3.g, 's', L3);
+  const oP = {c: '#bcd6f5', s: 0.035, v: 0.45}, oA = {c: '#ffb3ad', s: 0.028, v: 0.6}, oH = {c: '#8ea2dc', s: 0.035, v: 0.45};
+  fP.add(cat(P_smv, P_trunk, P_R, P_R1), oP, 9).add(cat(P_spl, P_trunk, P_L, P_L1), {...oP, ph: 0.05}, 9)
+    .add(cat(P_smv, P_trunk, P_R, P_R2), {...oP, ph: 0.1}, 8).add(cat(P_spl, P_trunk, P_L2), {...oP, ph: 0.15}, 6)
+    .add(cat(P_smv, P_trunk, P_R.slice(0, 2), P_R3), {...oP, ph: 0.2}, 6);
+  fA.add(cat(A_main, A_R, A_R1), oA, 6).add(cat(A_main, A_L, A_L1), {...oA, ph: 0.3}, 6).add(cat(A_main, A_R, A_R2), {...oA, ph: 0.6}, 5);
+  const ivcUp = IVC.slice(2);
+  fH.add(cat(H_R, [[-0.3, 1.0, -0.6]], [[-0.25, 1.9, -0.5]]), oH, 8).add(cat(H_M, ivcUp), {...oH, ph: 0.2}, 5).add(cat(H_L, ivcUp), {...oH, ph: 0.4}, 7).add(IVC, {...oH, ph: 0.1}, 10);
+  PSETS[1].push(fP, fA, fH);
+
+  // --- đường mật (lớp 4)
+  const mB = std(C.bile, {roughness: 0.4});
+  const B_Rs = [[-1.75, 0.0, 0.45], [-1.45, -0.2, 0.28], [-1.2, -0.35, 0.12]];
+  const B_R = [[-1.2, -0.35, 0.12], [-0.65, -0.6, 0.1], [-0.18, -0.8, 0.13]];
+  const B_L = [[1.1, 0.0, 0.18], [0.6, -0.35, 0.15], [-0.12, -0.8, 0.13]];
+  const B_CH = [[-0.15, -0.8, 0.13], [-0.17, -0.95, 0.17], [-0.18, -1.12, 0.22]];
+  const B_cys = [[-0.45, -0.66, 0.2], [-0.32, -0.92, 0.25], [-0.18, -1.12, 0.22]];
+  const B_CBD = [[-0.18, -1.12, 0.22], [-0.15, -1.6, 0.3], [-0.05, -2.05, 0.4], [0.05, -2.28, 0.5]];
+  const gR = new THREE.Group(); gR.add(vessel(B_Rs, 0.03, mB), vessel(B_R, 0.045, mB)); L4.g.add(gR); reg(gR, 'ongganphai', L4);
+  const gL = vessel(B_L, 0.04, mB); L4.g.add(gL); reg(gL, 'onggantrai', L4);
+  const gC = vessel(B_CH, 0.055, mB); L4.g.add(gC); reg(gC, 'ongganchung', L4);
+  const gY = vessel(B_cys, 0.04, mB); L4.g.add(gY); reg(gY, 'ongtuimat', L4);
+  const gD = vessel(B_CBD, 0.06, mB); L4.g.add(gD); reg(gD, 'ongmatchu', L4);
+  const gb = gallbladder([-0.72, -0.78, 0.95], [-0.45, -0.64, 0.22], tra(C.gb, 0.85, {roughness: 0.35}));
+  L4.g.add(gb); reg(gb, 'tuimat', L4);
+  const duo = vessel([[-0.95, -1.95, 0.55], [-0.3, -2.36, 0.62], [0.4, -2.42, 0.55], [0.98, -2.1, 0.4]], 0.17, tra(C.duod, 0.5));
+  L4.g.add(duo); reg(duo, 'tatrang', L4);
+  label('Ống gan phải', [-0.95, -0.52, 0.12], L4.g, {part: 'ongganphai', L: L4, col: C.bile, dx: -30, dy: -8});
+  label('Ống gan trái', [0.75, -0.3, 0.2], L4.g, {part: 'onggantrai', L: L4, col: C.bile, dx: 20, dy: -8});
+  label('Ống gan chung', [-0.17, -0.95, 0.17], L4.g, {part: 'ongganchung', L: L4, col: C.bile, dx: 62});
+  label('Ống túi mật', [-0.32, -0.92, 0.25], L4.g, {part: 'ongtuimat', L: L4, col: C.bile, dx: -52, dy: 10});
+  label('Ống mật chủ', [-0.12, -1.65, 0.32], L4.g, {part: 'ongmatchu', L: L4, col: C.bile, dx: 50});
+  label('Túi mật', [-0.75, -0.9, 1.0], L4.g, {part: 'tuimat', L: L4, col: C.gb, dx: -30});
+  label('Tá tràng', [0.75, -2.4, 0.5], L4.g, {part: 'tatrang', L: L4, col: '#d39a7f', dx: 30});
+  const fB = new PSet(L4.g, 's', L4); const oB = {c: '#a5e0a8', s: 0.03, v: 0.35};
+  fB.add(cat(B_Rs, B_R, B_CH, B_CBD), oB, 9).add(cat(B_L, B_CH, B_CBD), {...oB, ph: 0.3}, 8).add(cat(B_CH, rev(B_cys)), {...oB, ph: 0.1, die: true}, 4);
+  PSETS[1].push(fB);
+}
+
+// =====================================================================
+// =========================== CHẾ ĐỘ 2 ===============================
+// =====================================================================
+const M2a = mkLayer(2, 'm2a', 'Bộ ba cửa (6 góc)', C.portal, {dir: [0, 1, 0], dist: 3.0, minFade: 1, main: 'bobacua'});
+const M2b = mkLayer(2, 'm2b', 'Tế bào gan, mao mạch nan hoa, Kupffer', C.cell, {dir: [0, 1, 0], dist: 1.5, minFade: 1, main: 'tebaogan'});
+const M2c = mkLayer(2, 'm2c', 'Tĩnh mạch trung tâm', C.hepv, {dir: [0, -1, 0], dist: 1.2, minFade: 1, main: 'tmtrungtam'});
+const HEX_R = 3, HEX_A = HEX_R * Math.cos(Math.PI / 6);
+const rEdge = th => { let f = ((th % (Math.PI / 3)) + Math.PI / 3) % (Math.PI / 3) - Math.PI / 6; return HEX_A / Math.cos(f); };
+let blood2, bile2;
+{
+  // khung lục giác
+  const hexLoop = (cx, cz, y, col, op) => {
+    const pts = []; for (let k = 0; k <= 6; k++) { const a = k * Math.PI / 3; pts.push(V(cx + HEX_R * Math.cos(a), y, cz + HEX_R * Math.sin(a))); }
+    return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color: col, transparent: true, opacity: op}));
+  };
+  MG[2].add(hexLoop(0, 0, -0.62, '#a8968a', 0.8), hexLoop(0, 0, 0.62, '#a8968a', 0.8));
+  for (let j = 0; j < 6; j++) { const a = Math.PI / 6 + j * Math.PI / 3; MG[2].add(hexLoop(2 * HEX_A * Math.cos(a), 2 * HEX_A * Math.sin(a), 0, '#c9bbb0', 0.45)); }
+  label('Tiểu thùy bên cạnh', [2 * HEX_A * Math.cos(Math.PI / 6) + 0.5, 0, 2 * HEX_A * Math.sin(Math.PI / 6) + 0.5], MG[2], {mode: 2, col: '#c9bbb0'});
+
+  // bộ ba cửa
+  const mPV = std(C.portal, {roughness: 0.4}), mHA = std(C.artery, {roughness: 0.4}), mBD = std(C.bile, {roughness: 0.4});
+  const mSh = tra('#efe4cf', 0.32, {roughness: 0.6});
+  const gPV = new THREE.Group(), gHA = new THREE.Group(), gBD = new THREE.Group(), gSh = new THREE.Group();
+  for (let k = 0; k < 6; k++) {
+    const a = k * Math.PI / 3, p = V(HEX_R * Math.cos(a), 0, HEX_R * Math.sin(a)), t = V(-Math.sin(a), 0, Math.cos(a));
+    const pv = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.5, 20), mPV); pv.position.copy(p); gPV.add(pv);
+    const ha = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 1.5, 14), mHA); ha.position.copy(p).addScaledVector(t, 0.3); gHA.add(ha);
+    const bd = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.5, 14), mBD); bd.position.copy(p).addScaledVector(t, -0.3); gBD.add(bd);
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.3, 24), mSh); s.position.copy(p); gSh.add(s);
+  }
+  M2a.g.add(gPV, gHA, gBD, gSh);
+  reg(gPV, 'nhanhtmcua', M2a); reg(gHA, 'nhanhdm', M2a); reg(gBD, 'ongmatnho', M2a); reg(gSh, 'bobacua', M2a, {outer: true});
+  const c0 = a => [HEX_R * Math.cos(a), 0, HEX_R * Math.sin(a)];
+  label('Nhánh tĩnh mạch cửa', [c0(0)[0], 0.85, 0], M2a.g, {part: 'nhanhtmcua', L: M2a, mode: 2, col: C.portal, dx: 40});
+  { const a = Math.PI / 3, p = c0(a); label('Nhánh động mạch gan', [p[0] - 0.26, 0.85, p[2] + 0.15], M2a.g, {part: 'nhanhdm', L: M2a, mode: 2, col: C.artery, dx: 30}); }
+  { const a = 2 * Math.PI / 3, p = c0(a); label('Ống mật nhỏ', [p[0] + 0.0, 0.85, p[2]], M2a.g, {part: 'ongmatnho', L: M2a, mode: 2, col: C.bile, dx: -30}); }
+  { const a = Math.PI, p = c0(a); label('Bộ ba cửa', [p[0], 0.85, p[2]], M2a.g, {part: 'bobacua', L: M2a, mode: 2, col: '#b9a48f', dx: -30}); }
+
+  // tế bào gan (instanced)
+  const NPL = 30, cellPos = [];
+  for (let k = 0; k < NPL; k++) {
+    const th = (k + 0.5) * 2 * Math.PI / NPL, rs = rEdge(th) * 0.86;
+    for (let r = 0.62; r <= rs; r += 0.25) {
+      if (k % 2 === 1 && r < 1.25) continue;
+      for (const y of [-0.42, -0.14, 0.14, 0.42]) cellPos.push([r, th, y]);
+    }
+  }
+  const cellMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.22, 0.17), std('#ffffff', {roughness: 0.6}), cellPos.length);
+  const d = new THREE.Object3D(); const cc = new THREE.Color();
+  cellPos.forEach(([r, th, y], i) => {
+    d.position.set(r * Math.cos(th), y, r * Math.sin(th)); d.rotation.set(0, -th, 0); d.updateMatrix(); cellMesh.setMatrixAt(i, d.matrix);
+    cc.set(C.cell).offsetHSL((Math.random() - 0.5) * 0.02, 0, (Math.random() - 0.5) * 0.06); cellMesh.setColorAt(i, cc);
+  });
+  M2b.g.add(cellMesh); reg(cellMesh, 'tebaogan', M2b, {outer: true});
+  // vi quản mật (giữa dãy, y = 0)
+  const mCan = std('#6cc070', {roughness: 0.4}); const can = new THREE.Group(); const bilePaths = [];
+  for (let k = 0; k < NPL; k++) {
+    const th = (k + 0.5) * 2 * Math.PI / NPL, r0 = k % 2 ? 1.25 : 0.62, r1 = rEdge(th) * 0.86;
+    const pa = [r0 * Math.cos(th), 0, r0 * Math.sin(th)], pb = [r1 * Math.cos(th), 0, r1 * Math.sin(th)];
+    const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(V(...pa), V(...pb)), 4, 0.028, 6), mCan); can.add(m);
+    // tới bộ ba cửa gần nhất
+    const kc = Math.round(th / (Math.PI / 3)) % 6, ac = kc * Math.PI / 3, tc = [-Math.sin(ac), 0, Math.cos(ac)];
+    const bdp = [HEX_R * Math.cos(ac) - tc[0] * 0.3, 0, HEX_R * Math.sin(ac) - tc[2] * 0.3];
+    bilePaths.push([pa, pb, bdp]);
+  }
+  M2b.g.add(can); reg(can, 'viquanmat', M2b);
+  // mao mạch nan hoa
+  const mSin = tra('#e6a1a9', 0.22, {side: THREE.DoubleSide, roughness: 0.6}); const sinG = new THREE.Group(); const lanes = [];
+  for (let k = 0; k < NPL; k++) {
+    const th = k * 2 * Math.PI / NPL, r1 = rEdge(th) * (k % 5 === 0 ? 0.82 : 0.95), r0 = 0.42, len = r1 - r0;
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(len, 1.05), mSin);
+    const rm = (r0 + r1) / 2; pl.position.set(rm * Math.cos(th), 0, rm * Math.sin(th)); pl.rotation.y = -th; sinG.add(pl);
+    lanes.push([th, r0, r1]);
+  }
+  M2b.g.add(sinG); reg(sinG, 'maomach', M2b);
+  // Kupffer
+  const kup = new THREE.InstancedMesh(blob(v => v.multiplyScalar(1 + 0.3 * Math.sin(v.x * 6) * Math.sin(v.y * 5 + 1) * Math.sin(v.z * 4)), 16, 12), std(C.kupffer, {roughness: 0.5}), 22);
+  let kupLbl = null;
+  for (let i = 0; i < 22; i++) {
+    const [th] = lanes[(i * 7) % NPL], r = 0.9 + ((i * 37) % 13) / 13 * 1.3, y = ((i * 53) % 7) / 7 * 0.6 - 0.3;
+    d.position.set(r * Math.cos(th), y, r * Math.sin(th)); d.rotation.set(i, i * 2, 0); d.scale.set(0.16, 0.1, 0.16); d.updateMatrix(); kup.setMatrixAt(i, d.matrix);
+    if (i === 3) kupLbl = [d.position.x, d.position.y + 0.1, d.position.z];
+  }
+  M2b.g.add(kup); reg(kup, 'kupffer', M2b);
+  label('Tế bào gan (dãy hướng tâm)', [1.4, 0.62, 1.05], M2b.g, {part: 'tebaogan', L: M2b, mode: 2, col: C.cell, dx: 50});
+  label('Mao mạch nan hoa', [-1.6, 0.62, 0.5], M2b.g, {part: 'maomach', L: M2b, mode: 2, col: '#e6a1a9', dx: -40});
+  label('Tế bào Kupffer', kupLbl, M2b.g, {part: 'kupffer', L: M2b, mode: 2, col: C.kupffer, dy: -16});
+  label('Vi quản mật', [-0.9, 0, -1.5], M2b.g, {part: 'viquanmat', L: M2b, mode: 2, col: C.bile, dx: -30});
+  // dòng máu & dòng mật
+  blood2 = new PSet(M2b.g, 's', M2b); bile2 = new PSet(M2b.g, 's', M2b);
+  lanes.forEach(([th, r0, r1], k) => {
+    for (const [col, ph] of [[C.artery, 0], [C.portal, 0.5]]) {
+      const y = (Math.random() - 0.5) * 0.8;
+      blood2.add([[r1 * Math.cos(th), y, r1 * Math.sin(th)], [r0 * Math.cos(th), y * 0.6, r0 * Math.sin(th)]], {cs: [[0, col], [0.55, '#8a5fa8']], s: 0.045, v: 0.32, ph: ph + k * 0.137}, 3);
+    }
+  });
+  bilePaths.forEach((p, k) => bile2.add(p, {c: '#2f9e44', s: 0.04, v: 0.28, ph: k * 0.21, die: true}, 3));
+  PSETS[2].push(blood2, bile2);
+  // mũi tên
+  const arrG = new THREE.Group(); M2b.g.add(arrG);
+  for (let j = 0; j < 6; j++) {
+    const a = Math.PI / 6 + j * Math.PI / 3;
+    arrG.add(arrow([2.35 * Math.cos(a), 0.9, 2.35 * Math.sin(a)], [1.05 * Math.cos(a), 0.9, 1.05 * Math.sin(a)], '#c0504d', 0.045));
+    const b = j * Math.PI / 3 + 0.18;
+    arrG.add(arrow([1.1 * Math.cos(b), -0.9, 1.1 * Math.sin(b)], [2.45 * Math.cos(b), -0.9, 2.45 * Math.sin(b)], '#2f9e44', 0.04));
+  }
+  label('Máu: rìa → tâm', [1.7 * Math.cos(Math.PI / 6), 1.05, 1.7 * Math.sin(Math.PI / 6)], M2b.g, {mode: 2, L: M2b, col: '#c0504d', cls: 'tag'});
+  label('Mật: tâm → rìa', [1.8, -1.05, 0.33], M2b.g, {mode: 2, L: M2b, col: '#2f9e44', cls: 'tag'});
+  ARROWS.push(arrG);
+
+  // tĩnh mạch trung tâm
+  const cv = new THREE.Group(); const mCV = tra(C.hepv, 0.88, {roughness: 0.4});
+  cv.add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 2.0, 32, 1, true), mCV));
+  const cvOut = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.8, 32), mCV); cvOut.position.y = -1.4; cv.add(cvOut);
+  M2c.g.add(cv); reg(cv, 'tmtrungtam', M2c);
+  const cvArr = arrow([0, -1.9, 0], [0, -2.7, 0], C.hepv, 0.06); M2c.g.add(cvArr); ARROWS.push(cvArr);
+  label('Tĩnh mạch trung tâm', [0, 1.15, 0], M2c.g, {part: 'tmtrungtam', L: M2c, mode: 2, col: C.hepv});
+  label('→ tĩnh mạch gan → tim', [0, -2.75, 0], M2c.g, {part: 'tmtrungtam', L: M2c, mode: 2, col: C.hepv, dy: 14});
+  const cvFlow = new PSet(M2c.g, 's', M2c); cvFlow.add([[0, 0.8, 0], [0, -2.6, 0]], {c: '#8a5fa8', s: 0.05, v: 0.5, spread: 0.4}, 14); PSETS[2].push(cvFlow);
+}
+
+// =====================================================================
+// =========================== CHẾ ĐỘ 3 ===============================
+// =====================================================================
+const N3a = mkLayer(3, 'n3a', 'Màng tế bào gan', '#e9c7b5', {minFade: 0.04, main: 'mangtb'});
+const N3b = mkLayer(3, 'n3b', 'Bào quan (lưới nội chất, Golgi, ty thể)', '#c9b3e3', {dir: [0, 0, -1], dist: 1.6, minFade: 0.3, main: 'lnc_tron'});
+const N3c = mkLayer(3, 'n3c', 'Nhân tế bào', '#9fb7e0', {dir: [0, 0, -1], dist: 1.2, minFade: 0.15, main: 'nhan'});
+const N3d = mkLayer(3, 'n3d', 'Kho dự trữ (glycogen, sắt, vitamin, mỡ)', '#e3a64f', {main: 'glycogen', peelable: false});
+const N3e = mkLayer(3, 'n3e', 'Bối cảnh: mao mạch, đường mật, thận', '#e6a1a9', {main: 'maomach3', peelable: false});
+const P3 = {NUC: [0.5, 0.3, 0], SER: [-1.2, -0.8, 0.2], RER: [1.3, -1.0, 0.4], GOL: [-0.9, 1.0, 0.6], MIT: [-0.3, -1.5, 0.7], GLY: [1.3, 1.1, -0.3], STO: [-1.6, 1.3, -0.7], LIP: [1.6, 0.0, -0.9], KUP: [-3.3, 1.0, 0.55], J: [3.9, 2.7, 0.35], GBN: [4.3, 2.85, 0.1], GBC: [4.75, 2.1, 0], KID: [-4.45, -3.95, 0]};
+const DUO = [[3.3, -1.0, 0.2], [4.3, -1.2, 0.2], [5.3, -1.4, 0.1], [6.1, -2.0, 0]];
+const CBD = [P3.J, [3.95, 1.6, 0.3], [4.05, 0.0, 0.3], [4.3, -1.15, 0.2]];
+const S = y => [-3.3, y, 0], ML = (y, z = 0.2) => [-2.45, y, z], MR = y => [2.45, y, 0.9], CN = y => [2.62, y, 0.9];
+const TO_KID = [S(-3.2), [-3.4, -3.7, 0], P3.KID];
+let glycMesh, sinMesh, gb3, baseRBC;
+{
+  const memb = new THREE.Mesh(new RoundedBoxGeometry(5, 4, 3.2, 6, 0.6), tra('#e9c7b5', 0.24, {roughness: 0.3}));
+  N3a.g.add(memb); reg(memb, 'mangtb', N3a, {outer: true});
+  label('Màng tế bào gan', [0, 2.05, 1.2], N3a.g, {part: 'mangtb', L: N3a, mode: 3, col: '#d9a38c'});
+  // nhân
+  const nuc = new THREE.Group();
+  nuc.add(new THREE.Mesh(new THREE.SphereGeometry(0.8, 40, 28), tra('#9fb7e0', 0.72)));
+  const nl = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 14), std('#6f86b8')); nl.position.set(0.15, 0.1, 0.2); nuc.add(nl);
+  nuc.position.set(...P3.NUC); N3c.g.add(nuc); reg(nuc, 'nhan', N3c);
+  label('Nhân', [P3.NUC[0], P3.NUC[1] + 0.85, P3.NUC[2]], N3c.g, {part: 'nhan', L: N3c, mode: 3, col: '#9fb7e0'});
+  // lưới nội chất trơn
+  const ser = new THREE.Group(); const mSer = std('#c9b3e3', {roughness: 0.5});
+  for (let i = 0; i < 5; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.38 - i * 0.03, 0.055, 8, 40), mSer); t.position.set(i * 0.06 - 0.1, i * 0.1 - 0.2, i * 0.04); t.rotation.set(1.2 + i * 0.25, i * 0.5, i); ser.add(t); }
+  ser.position.set(...P3.SER); N3b.g.add(ser); reg(ser, 'lnc_tron', N3b);
+  label('Lưới nội chất trơn', [P3.SER[0] - 0.2, P3.SER[1] - 0.55, P3.SER[2]], N3b.g, {part: 'lnc_tron', L: N3b, mode: 3, col: '#c9b3e3', dx: -20});
+  // lưới nội chất hạt
+  const rer = new THREE.Group(); const mRer = std('#a7c7e7', {roughness: 0.5}); const mRib = std('#5a78a8');
+  const ribG = new THREE.SphereGeometry(0.03, 6, 5);
+  for (let i = 0; i < 4; i++) {
+    const t = new THREE.Mesh(new THREE.TorusGeometry(0.55 - i * 0.04, 0.05, 8, 40, Math.PI * 1.25), mRer); t.position.z = i * 0.13; t.rotation.z = 0.3; rer.add(t);
+    for (let j = 0; j < 14; j++) { const a = 0.3 + j / 14 * Math.PI * 1.25, rr = 0.55 - i * 0.04 + 0.07; const b = new THREE.Mesh(ribG, mRib); b.position.set(rr * Math.cos(a), rr * Math.sin(a), i * 0.13); b.position.applyAxisAngle(V(0, 0, 1), 0); rer.add(b); }
+  }
+  rer.position.set(...P3.RER); rer.rotation.set(0.4, -0.5, 0); N3b.g.add(rer); reg(rer, 'lnc_hat', N3b);
+  label('Lưới nội chất hạt', [P3.RER[0] + 0.3, P3.RER[1] - 0.6, P3.RER[2]], N3b.g, {part: 'lnc_hat', L: N3b, mode: 3, col: '#a7c7e7', dx: 20});
+  // Golgi
+  const gol = new THREE.Group(); const mGol = std('#f0b4a0', {roughness: 0.5});
+  for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.42 - i * 0.06, 0.05, 8, 30, Math.PI), mGol); t.position.y = -i * 0.12; gol.add(t); }
+  gol.position.set(...P3.GOL); gol.rotation.set(0.5, 0.3, Math.PI * 0.1); N3b.g.add(gol); reg(gol, 'golgi', N3b);
+  label('Bộ máy Golgi', [P3.GOL[0], P3.GOL[1] + 0.45, P3.GOL[2]], N3b.g, {part: 'golgi', L: N3b, mode: 3, col: '#f0b4a0'});
+  // ty thể
+  const mit = new THREE.Group(); const mMit = std('#e8c27a', {roughness: 0.45}); const mitG = new THREE.CapsuleGeometry(0.16, 0.42, 6, 14);
+  [[-0.3, -1.5, 0.7], [0.95, 0.85, 0.95], [-1.7, 0.1, -0.5], [1.75, -0.3, 0.55], [-0.4, 1.45, -0.6], [0.2, -1.2, -1.0]].forEach((p, i) => {
+    const m = new THREE.Mesh(mitG, mMit); m.position.set(...p); m.rotation.set(i * 1.3, i * 0.7, 1.1 + i); mit.add(m);
+  });
+  N3b.g.add(mit); reg(mit, 'tythe', N3b);
+  label('Ty thể', [P3.MIT[0], P3.MIT[1] - 0.35, P3.MIT[2] + 0.2], N3b.g, {part: 'tythe', L: N3b, mode: 3, col: '#e8c27a', dy: 10});
+  // glycogen
+  glycMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.06, 8, 6), std('#e3a64f', {roughness: 0.5}), 90);
+  const d = new THREE.Object3D();
+  for (let i = 0; i < 90; i++) { const u = V(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(Math.cbrt(Math.random()) * 0.55); d.position.set(P3.GLY[0] + u.x, P3.GLY[1] + u.y * 0.7, P3.GLY[2] + u.z); d.updateMatrix(); glycMesh.setMatrixAt(i, d.matrix); }
+  glycMesh.count = 45; N3d.g.add(glycMesh); reg(glycMesh, 'glycogen', N3d);
+  label('Hạt glycogen', [P3.GLY[0] + 0.2, P3.GLY[1] + 0.55, P3.GLY[2]], N3d.g, {part: 'glycogen', L: N3d, mode: 3, col: '#e3a64f'});
+  // kho sắt, đồng, vitamin
+  const sto = new THREE.Group(); const mFe = std('#9a5a2a'), mCu = std('#c87533'), mVit = tra('#f1e05a', 0.9);
+  for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(i < 7 ? 0.09 : 0.045, 10, 8), i < 7 ? mVit : (i % 3 ? mFe : mCu)); m.position.set(P3.STO[0] + (Math.random() - 0.5) * 0.8, P3.STO[1] + (Math.random() - 0.5) * 0.5, P3.STO[2] + (Math.random() - 0.5) * 0.6); sto.add(m); }
+  N3d.g.add(sto); reg(sto, 'khodutru', N3d);
+  label('Kho sắt, đồng, vitamin', [P3.STO[0], P3.STO[1] + 0.45, P3.STO[2]], N3d.g, {part: 'khodutru', L: N3d, mode: 3, col: '#9a5a2a', dx: -20});
+  const lip = new THREE.Mesh(new THREE.SphereGeometry(0.33, 24, 16), tra('#f6e7a8', 0.85)); lip.position.set(...P3.LIP); N3d.g.add(lip); reg(lip, 'giotmo', N3d);
+  label('Giọt mỡ', [P3.LIP[0], P3.LIP[1] - 0.4, P3.LIP[2]], N3d.g, {part: 'giotmo', L: N3d, mode: 3, col: '#e8d27a'});
+
+  // --- bối cảnh
+  sinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 6.4, 32, 1, true), tra('#e6a1a9', 0.32, {side: THREE.DoubleSide}));
+  sinMesh.position.set(-3.3, 0, 0); N3e.g.add(sinMesh); reg(sinMesh, 'maomach3', N3e);
+  label('Máu từ tĩnh mạch cửa + động mạch gan', [-3.3, 3.45, 0], N3e.g, {part: 'maomach3', L: N3e, mode: 3, col: C.artery});
+  label('Mao mạch nan hoa', [-3.3, -2.3, 0.6], N3e.g, {part: 'maomach3', L: N3e, mode: 3, col: '#e6a1a9', dx: -50});
+  label('→ tĩnh mạch trung tâm', [-3.3, -3.25, 0], N3e.g, {part: 'maomach3', L: N3e, mode: 3, col: C.hepv, dx: 75});
+  const kp = new THREE.Mesh(blob(v => v.multiplyScalar(1 + 0.22 * Math.sin(v.x * 6) * Math.sin(v.y * 5 + 1) * Math.sin(v.z * 5)), 32, 24), std(C.kupffer));
+  kp.scale.set(0.32, 0.26, 0.3); kp.position.set(...P3.KUP); N3e.g.add(kp); reg(kp, 'kupffer3', N3e);
+  label('Tế bào Kupffer', [P3.KUP[0], P3.KUP[1] + 0.35, P3.KUP[2]], N3e.g, {part: 'kupffer3', L: N3e, mode: 3, col: C.kupffer, dx: -50});
+  const mB = std(C.bile, {roughness: 0.4});
+  const bil = new THREE.Group(); bil.add(vessel([CN(-1.8), CN(1.9), [3.0, 2.6, 0.6], P3.J], 0.07, mB), vessel([P3.J, P3.GBN], 0.06, mB), vessel(CBD, 0.08, mB));
+  N3e.g.add(bil); reg(bil, 'viquan3', N3e);
+  label('Vi quản mật → ống mật', [2.65, -1.9, 0.9], N3e.g, {part: 'viquan3', L: N3e, mode: 3, col: C.bile, dy: 12});
+  gb3 = gallbladder([5.2, 1.6, -0.1], P3.GBN, tra(C.gb, 0.8, {roughness: 0.35}), 1.5); N3e.g.add(gb3); reg(gb3, 'tuimat3', N3e);
+  gb3.userData.s0 = gb3.scale.clone();
+  label('Túi mật', [5.3, 1.35, 0], N3e.g, {part: 'tuimat3', L: N3e, mode: 3, col: C.gb, dx: 30});
+  const du = vessel(DUO, 0.38, tra(C.duod, 0.35)); N3e.g.add(du); reg(du, 'tatrang3', N3e);
+  label('Tá tràng → ruột → phân', [5.6, -2.1, 0], N3e.g, {part: 'tatrang3', L: N3e, mode: 3, col: '#d39a7f', dy: 20});
+  const kid = new THREE.Mesh(blob(v => { const dent = 0.35 * Math.exp(-v.y * v.y * 5) * Math.max(0, v.x); v.set((v.x - dent) * 0.45, v.y * 0.75, v.z * 0.35); }, 32, 24), std('#c98080'));
+  kid.position.set(...P3.KID); N3e.g.add(kid); reg(kid, 'than', N3e);
+  const kidT = vessel(TO_KID, 0.08, tra('#d98a8a', 0.5)); N3e.g.add(kidT); reg(kidT, 'than', N3e);
+  label('Thận → nước tiểu', [P3.KID[0], P3.KID[1] - 0.85, 0], N3e.g, {part: 'than', L: N3e, mode: 3, col: '#c98080'});
+  baseRBC = new PSet(N3e.g, 'd', N3e); baseRBC.add([S(3.2), S(-3.2)], {c: '#d0453f', s: 0.11, v: 0.45, spread: 0.6}, 14);
+  PSETS[3].push(baseRBC);
+}
+
+// ================= QUY TRÌNH (chế độ 3) =================
+const PROC = [
+  {ten: 'Chuyển hóa & tổng hợp', ico: '⚙', steps: [
+    {t: 'Nguyên liệu đi vào tế bào gan', x: 'Máu tĩnh mạch cửa mang các chất vừa hấp thu ở ruột: đường glucose (từ tinh bột), axit amin (từ protein) và axit béo (từ chất béo). Khi máu chảy chậm qua mao mạch nan hoa, tế bào gan hút các chất này vào để xử lý.', glow: ['mangtb'],
+      st: [{p: [S(3.0), S(1.8), ML(1.5), [-1.2, 1.2, 0.3], P3.GLY], c: '#f2c14e', sh: 'h', n: 6, s: 0.09, a: 'Glucose'},
+        {p: [S(2.9), S(0.4), ML(0.2), [0, -0.4, 0.5], P3.RER], c: '#5b9bd5', sh: 'c', n: 6, s: 0.06, a: 'Axit amin', ad: [0, 0.35, 0]},
+        {p: [S(2.8), S(-0.6), ML(-0.7), P3.SER], c: '#b07cc6', sh: 'r', n: 5, s: 0.07, a: 'Axit béo', ad: [0, 0.2, 0]}]},
+    {t: 'Tạo năng lượng & giữ đường huyết', x: 'Ty thể – “nhà máy năng lượng” của tế bào – đốt glucose và axit béo để tạo năng lượng. Gan luôn giữ cân bằng: khi đường trong máu cao thì cất bớt vào kho, khi thấp thì nhả glucose ra máu, nhờ vậy đường huyết được giữ ổn định.', glow: ['tythe', 'glycogen'],
+      st: [{p: [S(3.0), S(1.0), ML(0.8), [-1.0, -0.6, 0.7], P3.MIT], c: '#f2c14e', sh: 'h', n: 6, s: 0.08, die: true, a: 'Glucose → ty thể'},
+        {p: [P3.MIT, [0.4, -1.0, 1.2]], c: '#ffd54a', sh: 'x', n: 5, s: 0.05, die: true}, {p: [P3.MIT, [-0.9, -2.0, 1.1]], c: '#ffd54a', sh: 'x', n: 5, s: 0.05, die: true},
+        {p: [P3.MIT, [0.2, -2.1, 0.3]], c: '#ffd54a', sh: 'x', n: 5, s: 0.05, die: true},
+        {p: [S(2.9), S(2.2), ML(2.0, 0), [0.4, 1.7, -0.2], P3.GLY], c: '#f2c14e', sh: 'h', n: 5, s: 0.08, a: 'Đường máu cao → cất vào kho', ai: 0, ad: [0, 0.5, 0]},
+        {p: [P3.GLY, [0.6, 0.5, 1.0], ML(-1.6, 0.6), S(-1.8), S(-3.2)], c: '#f2c14e', sh: 'h', n: 5, s: 0.08, b: 'Đường máu thấp → nhả ra máu', bi: 3}],
+      tags: [[[P3.MIT[0] + 0.5, P3.MIT[1] - 0.5, P3.MIT[2] + 0.4], 'Năng lượng (ATP)']]},
+    {t: 'Tổng hợp albumin', x: 'Từ axit amin, lưới nội chất hạt lắp ráp thành protein; bộ máy Golgi đóng gói rồi đưa ra máu. Quan trọng nhất là albumin – protein nhiều nhất trong huyết tương. Albumin giữ áp suất thẩm thấu, tức là “giữ nước” ở lại trong lòng mạch; thiếu albumin, nước thoát ra mô gây phù.', glow: ['lnc_hat', 'golgi'],
+      st: [{p: [S(3.0), S(0.4), ML(0.1), P3.RER], c: '#5b9bd5', sh: 'c', n: 6, s: 0.06, die: true, a: 'Axit amin'},
+        {p: [P3.RER, [0.4, 0.2, 0.95], P3.GOL, ML(1.2, 0.6), S(1.0), S(-3.0)], c: '#3fb8a8', sh: 's', n: 9, s: 0.085, b: 'Albumin vào máu', bi: 4}],
+      tags: [[[P3.RER[0], P3.RER[1] + 0.55, P3.RER[2]], 'Lắp ráp protein']]},
+    {t: 'Yếu tố đông máu, cholesterol & hormone', x: 'Gan tạo các yếu tố đông máu như fibrinogen và prothrombin. Khi thành mạch bị tổn thương, chúng giúp tạo cục máu đông để cầm máu. Gan còn tạo cholesterol (nguyên liệu làm màng tế bào, mật và hormone) và một số hormone rồi đưa vào máu.', glow: ['lnc_hat', 'lnc_tron'],
+      st: [{p: [P3.RER, [0.3, -0.5, 1.0], P3.GOL, ML(0.9, 0.6), S(0.6), S(-3.0)], c: '#c0504d', sh: 'r', n: 7, s: 0.07, b: 'Fibrinogen, prothrombin', bi: 4},
+        {p: [P3.SER, ML(-1.0, 0.3), S(-1.2), S(-3.0)], c: '#e8cf3a', sh: 's', n: 6, s: 0.06, b: 'Cholesterol', bi: 2, bd: [0.3, 0, 0]},
+        {p: [P3.RER, [1.0, -1.7, 0.6], [-0.8, -1.9, 0.5], ML(-1.7), S(-1.9), S(-3.0)], c: '#e57fa8', sh: 'c', n: 5, s: 0.06, b: 'Hormone', bi: 4, bd: [0.3, 0, 0]}]}
+  ]},
+  {ten: 'Giải độc & lọc máu', ico: '🛡', note: '<b>Gan lọc máu khác thận:</b> thận lọc chất thải ra nước tiểu, còn gan <b>giữ lại</b> tác nhân gây hại, <b>biến đổi</b> chúng rồi <b>chuyển đi tiếp</b> (vào mật hoặc trả về máu để thận thải).', steps: [
+    {t: 'Máu chở chất độc đến gan', x: 'Mỗi phút gan nhận khoảng 1,5 lít máu từ tĩnh mạch cửa và động mạch gan. Máu tĩnh mạch cửa đi từ ruột và lách nên mang theo vi khuẩn, độc tố, rượu bia và thuốc đã hấp thu.', glow: ['maomach3'],
+      st: [{p: [[-3.15, 3.2, 0.25], [-3.15, -3.2, 0.25]], c: '#7c9a3a', sh: 'x', n: 5, s: 0.08, a: 'Vi khuẩn', ad: [0.9, 0, 0]},
+        {p: [[-3.45, 3.2, -0.25], [-3.45, -3.2, -0.25]], c: '#8e5bb5', sh: 'c', n: 6, s: 0.06, a: 'Độc tố, rượu, thuốc', ad: [-0.9, -0.3, 0]}]},
+    {t: 'Tế bào Kupffer bắt giữ', x: 'Tế bào Kupffer bám trên thành mao mạch như những “người gác cổng”. Chúng nuốt và tiêu diệt vi khuẩn, nội độc tố (endotoxin – chất độc từ vỏ vi khuẩn) và hồng cầu già, không cho chúng đi tiếp vào cơ thể.', glow: ['kupffer3'],
+      st: [{p: [S(3.2), [-3.3, 1.8, 0.3], P3.KUP], c: '#7c9a3a', sh: 'x', n: 5, s: 0.08, die: true, a: 'Vi khuẩn', ad: [0.9, 0, 0]},
+        {p: [[-3.5, 3.2, 0], [-3.4, 1.7, 0.2], P3.KUP], c: '#6d2626', sh: 'd', n: 4, s: 0.1, die: true, a: 'Hồng cầu già', ad: [-0.9, -0.3, 0]},
+        {p: [[-3.1, 3.1, 0.3], [-3.2, 1.5, 0.45], P3.KUP], c: '#5d6d2c', sh: 's', n: 6, s: 0.035, die: true, a: 'Nội độc tố', ad: [0.9, -0.5, 0]}],
+      tags: [[[P3.KUP[0] - 0.2, P3.KUP[1] - 0.45, P3.KUP[2]], 'Kupffer tiêu diệt']]},
+    {t: 'Hai pha biến đổi độc chất', x: 'Trong tế bào gan, hệ enzyme ở lưới nội chất trơn (ví dụ Cytochrome P450) xử lý độc chất qua 2 pha. Pha 1 biến đổi rượu bia, thuốc, độc tố thành dạng ít độc hơn. Pha 2 gắn thêm một “nhóm phân cực” (giúp chất tan trong nước) để dễ đào thải.', glow: ['lnc_tron'],
+      st: [{p: [S(3.0), S(0.2), ML(-0.2), [-1.6, -0.5, 0.4], P3.SER, [-0.7, -1.1, 0.3], [-0.2, -0.6, 0.5], [0.4, -0.9, 0.8]], cs: [[0, '#8e5bb5'], [0.6, '#f08a24'], [0.82, '#2aa198']], sh: 'c', n: 9, s: 0.065, a: 'Rượu, thuốc, độc tố', ad: [-0.9, 0, 0]}],
+      tags: [[[P3.SER[0] - 0.3, P3.SER[1] + 0.45, P3.SER[2]], 'Pha 1: biến đổi (P450)'], [[-0.1, -0.35, 0.6], 'Pha 2: gắn nhóm phân cực']]},
+    {t: 'Đào thải: qua mật hoặc qua thận', x: 'Chất đã biến đổi rời tế bào theo hai đường. Một đường vào vi quản mật, theo mật xuống ruột rồi ra ngoài theo phân. Đường còn lại trở về máu, tới thận và được thải ra nước tiểu.', glow: ['viquan3', 'than'],
+      st: [{p: [[0.4, -0.9, 0.8], [1.6, -0.6, 0.9], MR(-0.4), CN(-0.4), CN(1.9), [3.0, 2.6, 0.6], ...CBD, DUO[1], DUO[2], DUO[3]], c: '#2aa198', sh: 'c', n: 12, s: 0.06, b: 'Qua mật → ruột → phân'},
+        {p: [P3.SER, ML(-1.4), S(-1.6), ...TO_KID], c: '#2aa198', sh: 'c', n: 8, s: 0.06, b: 'Qua thận → nước tiểu', bd: [0, -0.6, 0]}]},
+    {t: 'Biến amoniac thành ure', x: 'Khi cơ thể phân giải đạm (protein) sẽ sinh ra amoniac (NH₃) – chất rất độc với não. Gan chuyển NH₃ thành ure ít độc hơn qua chu trình ure (bắt đầu trong ty thể), rồi đưa ure vào máu để thận lọc ra nước tiểu.', glow: ['tythe', 'than'],
+      st: [{p: [S(3.0), S(-0.3), ML(-0.5), [-1.4, -1.4, 0.6], P3.MIT], c: '#e3c21a', sh: 's', n: 7, s: 0.05, die: true, a: 'NH₃ (amoniac)', ad: [-0.9, 0, 0]},
+        {p: [P3.MIT, [-0.8, -1.8, 0.5], ML(-1.8), S(-2.0), ...TO_KID], c: '#4f9fd9', sh: 's', n: 8, s: 0.06, b: 'Ure → thận → nước tiểu', bd: [0, -0.6, 0]}],
+      tags: [[[P3.MIT[0] + 0.6, P3.MIT[1] + 0.35, P3.MIT[2]], 'Chu trình ure']]}
+  ]},
+  {ten: 'Sản xuất mật', ico: '💧', cam: [[2.2, 0.5, 12.5], [2.0, 0.0, 0]], steps: [
+    {t: 'Tế bào gan tạo dịch mật', x: 'Tế bào gan tạo dịch mật liên tục, khoảng 0,5–1 lít mỗi ngày. Mật gồm muối mật (làm từ cholesterol), cholesterol và bilirubin – sắc tố vàng sinh ra khi hồng cầu già bị phá hủy.', glow: ['lnc_tron', 'kupffer3'],
+      st: [{p: [[-3.5, 3.2, 0], [-3.4, 1.7, 0.2], P3.KUP], c: '#6d2626', sh: 'd', n: 4, s: 0.1, die: true, a: 'Hồng cầu già', ad: [-0.9, -0.3, 0]},
+        {p: [P3.KUP, ML(1.0, 0.4), [0.0, 1.0, 0.95], [1.4, 0.3, 0.95], MR(0.3)], c: '#e39a2d', sh: 's', n: 7, s: 0.05, die: true, a: 'Bilirubin', ai: 1, ad: [0, 0.3, 0]},
+        {p: [P3.SER, [0.4, -0.3, 0.95], [1.6, -0.2, 0.95], MR(-0.2)], cs: [[0, '#e8cf3a'], [0.45, '#2f9e44']], sh: 's', n: 7, s: 0.055, die: true, a: 'Cholesterol', ad: [-0.4, -0.4, 0]}],
+      tags: [[[1.4, -0.55, 0.95], 'Muối mật']]},
+    {t: 'Mật chảy ra ống mật và về túi mật', x: 'Mật được tiết vào vi quản mật – rãnh rất nhỏ giữa các tế bào gan – và chảy ngược chiều dòng máu, ra ống mật ở bộ ba cửa. Giữa các bữa ăn, mật dồn về túi mật để dự trữ và cô đặc lại.', glow: ['viquan3', 'tuimat3'], gb: 1,
+      st: [{p: [MR(0), CN(0), CN(1.9), [3.0, 2.6, 0.6], P3.J, P3.GBN, P3.GBC], c: '#2f9e44', sh: 's', n: 12, s: 0.06, die: true, b: 'Dự trữ ở túi mật', bd: [0.5, 0.4, 0]}],
+      tags: [[[2.3, 0.8, 1.0], 'Mật: ngược chiều máu']]},
+    {t: 'Ăn đồ béo: túi mật co bóp', x: 'Khi thức ăn có chất béo xuống tá tràng, túi mật co bóp đẩy mật xuống ruột. Muối mật nhũ hóa – chia giọt mỡ lớn thành nhiều hạt nhỏ, giống nước rửa chén làm tan váng mỡ – để enzyme tiêu hóa phân giải dễ hơn.', glow: ['tuimat3', 'tatrang3'], gb: 0.2, squeeze: true,
+      st: [{p: [P3.GBC, P3.GBN, ...CBD, DUO[1]], c: '#2f9e44', sh: 's', n: 12, s: 0.06, die: true},
+        {p: [[2.4, -0.85, 0.2], DUO[0], DUO[1]], c: '#f2cf4a', sh: 's', n: 3, s: 0.22, die: true, a: 'Giọt mỡ lớn', ad: [0.2, -0.6, 0]},
+        {p: [DUO[1], DUO[2], DUO[3]], c: '#f2cf4a', sh: 's', n: 26, s: 0.055, spread: 0.35, b: 'Hạt mỡ nhỏ (đã nhũ hóa)', bd: [0, 0.6, 0]}]},
+    {t: 'Hỗ trợ hấp thu vitamin A, D, E, K', x: 'Các hạt mỡ nhỏ có muối mật bao quanh giúp ruột hấp thu chất béo và các vitamin tan trong dầu: A, D, E, K. Vì vậy khi đường mật bị tắc, cơ thể có thể thiếu các vitamin này.', glow: ['tatrang3'], gb: 0.4,
+      st: [{p: [DUO[1], DUO[2], DUO[3]], c: '#f2cf4a', sh: 's', n: 18, s: 0.05, spread: 0.35},
+        {p: [DUO[2], [5.3, -2.3, 0.1], [5.2, -3.3, 0]], c: '#e8590c', sh: 's', n: 6, s: 0.06, b: 'Vitamin A, D, E, K → máu', bd: [0, -0.3, 0]}]}
+  ]},
+  {ten: 'Dự trữ & điều hòa', ico: '📦', steps: [
+    {t: 'Sau bữa ăn: cất glucose thành glycogen', x: 'Sau bữa ăn, máu tĩnh mạch cửa chứa nhiều glucose. Tế bào gan nối nhiều phân tử glucose lại với nhau thành glycogen – dạng đường dự trữ – và cất thành các hạt nhỏ trong tế bào.', glow: ['glycogen'], glyc: 1,
+      st: [{p: [S(3.1), S(1.9), ML(1.6), [0, 1.6, 0.2], P3.GLY], c: '#f2c14e', sh: 'h', n: 10, s: 0.09, die: true, a: 'Glucose (sau ăn)', ad: [-0.9, 0, 0]}]},
+    {t: 'Khi đói: glycogen trả lại glucose', x: 'Khi đói hoặc giữa các bữa ăn, glycogen được phân giải trở lại thành glucose. Glucose đi vào máu, theo tĩnh mạch trung tâm ra khỏi gan, giữ đường huyết ổn định để nuôi não và cơ thể.', glow: ['glycogen'], glyc: 0.15,
+      st: [{p: [P3.GLY, [0.3, 0.4, 1.0], ML(-0.4, 0.5), S(-0.6), S(-3.2)], c: '#f2c14e', sh: 'h', n: 10, s: 0.09, b: 'Glucose → tĩnh mạch trung tâm', bi: 3, bd: [-0.9, 0, 0]}]},
+    {t: 'Kho sắt, đồng và vitamin', x: 'Gan còn là “nhà kho” chứa sắt, đồng và các vitamin A, D, E, K, B12. Khi cơ thể cần – ví dụ cần sắt để tạo hồng cầu mới – gan giải phóng các chất này vào máu.', glow: ['khodutru'],
+      st: [{p: [S(3.0), S(2.2), ML(2.0, -0.4), P3.STO], c: '#9a5a2a', sh: 's', n: 5, s: 0.06, die: true, a: 'Sắt', ad: [-0.6, 0, 0]},
+        {p: [S(2.9), S(1.7), ML(1.6, -0.6), P3.STO], c: '#c87533', sh: 's', n: 5, s: 0.06, die: true, a: 'Đồng', ad: [0.6, 0.2, 0]},
+        {p: [S(2.8), S(1.35), ML(1.2, -0.5), P3.STO], c: '#e8cf3a', sh: 's', n: 5, s: 0.07, die: true, a: 'Vitamin A, D, E, K, B12', ad: [-1.3, -0.5, 0]},
+        {p: [P3.STO, ML(0.4, -0.6), S(0.2), S(-3.2)], cs: [[0, '#9a5a2a'], [0.5, '#e8cf3a']], sh: 's', n: 7, s: 0.06, b: 'Giải phóng khi cơ thể cần', bi: 2, bd: [-1.1, 0, 0]}]},
+    {t: 'Điều hòa lượng máu tuần hoàn', x: 'Mạng mạch máu dày đặc của gan chứa sẵn một lượng máu lớn – khoảng 450 ml, gần 10% lượng máu cơ thể. Khi cơ thể cần thêm máu (ví dụ khi mất máu), gan có thể co bớt, đẩy lượng máu dự trữ này về tim.', glow: ['maomach3'], sinPulse: true,
+      st: [{p: [S(3.2), S(-3.2)], c: '#d0453f', sh: 'd', n: 22, s: 0.11, spread: 0.7}],
+      tags: [[[-3.3, 0.2, 0.9], 'Gan – nơi chứa máu']]}
+  ]}
+];
+
+// ================= TRẠNG THÁI ỨNG DỤNG =================
+const app = {mode: 1, playing: true, speed: 1, xray: false, labels: true, flows: true, sel: null, hover: null, proc: 0, pstep: 0, glow: new Set(), glyc: 0.5, glycT: 0.5, gb: 0.6, gbT: 0.6, squeeze: false, sinPulse: false, stime: 0, tour: null, tourI: 0};
+let streams = [], streamLabels = [];
+
+const NARR = {
+  1: [
+    {t: 'Lớp 1 – Bao Glisson & dây chằng treo gan', x: 'Gan là cơ quan nội tạng lớn nhất, nặng khoảng 1,5 kg, nằm ở phía trên bên phải ổ bụng, ngay dưới cơ hoành. Bên ngoài gan có bao Glisson – lớp màng xơ mỏng bọc kín bề mặt. Dây chằng liềm và dây chằng vành treo gan vào mặt dưới cơ hoành.', info: 'baoglisson', cam: [[0.6, 0.9, 9.6], [0, -0.1, 0]]},
+    {t: 'Lớp 2 – Các thùy gan', x: 'Nhìn từ phía trước, dây chằng liềm chia gan thành thùy phải (lớn) và thùy trái (nhỏ). Bấm góc nhìn “Mặt dưới” sẽ thấy thêm thùy vuông ở phía trước và thùy đuôi ở phía sau; giữa hai thùy này là cửa gan – nơi mạch máu và ống mật ra vào.', info: 'thuyphai', cam: [[0.8, -2.6, 8.6], [0, -0.3, 0]]},
+    {t: 'Lớp 3 – Hệ thống mạch máu kép', x: 'Gan nhận máu từ hai nguồn. Động mạch gan (đỏ) mang máu giàu oxy từ tim: khoảng 25% lượng máu nhưng cung cấp khoảng 50% oxy. Tĩnh mạch cửa (xanh dương) mang máu giàu chất dinh dưỡng, thuốc và độc tố từ dạ dày, ruột non, lách: khoảng 75% lượng máu. Máu đã lọc theo tĩnh mạch gan (xanh lam đậm) vào tĩnh mạch chủ dưới rồi về tim.', info: 'tmcua', cam: [[0.9, 0.3, 11.2], [0, -0.7, 0]]},
+    {t: 'Lớp 4 – Đường dẫn mật & túi mật', x: 'Mật do tế bào gan tạo ra chảy vào ống gan phải và ống gan trái; hai ống hợp lại thành ống gan chung. Ống gan chung nối với ống túi mật – túi mật dự trữ và cô đặc mật. Từ chỗ nối, ống mật chủ dẫn mật xuống tá tràng (đoạn đầu ruột non).', info: 'tuimat', cam: [[1.8, -1.0, 7.4], [-0.1, -1.0, 0.3]]}
+  ],
+  2: [
+    {t: 'Tiểu thùy gan – tổng quan', x: 'Gan được tạo từ khoảng 50.000–100.000 tiểu thùy nhỏ, mỗi tiểu thùy có hình gần giống lục giác, đường kính khoảng 0,8–2 mm. Mô hình này đã được phóng to rất nhiều lần và đơn giản hóa. Bấm “Bóc lớp tiếp theo” để tách từng thành phần.', info: 'tebaogan', cam: [[0, 6.5, 7.5], [0, 0, 0]]},
+    {t: 'Bộ ba cửa ở 6 góc', x: 'Ở mỗi góc lục giác có một bộ ba cửa gồm: một nhánh động mạch gan (đỏ), một nhánh tĩnh mạch cửa (xanh dương) và một ống mật nhỏ (xanh lá) chạy song song. Máu từ hai mạch máu đi vào tiểu thùy, còn mật đi ra theo ống mật.', info: 'bobacua', cam: [[0, 6.5, 9.5], [0, 1.6, 0]]},
+    {t: 'Dãy tế bào gan & mao mạch nan hoa', x: 'Tế bào gan xếp thành dãy tỏa ra từ tâm như nan hoa bánh xe. Xen giữa là mao mạch nan hoa (sinusoid), nơi máu động mạch và máu tĩnh mạch cửa trộn lẫn, chảy chậm từ rìa vào tâm để tế bào gan kịp xử lý. Tế bào Kupffer (tím) bám trên thành mao mạch, tiêu diệt vi khuẩn và hồng cầu già.', info: 'maomach', cam: [[0, 7.5, 9.5], [0, 1.2, 0]]},
+    {t: 'Tĩnh mạch trung tâm', x: 'Ở giữa lục giác là tĩnh mạch trung tâm: máu đã được lọc từ các mao mạch nan hoa đổ vào đây rồi chảy ra tĩnh mạch gan. Chú ý hai dòng ngược chiều: máu chảy từ rìa vào tâm (mũi tên đỏ), còn mật chảy từ tế bào gan ra ống mật ở bộ ba cửa (mũi tên xanh lá).', info: 'tmtrungtam', cam: [[0, 4.5, 11], [0, 0.4, 0]]}
+  ]
+};
+const NOTE2 = 'Đây là <b>mô hình minh họa đơn giản hóa</b>: ở gan thật, các tiểu thùy xếp sát nhau, ranh giới không đều, và mỗi bộ ba cửa dùng chung cho nhiều tiểu thùy.';
+const MAXPEEL = {1: 3, 2: 3, 3: 3};
+const VIEWS = {
+  1: [['Trước', [0.6, 0.9, 9.6], [0, -0.1, 0]], ['Mặt dưới', [0.4, -7.2, 3.4], [-0.2, -0.6, 0.1]], ['Sau', [-0.5, 0.6, -8.5], [0, -0.4, 0]], ['Bên phải', [-8.5, 0.4, 0.8], [0, -0.4, 0]], ['Trên', [0.2, 8.5, 1.6], [0, 0, 0]]],
+  2: [['Nghiêng', [0, 6.5, 7.5], [0, 0, 0]], ['Từ trên', [0, 11, 0.01], [0, 0, 0]], ['Bên cạnh', [9.5, 1.5, 0.01], [0, 0.6, 0]]],
+  3: [['Toàn cảnh', [0.6, 0.4, 13.5], [0.6, -0.4, 0]], ['Tế bào', [0, 0.3, 8.5], [0, 0, 0]], ['Đường mật', [4.5, 0.5, 7.5], [4.2, 0.6, 0]], ['Nghiêng', [-6, 3.5, 10], [0.6, -0.4, 0]]]
+};
+const ZOOMR = {1: [2.5, 18], 2: [3, 30], 3: [4, 26]};
+
+// ================= ĐIỀU KHIỂN CAMERA =================
+let fly = null;
+const SNAP = location.hash.includes('snap');
+function flyTo(pos, tgt, dur = 1.3) { if (SNAP) { camera.position.set(...pos); controls.target.set(...tgt); fly = null; return; } fly = {p0: camera.position.clone(), t0: controls.target.clone(), p1: V(...pos), t1: V(...tgt), k: 0, dur}; }
+controls.addEventListener('start', () => { fly = null; });
+const zoomEl = $('#zoom');
+function syncZoom() { const [a, b] = ZOOMR[app.mode]; const dd = camera.position.distanceTo(controls.target); zoomEl.value = String(Math.round(100 * (1 - (dd - a) / (b - a)))); }
+zoomEl.addEventListener('input', () => {
+  fly = null; const [a, b] = ZOOMR[app.mode]; const dd = a + (b - a) * (1 - zoomEl.value / 100);
+  const dir = camera.position.clone().sub(controls.target).normalize(); camera.position.copy(controls.target).addScaledVector(dir, dd);
+});
+controls.addEventListener('change', () => { if (document.activeElement !== zoomEl) syncZoom(); });
+
+// ================= GIAO DIỆN =================
+function setNarr(step, title, text, note = '') {
+  $('#nStep').textContent = step; $('#nTitle').textContent = title; $('#nText').textContent = text;
+  $('#nNote').innerHTML = note ? `<div class="note">${note}</div>` : ''; $('#cap').textContent = title;
+}
+function showInfo(id) {
+  const I = INFO[id]; if (!I) { $('#iName').textContent = 'Di chuột hoặc chạm vào một bộ phận'; $('#iBody').innerHTML = ''; return; }
+  $('#iName').textContent = I.ten;
+  let h = `<dl>${I.nhom ? `<dt>Nhóm</dt><dd>${I.nhom}</dd>` : ''}<dt>Vị trí</dt><dd>${I.viTri}</dd><dt>Chức năng</dt><dd>${I.chucNang}</dd></dl>`;
+  if (I.so) h += '<table>' + Object.entries(I.so).map(([k, v]) => `<tr><td>${k}</td><td><b>${v}</b></td></tr>`).join('') + '</table>';
+  $('#iBody').innerHTML = h;
+}
+function renderLayers() {
+  const box = $('#layers'); box.innerHTML = '';
+  $('#layTitle').textContent = app.mode === 1 ? 'Các lớp (từ ngoài vào trong)' : app.mode === 2 ? 'Thành phần tiểu thùy' : 'Các lớp của tế bào gan';
+  LAYERS[app.mode].forEach((L, i) => {
+    const row = document.createElement('div'); row.className = 'lay' + (L.target ? ' peeled' : '');
+    row.innerHTML = `<input type="checkbox" ${L.on ? 'checked' : ''} title="Bật / tắt"><span class="sw" style="background:${L.col}"></span><span class="nm">${L.ten}</span><button class="btn iso" title="Chỉ xem lớp này">Riêng</button>`;
+    row.querySelector('input').addEventListener('change', e => { L.on = e.target.checked; });
+    row.querySelector('.nm').addEventListener('click', () => { if (L.main) { app.sel = L.main; showInfo(L.main); } });
+    row.querySelector('.iso').addEventListener('click', () => { LAYERS[app.mode].forEach(o => { o.on = o === L; o.target = 0; }); renderLayers(); updateDots(); });
+    box.appendChild(row);
+  });
+  const k = peeledCount(app.mode);
+  $('#bPeel').disabled = k >= MAXPEEL[app.mode]; $('#bBack').disabled = k <= 0;
+}
+function renderViews() {
+  const b = $('#views'); b.innerHTML = '';
+  VIEWS[app.mode].forEach(([n, p, t]) => { const e = document.createElement('button'); e.className = 'btn sm'; e.textContent = n; e.onclick = () => flyTo(p, t); b.appendChild(e); });
+}
+function renderProcs() {
+  const b = $('#procs'); b.innerHTML = '';
+  PROC.forEach((p, i) => { const e = document.createElement('button'); e.className = 'btn' + (i === app.proc ? ' on' : ''); e.innerHTML = `<b>Quy trình ${i + 1}</b>${p.ico} ${p.ten}`; e.onclick = () => setProc(i, 0); b.appendChild(e); });
+}
+function updateDots() {
+  const b = $('#dots'); b.innerHTML = '';
+  const n = app.mode < 3 ? MAXPEEL[app.mode] + 1 : PROC[app.proc].steps.length;
+  const cur = app.mode < 3 ? peeledCount(app.mode) : app.pstep;
+  for (let i = 0; i < n; i++) { const e = document.createElement('i'); if (i === cur) e.className = 'on'; e.title = 'Bước ' + (i + 1); e.onclick = () => app.mode < 3 ? peelSet(i) : setProc(app.proc, i); b.appendChild(e); }
+}
+const peeledCount = m => { let k = 0; for (const L of LAYERS[m]) { if (L.target) k++; else break; } return k; };
+function afterPeel(fly_ = true) {
+  const m = app.mode, k = peeledCount(m);
+  if (m < 3) {
+    const N = NARR[m][k];
+    setNarr(`Bước ${k + 1} / ${NARR[m].length}`, N.t, N.x, m === 2 ? NOTE2 : '');
+    showInfo(N.info); if (fly_ && N.cam) flyTo(...N.cam);
+  }
+  renderLayers(); updateDots();
+}
+function peelSet(k) { LAYERS[app.mode].forEach((L, i) => { L.target = (i < k && L.peelable) ? 1 : 0; if (i < k) L.on = true; }); afterPeel(); }
+function peelNext() { const k = peeledCount(app.mode); if (k < MAXPEEL[app.mode]) peelSet(k + 1); }
+function peelBack() { const k = peeledCount(app.mode); if (k > 0) peelSet(k - 1); }
+
+function clearStreams() { streams.forEach(s => s.dispose()); streams = []; streamLabels.forEach(r => { r.o.parent && r.o.parent.remove(r.o); const i = LABELS.indexOf(r); if (i >= 0) LABELS.splice(i, 1); }); streamLabels = []; }
+function setProc(p, s) {
+  app.proc = p; app.pstep = s; clearStreams();
+  const P = PROC[p], st = P.steps[s];
+  for (const def of st.st) {
+    const ps = new PSet(MG[3], def.sh || 's', null);
+    ps.add(def.p, {c: def.c, cs: def.cs, s: def.s, v: def.v || 0.6, die: def.die, spread: def.spread, ph: Math.random()}, def.n || 6);
+    ps.def = def; streams.push(ps);
+    const col = def.cs ? def.cs[def.cs.length - 1][1] : def.c;
+    if (def.a) { const q = def.p[def.ai || 0], ad = def.ad || [0, 0.35, 0]; streamLabels.push(label(def.a, [q[0] + ad[0], q[1] + ad[1], q[2] + ad[2]], MG[3], {mode: 3, cls: 'flow', col: def.cs ? def.cs[0][1] : def.c})); }
+    if (def.b) { const q = def.p[def.bi != null ? def.bi : def.p.length - 1], bd = def.bd || [0, -0.35, 0]; streamLabels.push(label(def.b, [q[0] + bd[0], q[1] + bd[1], q[2] + bd[2]], MG[3], {mode: 3, cls: 'flow', col})); }
+  }
+  (st.tags || []).forEach(([pos, txt]) => streamLabels.push(label(txt, pos, MG[3], {mode: 3, cls: 'tag'})));
+  app.glow = new Set(st.glow || []);
+  if (st.glyc != null) app.glycT = st.glyc;
+  if (st.gb != null) app.gbT = st.gb;
+  app.squeeze = !!st.squeeze; app.sinPulse = !!st.sinPulse;
+  setNarr(`Quy trình ${p + 1}: ${P.ten} · Bước ${s + 1} / ${P.steps.length}`, st.t, st.x, P.note || '');
+  showInfo((st.glow || [])[0]);
+  renderProcs(); updateDots();
+  if (s === 0) { const v = P.cam || [VIEWS[3][0][1], VIEWS[3][0][2]]; flyTo(v[0], v[1]); }
+}
+function stepNext() {
+  if (app.mode < 3) return peelNext();
+  const P = PROC[app.proc]; if (app.pstep < P.steps.length - 1) setProc(app.proc, app.pstep + 1); else setProc((app.proc + 1) % PROC.length, 0);
+}
+function stepPrev() {
+  if (app.mode < 3) return peelBack();
+  if (app.pstep > 0) setProc(app.proc, app.pstep - 1); else { const p = (app.proc + PROC.length - 1) % PROC.length; setProc(p, PROC[p].steps.length - 1); }
+}
+
+function setMode(m, opts = {}) {
+  app.mode = m; app.sel = null; app.hover = null;
+  Object.entries(MG).forEach(([k, g]) => g.visible = +k === m);
+  document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', +b.dataset.mode === m));
+  document.querySelectorAll('[data-m]').forEach(el => el.style.display = el.dataset.m.includes(String(m)) ? '' : 'none');
+  controls.minDistance = ZOOMR[m][0]; controls.maxDistance = ZOOMR[m][1];
+  renderViews(); renderLayers();
+  if (m === 3) { setProc(app.proc, app.pstep); const v = PROC[app.proc].cam || [VIEWS[3][0][1], VIEWS[3][0][2]]; flyTo(v[0], v[1]); }
+  else {
+    clearStreams();
+    if (m === 2 && !opts.noIntro) { camera.position.set(0, 26, 22); controls.target.set(0, 0, 0); }
+    afterPeel(!opts.noCam);
+  }
+  renderLive(true); syncZoom();
+}
+
+// --- nút
+document.querySelectorAll('.mode').forEach(b => b.onclick = () => { stopTour(); setMode(+b.dataset.mode); });
+$('#bPeel').onclick = () => { if (app.mode < 3) peelNext(); else { const k = peeledCount(3); if (k < MAXPEEL[3]) { LAYERS[3][k].target = 1; renderLayers(); } } };
+$('#bBack').onclick = () => { if (app.mode < 3) peelBack(); else { const k = peeledCount(3); if (k > 0) { LAYERS[3][k - 1].target = 0; renderLayers(); } } };
+$('#bReset').onclick = () => { LAYERS[app.mode].forEach(L => { L.on = true; L.target = 0; }); if (app.mode < 3) afterPeel(); else renderLayers(); };
+const tog = (id, key, fn) => { const b = $(id); b.onclick = () => { app[key] = !app[key]; b.classList.toggle('on', app[key]); fn && fn(); }; };
+tog('#bX', 'xray'); tog('#bL', 'labels'); tog('#bF', 'flows');
+$('#bR').onclick = () => { controls.autoRotate = !controls.autoRotate; controls.autoRotateSpeed = 1.2; $('#bR').classList.toggle('on', controls.autoRotate); };
+$('#cut').addEventListener('input', e => { const v = e.target.value / 100; CLIP.constant = v <= 0.001 ? 5 : 1.0 - v * 2.0; });
+function setPlay(p) { app.playing = p; $('#bPlay').textContent = p ? '⏸ Dừng' : '▶ Chạy'; }
+$('#bPlay').onclick = () => setPlay(!app.playing);
+$('#speed').addEventListener('input', e => { app.speed = +e.target.value; $('#spv').textContent = app.speed.toFixed(1).replace('.', ',') + '×'; });
+$('#bNext').onclick = () => { stopTour(); stepNext(); };
+$('#bPrev').onclick = () => { stopTour(); stepPrev(); };
+$('#bTour').onclick = () => app.tour ? stopTour() : tour.play();
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+  const k = e.key.toLowerCase();
+  if (k === 'h') document.body.classList.toggle('hideui'), layout();
+  else if (k === 'x') $('#bX').click();
+  else if (k === 'l') $('#bL').click();
+  else if (k === 't') $('#bTour').click();
+  else if (k === ' ') { e.preventDefault(); setPlay(!app.playing); }
+  else if (e.key === 'ArrowRight') { stopTour(); stepNext(); }
+  else if (e.key === 'ArrowLeft') { stopTour(); stepPrev(); }
+  else if (k === '1' || k === '2' || k === '3') { stopTour(); setMode(+k); }
+});
+
+// --- tour tự động
+const TOUR = [
+  {m: 1, k: 0}, {m: 1, k: 1}, {m: 1, k: 1, v: 1}, {m: 1, k: 2}, {m: 1, k: 3},
+  {m: 2, k: 0}, {m: 2, k: 1}, {m: 2, k: 2}, {m: 2, k: 3},
+  ...PROC.flatMap((p, pi) => p.steps.map((s, si) => ({m: 3, p: pi, s: si})))
+];
+function stopTour() { if (app.tour) { clearInterval(app.tour); app.tour = null; $('#bTour').classList.remove('on'); $('#bTour').textContent = '▶ Tour tự động (T)'; } }
+window.tour = {
+  steps: TOUR,
+  go(i) {
+    app.tourI = (i + TOUR.length) % TOUR.length; const s = TOUR[app.tourI];
+    if (s.m < 3) {
+      if (app.mode !== s.m) setMode(s.m, {noCam: true});
+      peelSet(s.k); if (s.v != null) { const v = VIEWS[s.m][s.v]; flyTo(v[1], v[2]); }
+    } else { if (app.mode !== 3) { app.proc = s.p; app.pstep = s.s; setMode(3); } else setProc(s.p, s.s); }
+  },
+  next() { this.go(app.tourI + 1); }, prev() { this.go(app.tourI - 1); },
+  play(ms = 9000) { stopTour(); setPlay(true); this.go(0); app.tour = setInterval(() => { if (app.tourI >= TOUR.length - 1) stopTour(); else this.next(); }, ms); $('#bTour').classList.add('on'); $('#bTour').textContent = '■ Dừng tour'; }
+};
+
+// ================= CHỌN BỘ PHẬN (hover / click) =================
+const ray = new THREE.Raycaster(); const mouse = new THREE.Vector2(); let mouseIn = false, needPick = false, downXY = null;
+const tip = $('#tip');
+function visibleChain(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
+function pick() {
+  ray.setFromCamera(mouse, camera);
+  const hits = ray.intersectObjects(MG[app.mode].children, true);
+  for (const h of hits) {
+    const o = h.object; if (!o.userData.part || !visibleChain(o)) continue;
+    const mt = o.material; if (mt.opacity !== undefined && mt.opacity < 0.1) continue;
+    if (mt.clippingPlanes && mt.clippingPlanes.length && CLIP.distanceToPoint(h.point) < 0) continue;
+    return o.userData.part;
+  }
+  return null;
+}
+renderer.domElement.addEventListener('pointermove', e => {
+  mouse.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); mouseIn = true; needPick = true;
+  tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 12 + 'px';
+});
+renderer.domElement.addEventListener('pointerleave', () => { mouseIn = false; app.hover = null; tip.style.display = 'none'; });
+renderer.domElement.addEventListener('pointerdown', e => { downXY = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downXY || Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]) > 6) return;
+  mouse.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1);
+  const p = pick(); app.sel = p; if (p) showInfo(p);
+  if (e.pointerType !== 'mouse' && p) { tip.textContent = INFO[p].ten; tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 12 + 'px'; tip.style.display = 'block'; setTimeout(() => tip.style.display = 'none', 1800); }
+});
+
+// ================= SỐ LIỆU =================
+let liveT = 0;
+function bar(parts) { return '<div class="bar">' + parts.map(([w, c, t]) => `<span style="width:${w}%;background:${c}">${t}</span>`).join('') + '</div>'; }
+function renderLive(force) {
+  const el = $('#live'); const m = app.mode;
+  if (m === 1) {
+    if (!force) return;
+    el.innerHTML = `<div class="kv"><span>Máu vào gan mỗi phút</span><b>khoảng 1,5 lít</b></div>
+      <div style="margin-top:8px">Phần lượng máu vào gan</div>${bar([[75, C.portal, 'Tĩnh mạch cửa ~75%'], [25, C.artery, 'ĐM gan ~25%']])}
+      <div>Phần oxy cung cấp cho gan</div>${bar([[50, C.portal, 'TM cửa ~50%'], [50, C.artery, 'ĐM gan ~50%']])}
+      <div class="kv"><span>Máu vào</span><b>cửa gan (mặt dưới)</b></div><div class="kv"><span>Máu ra</span><b>TM gan → TM chủ dưới → tim</b></div>
+      <div class="kv"><span>Mật ra</span><b>ống mật chủ → tá tràng</b></div>`;
+  } else if (m === 2) {
+    el.innerHTML = `<div class="kv"><span>Hướng dòng máu</span><b style="color:#c0504d">rìa → tâm</b></div>
+      <div class="kv"><span>Hướng dòng mật</span><b style="color:#2f9e44">tâm → rìa (ra bộ ba cửa)</b></div>
+      <div class="kv"><span>Hạt máu đã đổ vào TM trung tâm*</span><b>${blood2.arrived}</b></div>
+      <div class="kv"><span>Hạt mật đã ra ống mật*</span><b>${bile2.arrived}</b></div>
+      <div class="kv"><span>Đường kính tiểu thùy thật</span><b>khoảng 0,8–2 mm</b></div>
+      <div class="src">* Đếm hạt minh họa trong mô phỏng, không phải số đo thật.</div>`;
+  } else {
+    let h = `<div class="kv"><span>Máu qua gan mỗi phút</span><b>khoảng 1,5 lít</b></div>`;
+    if (app.proc === 3 || app.proc === 0) {
+      h += `<div style="margin-top:6px">Glycogen dự trữ</div>${bar([[Math.round(app.glyc * 100), '#e3a64f', Math.round(app.glyc * 100) + '%'], [100 - Math.round(app.glyc * 100), '#efe8e1', '']])}`;
+      h += `<div>Đường huyết</div>${bar([[50, '#6aa36f', 'ổn định'], [50, '#efe8e1', '']])}`;
+    }
+    if (app.proc === 2) h += `<div style="margin-top:6px">Mật trong túi mật</div>${bar([[Math.round(app.gb * 100), C.gb, Math.round(app.gb * 100) + '%'], [100 - Math.round(app.gb * 100), '#efe8e1', '']])}<div class="kv"><span>Mật tạo ra mỗi ngày</span><b>khoảng 0,5–1 lít</b></div>`;
+    const cnt = streams.filter(s => s.def.b);
+    if (cnt.length) h += cnt.map(s => `<div class="kv"><span>${s.def.b}*</span><b>${s.arrived}</b></div>`).join('') + '<div class="src">* Đếm hạt minh họa trong mô phỏng.</div>';
+    el.innerHTML = h;
+  }
+}
+
+// ================= BỐ CỤC =================
+function layout() {
+  const W = innerWidth, H = innerHeight, hid = document.body.classList.contains('hideui');
+  const Lw = hid ? 0 : $('#left').offsetWidth + 12, Rw = hid ? 0 : $('#right').offsetWidth + 12, T = hid ? 0 : 68, B = hid ? 0 : 72;
+  renderer.setSize(W, H); css2d.setSize(W, H);
+  camera.aspect = W / H; camera.setViewOffset(W, H, -(Lw - Rw) / 2, -(T - B) / 2, W, H); camera.updateProjectionMatrix();
+}
+addEventListener('resize', layout);
+
+// ================= VÒNG LẶP =================
+const clock = new THREE.Clock(); let frame = 0;
+function updateLayers(dt) {
+  for (const L of LAYERS[app.mode]) {
+    L.peel += (L.target - L.peel) * Math.min(1, dt * 3.2); L.onv += ((L.on ? 1 : 0) - L.onv) * Math.min(1, dt * 6);
+    const e = ease(clamp01(L.peel));
+    L.g.position.copy(L.dir).multiplyScalar(L.dist * e);
+    L.fade = L.onv * (1 + (L.minFade - 1) * e);
+    for (const m of L.meshes) {
+      if (m.userData.spread) m.position.copy(m.userData.base).addScaledVector(m.userData.spread, e);
+      let f = L.fade; const part = m.userData.part;
+      if (app.xray && m.userData.outer && part !== app.sel) f *= 0.3;
+      if (app.sel && part !== app.sel) f *= m.userData.outer ? 0.4 : 0.75;
+      const mt = m.material, o = mt.userData.op * f;
+      mt.opacity = o; const tr = o < 0.995 || mt.userData.op < 1;
+      if (mt.transparent !== tr) { mt.transparent = tr; mt.needsUpdate = true; }
+      mt.depthWrite = mt.userData.dw && o > 0.6; m.visible = o > 0.012;
+    }
+  }
+}
+function updateEmissive(t) {
+  for (const [part, set] of Object.entries(PARTMATS)) for (const mt of set) {
+    if (!mt.emissive) continue;
+    if (part === app.sel) { mt.emissive.copy(ACC); mt.emissiveIntensity = 0.3 + 0.12 * Math.sin(t * 4); }
+    else if (app.mode === 3 && app.glow.has(part)) { mt.emissive.copy(GLOWC); mt.emissiveIntensity = 0.22 + 0.16 * Math.sin(t * 3); }
+    else if (part === app.hover) { mt.emissive.copy(ACC); mt.emissiveIntensity = 0.12; }
+    else if (mt.emissiveIntensity !== 0) { mt.emissive.copy(BLACK); mt.emissiveIntensity = 0; }
+  }
+}
+function updateLabels() {
+  const m = app.mode; const front = m === 1 ? LAYERS[1].find(L => L.on && !L.target) : null;
+  for (const r of LABELS) {
+    let v = app.labels && r.mode === m;
+    if (v && r.L) {
+      if (m === 1) v = r.L === front || (r.part && r.part === app.sel);
+      else v = r.L.on && r.L.fade > 0.4;
+    }
+    if (r.part === app.sel && r.mode === m && app.sel) v = true;
+    r.o.visible = v; r.el.classList.toggle('sel', !!app.sel && r.part === app.sel);
+  }
+}
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime, sdt = app.playing ? dt * app.speed : 0;
+  frame++;
+  if (fly) { fly.k += dt / fly.dur; const e = ease(Math.min(1, fly.k)); camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e); if (fly.k >= 1) fly = null; syncZoom(); }
+  controls.update();
+  updateLayers(dt);
+  // hạt chuyển động
+  for (const ps of PSETS[app.mode]) { ps.mesh.visible = app.flows && (!ps.layer || ps.layer.fade > 0.25); if (ps.mesh.visible) ps.update(sdt); }
+  if (app.mode === 3) {
+    for (const ps of streams) { ps.mesh.visible = app.flows; ps.update(sdt); }
+    app.stime += sdt;
+    app.glyc += (app.glycT - app.glyc) * Math.min(1, sdt * 0.5); glycMesh.count = Math.round(5 + app.glyc * 85);
+    app.gb += (app.gbT - app.gb) * Math.min(1, sdt * 0.4);
+    const sq = app.squeeze ? 1 - 0.1 * (0.5 + 0.5 * Math.sin(app.stime * 5)) : 1, gs = (0.65 + 0.35 * app.gb) * sq;
+    gb3.scale.set(gb3.userData.s0.x * gs, gb3.userData.s0.y * (0.85 + 0.15 * app.gb), gb3.userData.s0.z * gs);
+    const sw = app.sinPulse ? 1 + 0.25 * Math.sin(app.stime * 1.6) : 1; sinMesh.scale.set(sw, 1, sw);
+  }
+  ARROWS.forEach(a => a.visible = app.flows);
+  // hover
+  if (needPick && frame % 2 === 0 && mouseIn) {
+    needPick = false; const p = pick(); app.hover = p;
+    if (p) { tip.textContent = INFO[p].ten; tip.style.display = 'block'; if (!app.sel) showInfo(p); } else tip.style.display = 'none';
+    renderer.domElement.style.cursor = p ? 'pointer' : 'grab';
+  }
+  updateEmissive(t); updateLabels();
+  liveT += dt; if (liveT > 0.3) { liveT = 0; renderLive(false); }
+  renderer.render(scene, camera); css2d.render(scene, camera);
+}
+
+// ================= KHỞI ĐỘNG =================
+layout(); setMode(1); setPlay(true);
+{ // tham số URL, ví dụ #m=2&k=1 hoặc #m=3&p=1&s=2
+  const hp = new URLSearchParams(location.hash.slice(1));
+  if (hp.has('m')) { const m = +hp.get('m'); if (m === 3) { app.proc = +(hp.get('p') || 0); app.pstep = +(hp.get('s') || 0); } setMode(m); if (m < 3 && hp.has('k')) peelSet(+hp.get('k')); }
+  if (hp.has('x')) $('#bX').click();
+}
+loop();
+</script>
+</body>
+</html>
