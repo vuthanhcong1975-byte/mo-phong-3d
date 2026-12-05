@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Khám phá · Mô phỏng 3D bóc tách</title>
 <style>
-  :root { --bg:#f6f5f1; --card:#fff; --text:#1c1f24; --muted:#666c76; --line:#e4e2dc; --accent:#1c1f24; }
+  :root { --bg:#e4eaf2; --card:#fff; --text:#1c1f24; --muted:#666c76; --line:#e4e2dc; --accent:#1c1f24; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
 
@@ -23,7 +23,7 @@
   .group-head span { color: var(--muted); font-size: .9rem; }
 
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1.1rem; }
-  .card { position: relative; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit;
+  .card { position: relative; display: flex; flex-direction: column; background: var(--card); border: 1px solid #d3dbe6; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 8px rgba(30,50,80,.08); text-decoration: none; color: inherit;
           opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease, box-shadow .2s, border-color .2s; }
   .card.in { opacity: 1; transform: none; }
   .card:hover { box-shadow: 0 10px 28px rgba(0,0,0,.09); transform: translateY(-3px); border-color: var(--c); }
