@@ -71,6 +71,18 @@
   }
   footer .copy { margin-top:.8rem; padding-top:.8rem; border-top:1px solid #3a4656; line-height:1.55; }
   footer .copy a { color:#d6dce5; font-weight:600; text-decoration:none; }
+
+  .page { display: contents; }
+  .dots { display: none; }
+  @media (max-width: 640px) {
+    .grid { display: flex; gap: 0; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .grid::-webkit-scrollbar { display: none; }
+    .page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; flex: 0 0 100%; align-content: start; scroll-snap-align: start; padding: 2px 1px 4px; box-sizing: border-box; }
+    .card { opacity: 1 !important; transform: none !important; }
+    .dots { display: flex; justify-content: center; gap: 8px; margin-top: .7rem; }
+    .dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: #4a5668; cursor: pointer; transition: width .2s, background .2s; }
+    .dots button.on { width: 22px; background: var(--c, #f3f5f8); }
+  }
   @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -159,12 +171,30 @@
           sec.querySelector('h2').textContent = g.name;
           sec.querySelector('.group-head span:last-child').textContent = items.length + ' mô phỏng';
           const grid = sec.querySelector('.grid');
+          // chia thẻ thành từng trang 4 thẻ (trên điện thoại vuốt ngang theo trang)
+          let page = null;
           items.forEach((it, i) => {
+            if (i % 4 === 0) { page = document.createElement('div'); page.className = 'page'; grid.appendChild(page); }
             const c = card(it, g.color);
             c.style.transitionDelay = (i % 4) * 80 + 'ms';
-            grid.appendChild(c);
+            page.appendChild(c);
             if (io) io.observe(c); else c.classList.add('in');
           });
+          const nPages = Math.ceil(items.length / 4);
+          if (nPages > 1) {
+            const dots = document.createElement('div'); dots.className = 'dots';
+            for (let k = 0; k < nPages; k++) {
+              const d = document.createElement('button'); d.type = 'button'; d.setAttribute('aria-label', 'Trang ' + (k + 1));
+              if (k === 0) d.classList.add('on');
+              d.addEventListener('click', () => grid.scrollTo({left: k * grid.clientWidth, behavior: 'smooth'}));
+              dots.appendChild(d);
+            }
+            grid.addEventListener('scroll', () => {
+              const k = Math.round(grid.scrollLeft / Math.max(1, grid.clientWidth));
+              [...dots.children].forEach((d, j) => d.classList.toggle('on', j === k));
+            }, {passive: true});
+            sec.appendChild(dots);
+          }
           content.appendChild(sec);
         });
         empty.style.display = shown ? 'none' : 'block';
