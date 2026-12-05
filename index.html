@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khám phá · Mô phỏng 3D bóc tách</title>
+<style>
+  :root { --bg:#f6f5f1; --card:#fff; --text:#1c1f24; --muted:#666c76; --line:#e4e2dc; --accent:#1c1f24; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+
+  .hero { max-width: 1120px; margin: 0 auto; padding: 4rem 1.5rem 2rem; animation: rise .8s ease both; }
+  .hero h1 { margin: 0; font-size: clamp(2.8rem, 7vw, 4.8rem); letter-spacing: -.02em; line-height: 1; }
+  .hero p { margin: 1rem 0 0; font-size: 1.15rem; color: var(--muted); max-width: 560px; }
+  .search { margin-top: 2rem; width: 100%; max-width: 480px; padding: .85rem 1.1rem; font-size: 1rem; border: 1px solid var(--line); border-radius: 999px; background: #fff; outline: none; transition: border-color .2s, box-shadow .2s; }
+  .search:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(28,31,36,.08); }
+
+  main { max-width: 1120px; margin: 0 auto; padding: 0 1.5rem 4rem; }
+  section { margin-top: 3rem; }
+  .group-head { display: flex; align-items: center; gap: .6rem; margin: 0 0 1rem; }
+  .group-head .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .group-head h2 { font-size: 1.25rem; margin: 0; }
+  .group-head span { color: var(--muted); font-size: .9rem; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1.1rem; }
+  .card { position: relative; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit;
+          opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease, box-shadow .2s, border-color .2s; }
+  .card.in { opacity: 1; transform: none; }
+  .card:hover { box-shadow: 0 10px 28px rgba(0,0,0,.09); transform: translateY(-3px); border-color: var(--c); }
+  .card::before { content: ""; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: var(--c); }
+  .thumb { position: relative; aspect-ratio: 16 / 10; background: linear-gradient(135deg, color-mix(in srgb, var(--c) 18%, #fff), #f3f2ee); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s ease; }
+  .card:hover .thumb img { transform: scale(1.04); }
+  .thumb .mark { position: absolute; font-size: 2.6rem; font-weight: 700; color: var(--c); opacity: .35; }
+  .body { padding: .9rem 1rem 1.05rem; }
+  .body strong { display: block; font-size: 1.02rem; margin-bottom: .3rem; }
+  .body p { margin: 0; font-size: .88rem; color: var(--muted); line-height: 1.45; }
+  .cta { display: inline-block; margin-top: .6rem; font-size: .85rem; font-weight: 600; color: var(--c); }
+
+  .empty { color: var(--muted); display: none; margin-top: 2rem; }
+  footer { max-width: 1120px; margin: 0 auto; padding: 0 1.5rem 3rem; color: var(--muted); font-size: .85rem; }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .card { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <h1>Khám phá</h1>
+  <p>Xoay, chạm và tìm hiểu từng mô hình 3D: từ tế bào đến động cơ, từ nguyên tử đến bảng tuần hoàn.</p>
+  <input class="search" id="q" type="search" placeholder="Bạn muốn khám phá gì?" aria-label="Tìm mô phỏng">
+</header>
+<main id="content"></main>
+<p class="empty" id="empty">Chưa có mô phỏng nào khớp với từ khóa này.</p>
+<footer>Mô phỏng 3D bóc tách · Nhấp vào thẻ để mở mô hình.</footer>
+
+<script>
+  // Dữ liệu lấy từ data.json. Cần chạy qua máy chủ (xem hướng dẫn) để fetch hoạt động.
+  fetch('data.json')
+    .then(r => r.json())
+    .then(data => {
+      const content = document.getElementById('content');
+      const q = document.getElementById('q');
+      const empty = document.getElementById('empty');
+
+      function card(it, color) {
+        const a = document.createElement('a');
+        a.className = 'card';
+        a.href = 'mo-phong/' + encodeURIComponent(it.file);
+        a.style.setProperty('--c', color);
+        const thumbSrc = 'thumbs/' + encodeURIComponent(it.file.replace(/\.html$/, '.jpg'));
+        a.innerHTML = `
+          <div class="thumb"><span class="mark">${it.title.charAt(0)}</span></div>
+          <div class="body">
+            <strong></strong>
+            <p></p>
+            <span class="cta">Khám phá →</span>
+          </div>`;
+        a.querySelector('strong').textContent = it.title;
+        a.querySelector('p').textContent = it.desc || '';
+        const img = document.createElement('img');
+        img.alt = it.title;
+        img.loading = 'lazy';
+        img.onload = () => { const m = a.querySelector('.mark'); if (m) m.remove(); };
+        img.onerror = () => img.remove();
+        img.src = thumbSrc;
+        a.querySelector('.thumb').appendChild(img);
+        return a;
+      }
+
+      // Hiệu ứng hiện dần khi thẻ xuất hiện trong khung hình
+      const io = 'IntersectionObserver' in window
+        ? new IntersectionObserver(entries => entries.forEach(e => {
+            if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+          }), { threshold: 0.12 })
+        : null;
+
+      function render(filter) {
+        content.innerHTML = '';
+        let shown = 0;
+        data.groups.forEach(g => {
+          const items = data.items.filter(it => it.group === g.id &&
+            (it.title + ' ' + (it.desc || '')).toLowerCase().includes(filter));
+          if (!items.length) return;
+          shown += items.length;
+          const sec = document.createElement('section');
+          sec.innerHTML = `<div class="group-head"><span class="dot"></span><h2></h2><span></span></div><div class="grid"></div>`;
+          sec.style.setProperty('--c', g.color);
+          sec.querySelector('h2').textContent = g.name;
+          sec.querySelector('.group-head span:last-child').textContent = items.length + ' mô phỏng';
+          const grid = sec.querySelector('.grid');
+          items.forEach((it, i) => {
+            const c = card(it, g.color);
+            c.style.transitionDelay = (i % 4) * 80 + 'ms';
+            grid.appendChild(c);
+            if (io) io.observe(c); else c.classList.add('in');
+          });
+          content.appendChild(sec);
+        });
+        empty.style.display = shown ? 'none' : 'block';
+      }
+
+      q.addEventListener('input', e => render(e.target.value.trim().toLowerCase()));
+      render('');
+    });
+</script>
+</body>
+</html>

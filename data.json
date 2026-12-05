@@ -1,0 +1,27 @@
+{
+  "groups": [
+    {"id": "sinh-hoc", "name": "Thế giới quanh ta", "color": "#2f9e6e"},
+    {"id": "co-khi", "name": "Bên trong vận hành", "color": "#e8590c"},
+    {"id": "hoa-ly", "name": "Vật chất và năng lượng", "color": "#4263eb"}
+  ],
+  "items": [
+    {"file": "brain-live.html", "title": "Não bộ", "group": "sinh-hoc", "desc": "Giải phẫu não người: các lớp màng bảo vệ, các vùng não và mạch máu nuôi não."},
+    {"file": "gan-nguoi.html", "title": "Gan người", "group": "sinh-hoc", "desc": "Cấu tạo gan, hệ mạch máu và bốn chức năng sinh hóa chính của gan."},
+    {"file": "he-ho-hap.html", "title": "Hệ hô hấp", "group": "sinh-hoc", "desc": "Đường đi của không khí và nơi oxy được trao đổi với máu."},
+    {"file": "mat-nguoi-3d.html", "title": "Mắt người", "group": "sinh-hoc", "desc": "Các lớp cấu tạo của mắt và đường đi của ánh sáng đến võng mạc."},
+    {"file": "rang-nguoi.html", "title": "Hàm răng người", "group": "sinh-hoc", "desc": "Cấu trúc từng chiếc răng, nướu và xương hàm đỡ răng."},
+    {"file": "tai-nguoi-teardown.html", "title": "Tai người", "group": "sinh-hoc", "desc": "Tai ngoài, tai giữa, tai trong và cách âm thanh được truyền đến não."},
+    {"file": "te-bao-thuong-3d.html", "title": "Tế bào", "group": "sinh-hoc", "desc": "Các bào quan bên trong tế bào và cách chúng phối hợp hoạt động."},
+    {"file": "te-bao-ung-thu.html", "title": "Tế bào ung thư", "group": "sinh-hoc", "desc": "Từ đột biến gen đến di căn, so sánh với tế bào lành."},
+    {"file": "thu-thai-3d.html", "title": "Thụ thai", "group": "sinh-hoc", "desc": "Hành trình từ khi trứng gặp tinh trùng đến khi phôi làm tổ."},
+    {"file": "vi-khuan-3d.html", "title": "Vi khuẩn", "group": "sinh-hoc", "desc": "Cấu tạo tế bào vi khuẩn và cơ chế chúng gây bệnh."},
+    {"file": "hong-cau-bach-cau.html", "title": "Hồng cầu & Bạch cầu", "group": "sinh-hoc", "desc": "Hồng cầu và bạch cầu vận hành thế nào trong hệ tuần hoàn."},
+    {"file": "dong-co-4-ky.html", "title": "Động cơ 4 kỳ", "group": "co-khi", "desc": "Theo dõi piston, xupap và trục khuỷu qua từng kỳ của chu trình."},
+    {"file": "dong-ho-co-3d.html", "title": "Đồng hồ cơ", "group": "co-khi", "desc": "Bộ máy bánh răng, lò xo cót và bộ thoát điều khiển nhịp kim."},
+    {"file": "phone-live.html", "title": "Điện thoại", "group": "co-khi", "desc": "Bóc tách từng linh kiện bên trong một chiếc điện thoại."},
+    {"file": "T-34-85.html", "title": "Xe tăng T-34", "group": "co-khi", "desc": "Bóc tách xe tăng T-34-85 qua động cơ, khung gầm và tháp pháo."},
+    {"file": "gpu-blackwell.html", "title": "GPU NVIDIA Blackwell", "group": "co-khi", "desc": "Cấu trúc bên trong GPU Blackwell, từ khối tính toán đến bộ nhớ."},
+    {"file": "bang-tuan-hoan.html", "title": "Bảng tuần hoàn", "group": "hoa-ly", "desc": "Nhấn vào từng nguyên tố để xem thông tin và vị trí trong bảng."},
+    {"file": "nguyen-tu-3d.html", "title": "Nguyên tử", "group": "hoa-ly", "desc": "Hạt nhân, electron và cách các hạt sắp xếp trong nguyên tử."}
+  ]
+}
