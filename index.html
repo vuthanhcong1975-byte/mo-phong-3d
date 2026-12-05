@@ -9,7 +9,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="3D Khám phá · Mô phỏng 3D tương tác cho học sinh">
 <meta property="og:description" content="Xoay, bóc tách và tìm hiểu cơ thể người, máy móc, nguyên tử bằng mô hình 3D.">
-<meta property="og:image" content="https://3dkhampha.pages.dev/thumbs/tim-nguoi.jpg">
+<meta property="og:image" content="https://3dkhampha.pages.dev/cover.jpg">
 <meta property="og:url" content="https://3dkhampha.pages.dev/">
 <meta name="theme-color" content="#1f2933">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -114,9 +114,9 @@
   .btn:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(56,189,248,.35); }
   .stat { color: #aab4c2; font-size: .92rem; }
   .stat b { color: #f3f5f8; }
-  .feature { position: relative; display: block; border-radius: 20px; overflow: hidden; text-decoration: none; background: #eef2f7; box-shadow: 0 30px 60px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.08); transform: perspective(1200px) rotateY(-6deg) rotateX(2deg); transition: transform .5s ease; }
+  .feature { position: relative; display: block; border-radius: 20px; overflow: hidden; background: #16232f; box-shadow: 0 30px 60px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.08); transform: perspective(1200px) rotateY(-6deg) rotateX(2deg); transition: transform .5s ease; }
   .feature:hover { transform: perspective(1200px) rotateY(0) rotateX(0); }
-  .feature img { width: 100%; display: block; aspect-ratio: 16 / 10; object-fit: cover; }
+  .feature img { width: 100%; height: auto; display: block; aspect-ratio: 16 / 10; object-fit: cover; }
   .feature .tag { position: absolute; left: 14px; bottom: 14px; background: rgba(15,23,32,.85); color: #f3f5f8; font-size: .85rem; font-weight: 600; padding: .45rem .8rem; border-radius: 10px; }
   .feature .tag span { color: var(--brand); }
   .finder { max-width: 1120px; margin: 0 auto; padding: 2.5rem 1.5rem 0; }
@@ -171,10 +171,7 @@
       <span class="stat" id="stat"></span>
     </div>
   </div>
-  <a class="feature" href="mo-phong/tim-nguoi.html" aria-label="Mở mô phỏng Trái tim">
-    <img src="thumbs/tim-nguoi.jpg" alt="Mô hình 3D trái tim người">
-    <span class="tag"><span>Nổi bật ·</span> Trái tim</span>
-  </a>
+  <div class="feature"><img src="cover.svg" alt="Khối lập phương bóc tách thành ba lớp: tế bào, bánh răng, nguyên tử" width="1600" height="1000"></div>
 </header>
 <div class="finder" id="kham-pha">
   <input class="search" id="q" type="search" placeholder="Bạn muốn khám phá gì?" aria-label="Tìm mô phỏng">

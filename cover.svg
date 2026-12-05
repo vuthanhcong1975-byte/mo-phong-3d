@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000">
+<defs>
+<radialGradient id="bg" cx="45%" cy="40%" r="80%"><stop offset="0" stop-color="#22364a"/><stop offset=".55" stop-color="#16232f"/><stop offset="1" stop-color="#0e161e"/></radialGradient>
+<radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#38bdf8" stop-opacity=".28"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient>
+<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>
+</defs>
+<rect width="1600" height="1000" fill="url(#bg)"/>
+<g stroke="#38bdf8" stroke-opacity=".07" stroke-width="1.2"><line x1="-780" y1="496" x2="620" y2="1304"/><line x1="620" y1="496" x2="-780" y2="1304"/><line x1="-720" y1="496" x2="680" y2="1304"/><line x1="680" y1="496" x2="-720" y2="1304"/><line x1="-660" y1="496" x2="740" y2="1304"/><line x1="740" y1="496" x2="-660" y2="1304"/><line x1="-600" y1="496" x2="800" y2="1304"/><line x1="800" y1="496" x2="-600" y2="1304"/><line x1="-540" y1="496" x2="860" y2="1304"/><line x1="860" y1="496" x2="-540" y2="1304"/><line x1="-480" y1="496" x2="920" y2="1304"/><line x1="920" y1="496" x2="-480" y2="1304"/><line x1="-420" y1="496" x2="980" y2="1304"/><line x1="980" y1="496" x2="-420" y2="1304"/><line x1="-360" y1="496" x2="1040" y2="1304"/><line x1="1040" y1="496" x2="-360" y2="1304"/><line x1="-300" y1="496" x2="1100" y2="1304"/><line x1="1100" y1="496" x2="-300" y2="1304"/><line x1="-240" y1="496" x2="1160" y2="1304"/><line x1="1160" y1="496" x2="-240" y2="1304"/><line x1="-180" y1="496" x2="1220" y2="1304"/><line x1="1220" y1="496" x2="-180" y2="1304"/><line x1="-120" y1="496" x2="1280" y2="1304"/><line x1="1280" y1="496" x2="-120" y2="1304"/><line x1="-60" y1="496" x2="1340" y2="1304"/><line x1="1340" y1="496" x2="-60" y2="1304"/><line x1="0" y1="496" x2="1400" y2="1304"/><line x1="1400" y1="496" x2="0" y2="1304"/><line x1="60" y1="496" x2="1460" y2="1304"/><line x1="1460" y1="496" x2="60" y2="1304"/><line x1="120" y1="496" x2="1520" y2="1304"/><line x1="1520" y1="496" x2="120" y2="1304"/><line x1="180" y1="496" x2="1580" y2="1304"/><line x1="1580" y1="496" x2="180" y2="1304"/><line x1="240" y1="496" x2="1640" y2="1304"/><line x1="1640" y1="496" x2="240" y2="1304"/><line x1="300" y1="496" x2="1700" y2="1304"/><line x1="1700" y1="496" x2="300" y2="1304"/><line x1="360" y1="496" x2="1760" y2="1304"/><line x1="1760" y1="496" x2="360" y2="1304"/><line x1="420" y1="496" x2="1820" y2="1304"/><line x1="1820" y1="496" x2="420" y2="1304"/><line x1="480" y1="496" x2="1880" y2="1304"/><line x1="1880" y1="496" x2="480" y2="1304"/><line x1="540" y1="496" x2="1940" y2="1304"/><line x1="1940" y1="496" x2="540" y2="1304"/><line x1="600" y1="496" x2="2000" y2="1304"/><line x1="2000" y1="496" x2="600" y2="1304"/><line x1="660" y1="496" x2="2060" y2="1304"/><line x1="2060" y1="496" x2="660" y2="1304"/><line x1="720" y1="496" x2="2120" y2="1304"/><line x1="2120" y1="496" x2="720" y2="1304"/><line x1="780" y1="496" x2="2180" y2="1304"/><line x1="2180" y1="496" x2="780" y2="1304"/><line x1="840" y1="496" x2="2240" y2="1304"/><line x1="2240" y1="496" x2="840" y2="1304"/><line x1="900" y1="496" x2="2300" y2="1304"/><line x1="2300" y1="496" x2="900" y2="1304"/></g>
+<ellipse cx="760" cy="480" rx="520" ry="420" fill="url(#glow)"/>
+<ellipse cx="760" cy="940" rx="300" ry="60" fill="#000" fill-opacity=".35"/>
+<line x1="490" y1="284" x2="490" y2="690" stroke="#38bdf8" stroke-opacity=".45" stroke-width="2" stroke-dasharray="8 8"/>
+<line x1="1030" y1="284" x2="1030" y2="690" stroke="#38bdf8" stroke-opacity=".45" stroke-width="2" stroke-dasharray="8 8"/>
+<line x1="760" y1="440" x2="760" y2="846" stroke="#38bdf8" stroke-opacity=".45" stroke-width="2" stroke-dasharray="8 8"/>
+<polygon points="490,690 760,845.9 760,879.9 490,724" fill="#2f9e6e" fill-opacity=".55"/>
+<polygon points="760,845.9 1030,690 1030,724 760,879.9" fill="#2f9e6e" fill-opacity=".38"/>
+<polygon points="760,534.1 1030,690 760,845.9 490,690" fill="#eef2f7" fill-opacity=".10" stroke="#2f9e6e" stroke-width="3"/>
+<polygon points="760,534.1 1030,690 760,845.9 490,690" fill="#2f9e6e" fill-opacity=".14"/>
+<g transform="translate(760,690) matrix(0.866,0.5,-0.866,0.5,0,0)"><circle r="118" fill="#2f9e6e" fill-opacity=".22" stroke="#2f9e6e" stroke-width="4"/><circle cx="18" cy="-10" r="44" fill="#2f9e6e" fill-opacity=".55" stroke="#bff0dc" stroke-width="3"/><circle cx="26" cy="-14" r="14" fill="#e9fff6"/><ellipse cx="-62" cy="40" rx="26" ry="11" transform="rotate(30 -62 40)" fill="#f59f80" fill-opacity=".9"/><ellipse cx="60" cy="62" rx="22" ry="10" transform="rotate(-20 60 62)" fill="#f59f80" fill-opacity=".9"/><ellipse cx="-48" cy="-58" rx="20" ry="9" transform="rotate(60 -48 -58)" fill="#f59f80" fill-opacity=".9"/><ellipse cx="78" cy="-60" rx="16" ry="8" transform="rotate(10 78 -60)" fill="#f59f80" fill-opacity=".9"/><ellipse cx="-10" cy="82" rx="18" ry="8" transform="rotate(0 -10 82)" fill="#f59f80" fill-opacity=".9"/></g>
+<polyline points="490,690 760,845.9 1030,690" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="2"/>
+<polygon points="490,470 760,625.9 760,659.9 490,504" fill="#e8590c" fill-opacity=".55"/>
+<polygon points="760,625.9 1030,470 1030,504 760,659.9" fill="#e8590c" fill-opacity=".38"/>
+<polygon points="760,314.1 1030,470 760,625.9 490,470" fill="#eef2f7" fill-opacity=".10" stroke="#e8590c" stroke-width="3"/>
+<polygon points="760,314.1 1030,470 760,625.9 490,470" fill="#e8590c" fill-opacity=".14"/>
+<g transform="translate(760,470) matrix(0.866,0.5,-0.866,0.5,0,0)"><rect x="-14" y="-104" width="28" height="30" rx="5" fill="#e8590c" transform="rotate(0)"/><rect x="-14" y="-104" width="28" height="30" rx="5" fill="#e8590c" transform="rotate(30)"/><rect x="-14" y="-104" width="28" height="30" rx="5" fill="#e8590c" transform="rotate(60)"/><rect x="-14" y="-104" width="28" height="30" rx="5" fill="#e8590c" transform="rotate(90)"/><rect x="-14" y="-104" width="28" height="30" rx="5" fill="#e8590c" transform="rotate(120)"/><rect x="-14" y="-104" width="28" height="30" rx="5" fill="#e8590c" transform="rotate(150)"/><rect x="-14" y="-104" width="28" height="30" rx="5" fill="#e8590c" transform="rotate(180)"/><rect x="-14" y="-104" width="28" height="30" rx="5" fill="#e8590c" transform="rotate(210)"/><rect x="-14" y="-104" width="28" height="30" rx="5" fill="#e8590c" transform="rotate(240)"/><rect x="-14" y="-104" width="28" height="30" rx="5" fill="#e8590c" transform="rotate(270)"/><rect x="-14" y="-104" width="28" height="30" rx="5" fill="#e8590c" transform="rotate(300)"/><rect x="-14" y="-104" width="28" height="30" rx="5" fill="#e8590c" transform="rotate(330)"/><circle r="80" fill="#e8590c"/><circle r="56" fill="#1b2633" fill-opacity=".55"/><circle r="22" fill="#ffd8c2"/><circle cx="40.0" cy="0.0" r="7" fill="#ffd8c2" fill-opacity=".8"/><circle cx="20.0" cy="34.6" r="7" fill="#ffd8c2" fill-opacity=".8"/><circle cx="-20.0" cy="34.6" r="7" fill="#ffd8c2" fill-opacity=".8"/><circle cx="-40.0" cy="0.0" r="7" fill="#ffd8c2" fill-opacity=".8"/><circle cx="-20.0" cy="-34.6" r="7" fill="#ffd8c2" fill-opacity=".8"/><circle cx="20.0" cy="-34.6" r="7" fill="#ffd8c2" fill-opacity=".8"/></g>
+<polyline points="490,470 760,625.9 1030,470" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="2"/>
+<polygon points="490,250 760,405.9 760,439.9 490,284" fill="#4263eb" fill-opacity=".55"/>
+<polygon points="760,405.9 1030,250 1030,284 760,439.9" fill="#4263eb" fill-opacity=".38"/>
+<polygon points="760,94.1 1030,250 760,405.9 490,250" fill="#eef2f7" fill-opacity=".10" stroke="#4263eb" stroke-width="3"/>
+<polygon points="760,94.1 1030,250 760,405.9 490,250" fill="#4263eb" fill-opacity=".14"/>
+<g transform="translate(760,250) matrix(0.866,0.5,-0.866,0.5,0,0)"><ellipse rx="122" ry="42" fill="none" stroke="#a8c4ff" stroke-width="4" transform="rotate(0)"/><ellipse rx="122" ry="42" fill="none" stroke="#a8c4ff" stroke-width="4" transform="rotate(60)"/><ellipse rx="122" ry="42" fill="none" stroke="#a8c4ff" stroke-width="4" transform="rotate(120)"/><circle cx="93.5" cy="27.0" r="10" fill="#38bdf8"/><circle cx="-44.9" cy="-106.5" r="10" fill="#38bdf8"/><circle cx="-23.3" cy="94.4" r="10" fill="#38bdf8"/><circle cx="-9" cy="-6" r="11" fill="#ef4444" stroke="#0f1a24" stroke-width="1.5"/><circle cx="9" cy="-6" r="11" fill="#4263eb" stroke="#0f1a24" stroke-width="1.5"/><circle cx="0" cy="9" r="11" fill="#ef4444" stroke="#0f1a24" stroke-width="1.5"/><circle cx="-9" cy="10" r="11" fill="#4263eb" stroke="#0f1a24" stroke-width="1.5"/><circle cx="9" cy="11" r="11" fill="#ef4444" stroke="#0f1a24" stroke-width="1.5"/><circle cx="0" cy="-14" r="11" fill="#4263eb" stroke="#0f1a24" stroke-width="1.5"/></g>
+<polyline points="490,250 760,405.9 1030,250" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="2"/>
+<polyline points="990,262 1110,210 1150,210" fill="none" stroke="#c9d6e3" stroke-width="2"/>
+<circle cx="990" cy="262" r="7" fill="#fff" stroke="#4263eb" stroke-width="3"/>
+<rect x="1150" y="176" width="330" height="68" rx="14" fill="#ffffff"/>
+<rect x="1150" y="176" width="8" height="68" rx="3" fill="#4263eb"/>
+<text x="1174" y="204" font-family="Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="25" font-weight="700" fill="#1c1f24">Vật chất &amp; năng lượng</text>
+<text x="1174" y="232" font-family="Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="19" fill="#666c76">Nguyên tử · nguyên tố</text>
+<polyline points="990,482 1110,430 1150,430" fill="none" stroke="#c9d6e3" stroke-width="2"/>
+<circle cx="990" cy="482" r="7" fill="#fff" stroke="#e8590c" stroke-width="3"/>
+<rect x="1150" y="396" width="330" height="68" rx="14" fill="#ffffff"/>
+<rect x="1150" y="396" width="8" height="68" rx="3" fill="#e8590c"/>
+<text x="1174" y="424" font-family="Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="25" font-weight="700" fill="#1c1f24">Bên trong vận hành</text>
+<text x="1174" y="452" font-family="Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="19" fill="#666c76">Động cơ · đồng hồ · thiết bị</text>
+<polyline points="990,702 1110,650 1150,650" fill="none" stroke="#c9d6e3" stroke-width="2"/>
+<circle cx="990" cy="702" r="7" fill="#fff" stroke="#2f9e6e" stroke-width="3"/>
+<rect x="1150" y="616" width="330" height="68" rx="14" fill="#ffffff"/>
+<rect x="1150" y="616" width="8" height="68" rx="3" fill="#2f9e6e"/>
+<text x="1174" y="644" font-family="Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="25" font-weight="700" fill="#1c1f24">Thế giới quanh ta</text>
+<text x="1174" y="672" font-family="Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="19" fill="#666c76">Tế bào · cơ quan · cơ thể</text>
+<circle cx="409" cy="133" r="3.5" fill="#9fdcff" fill-opacity="0.34"/>
+<circle cx="193" cy="58" r="2.5" fill="#9fdcff" fill-opacity="0.47"/>
+<circle cx="1192" cy="240" r="2.5" fill="#9fdcff" fill-opacity="0.26"/>
+<circle cx="316" cy="136" r="2" fill="#9fdcff" fill-opacity="0.53"/>
+<circle cx="98" cy="617" r="2.5" fill="#9fdcff" fill-opacity="0.47"/>
+<circle cx="346" cy="319" r="2.5" fill="#9fdcff" fill-opacity="0.18"/>
+<circle cx="957" cy="645" r="2" fill="#9fdcff" fill-opacity="0.22"/>
+<circle cx="761" cy="120" r="2.5" fill="#9fdcff" fill-opacity="0.15"/>
+<circle cx="492" cy="674" r="2.5" fill="#9fdcff" fill-opacity="0.49"/>
+<circle cx="812" cy="413" r="2.5" fill="#9fdcff" fill-opacity="0.32"/>
+<circle cx="299" cy="315" r="1.5" fill="#9fdcff" fill-opacity="0.18"/>
+<circle cx="745" cy="938" r="3.5" fill="#9fdcff" fill-opacity="0.43"/>
+<circle cx="275" cy="646" r="1.5" fill="#9fdcff" fill-opacity="0.32"/>
+<circle cx="360" cy="609" r="2.5" fill="#9fdcff" fill-opacity="0.22"/>
+<circle cx="705" cy="570" r="2" fill="#9fdcff" fill-opacity="0.51"/>
+<circle cx="209" cy="95" r="2" fill="#9fdcff" fill-opacity="0.26"/>
+<circle cx="922" cy="816" r="1.5" fill="#9fdcff" fill-opacity="0.28"/>
+<circle cx="323" cy="453" r="1.5" fill="#9fdcff" fill-opacity="0.29"/>
+<circle cx="182" cy="908" r="2.5" fill="#9fdcff" fill-opacity="0.44"/>
+<circle cx="1481" cy="56" r="2.5" fill="#9fdcff" fill-opacity="0.28"/>
+<circle cx="286" cy="627" r="1.5" fill="#9fdcff" fill-opacity="0.27"/>
+<circle cx="343" cy="440" r="2" fill="#9fdcff" fill-opacity="0.25"/>
+<circle cx="946" cy="183" r="1.5" fill="#9fdcff" fill-opacity="0.30"/>
+<circle cx="733" cy="369" r="2.5" fill="#9fdcff" fill-opacity="0.55"/>
+<circle cx="906" cy="435" r="2" fill="#9fdcff" fill-opacity="0.32"/>
+<circle cx="368" cy="93" r="1.5" fill="#9fdcff" fill-opacity="0.44"/>
+<circle cx="941" cy="914" r="1.5" fill="#9fdcff" fill-opacity="0.37"/>
+<circle cx="922" cy="329" r="1.5" fill="#9fdcff" fill-opacity="0.20"/>
+<circle cx="843" cy="736" r="3.5" fill="#9fdcff" fill-opacity="0.41"/>
+<circle cx="356" cy="222" r="3.5" fill="#9fdcff" fill-opacity="0.31"/>
+<circle cx="115" cy="419" r="2" fill="#9fdcff" fill-opacity="0.41"/>
+<circle cx="693" cy="234" r="2" fill="#9fdcff" fill-opacity="0.16"/>
+<circle cx="437" cy="258" r="2" fill="#9fdcff" fill-opacity="0.46"/>
+<circle cx="677" cy="276" r="2.5" fill="#9fdcff" fill-opacity="0.17"/>
+<circle cx="1433" cy="549" r="3.5" fill="#9fdcff" fill-opacity="0.54"/>
+<circle cx="1026" cy="824" r="1.5" fill="#9fdcff" fill-opacity="0.35"/>
+<circle cx="198" cy="230" r="2" fill="#9fdcff" fill-opacity="0.28"/>
+<circle cx="1032" cy="760" r="2.5" fill="#9fdcff" fill-opacity="0.48"/>
+<circle cx="841" cy="629" r="2.5" fill="#9fdcff" fill-opacity="0.29"/>
+<circle cx="640" cy="487" r="2.5" fill="#9fdcff" fill-opacity="0.53"/>
+<circle cx="1049" cy="80" r="2" fill="#9fdcff" fill-opacity="0.46"/>
+<circle cx="459" cy="811" r="2" fill="#9fdcff" fill-opacity="0.43"/>
+<circle cx="748" cy="465" r="3.5" fill="#9fdcff" fill-opacity="0.52"/>
+<circle cx="383" cy="43" r="2" fill="#9fdcff" fill-opacity="0.16"/>
+<circle cx="1357" cy="144" r="3.5" fill="#9fdcff" fill-opacity="0.50"/>
+<circle cx="875" cy="831" r="2" fill="#9fdcff" fill-opacity="0.21"/>
+<g transform="translate(70,70)"><rect width="250" height="54" rx="27" fill="#38bdf8" fill-opacity=".12" stroke="#38bdf8" stroke-opacity=".45"/><text x="125" y="35" text-anchor="middle" font-family="Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" letter-spacing="2" fill="#7dd3fc">BÓC TÁCH 3D</text></g>
+</svg>
