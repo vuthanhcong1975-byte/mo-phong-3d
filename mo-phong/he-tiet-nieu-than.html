@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280">
+<title>Hệ tiết niệu – Thận lọc máu · Mô hình 3D bóc tách</title>
+<meta name="description" content="Mô hình 3D tương tác: bóc tách thận và hệ tiết niệu, cấu tạo vi thể nephron, quy trình lọc máu tạo nước tiểu và đường đào thải.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbf8f4;--ink:#2a2421;--mute:#6e655f;--faint:#a59c94;--line:#ebe3d9;--card:rgba(255,255,255,.92);
+  --acc:#d6456f;--accd:#b3335a;--acc2:#fde8ee;--acc3:#f6c3d2;--pw:380px;--lw:290px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:'Be Vietnam Pro','Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,select,input{font-family:inherit}
+button:focus{outline:none}button:focus-visible{outline:2px solid var(--acc3);outline-offset:2px}
+#app{position:fixed;inset:0;display:flex}
+#stage{position:relative;flex:1;min-width:0;overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 40%,#fffdfa 0%,#fbf8f4 55%,#f4eee6 100%)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#gl.hov{cursor:pointer}
+#gl:active{cursor:grabbing}
+#lblLayer{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.ov{position:absolute;z-index:6;transition:opacity .3s}
+
+/* thẻ chương trên sân khấu */
+#chHead{left:24px;top:20px;max-width:min(680px,calc(100% - 320px));pointer-events:none}
+#chHead .tagc{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.5px;color:var(--accd);background:var(--acc2);
+  border:1px solid var(--acc3);border-radius:999px;padding:4px 12px}
+#chHead h1{margin:10px 0 0;font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-.4px;color:var(--ink);
+  text-shadow:0 1px 0 #fff,0 0 18px rgba(251,248,244,.9)}
+#chHead .st{margin-top:6px;font-size:16px;font-weight:600;color:var(--mute);text-shadow:0 0 12px #fbf8f4}
+body.rec #chHead h1{font-size:34px}
+body.rec #chHead{max-width:min(940px,calc(100% - 420px))}
+body.rec #chHead .st{font-size:19px}
+/* thanh trên sân khấu */
+#topbar{right:18px;top:20px;display:flex;gap:8px}
+.tbtn{cursor:pointer;height:38px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.92);
+  backdrop-filter:blur(8px);font-size:14px;font-weight:650;color:var(--ink);box-shadow:0 4px 14px rgba(70,40,30,.07);display:inline-flex;align-items:center;gap:7px}
+.tbtn:hover{border-color:var(--acc3)}
+.tbtn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tbtn kbd{font:700 11px/1 inherit;font-family:inherit;opacity:.6;border:none;background:none;color:inherit;padding:0}
+/* nhãn bộ phận (CSS2D) */
+.lb{position:absolute;width:0;height:0;pointer-events:none}
+.lb .dt{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#fff;border:2px solid #8d817a;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.lb .sm{position:absolute;left:-.75px;width:1.5px;background:#8d817a;opacity:.85}
+.lb .pl{position:absolute;left:0;transform:translateX(-50%);white-space:nowrap;pointer-events:auto;cursor:pointer;
+  background:#fff;border:1px solid #ddd3c8;border-radius:999px;padding:5px 13px;font-size:15.5px;font-weight:650;color:var(--ink);
+  box-shadow:0 3px 10px rgba(70,40,30,.10);transition:background .2s,color .2s,border-color .2s}
+body.rec .lb .pl{font-size:18px;padding:6px 15px}
+.lb .pl small{font-size:12.5px;font-weight:500;color:var(--mute);margin-left:5px}
+.lb.grp .pl{background:#fff9fb;border-color:var(--acc3);font-weight:700}
+.lb.grp .pl b{color:var(--accd);margin-right:6px}
+.lb.sel .pl{background:var(--acc);border-color:var(--acc);color:#fff}
+.lb.sel .pl small{color:#ffe3ec}
+.lb.sel .dt{border-color:var(--acc)}
+.lb.sel .sm{background:var(--acc)}
+body.nolbl .lb{display:none!important}
+/* phụ đề */
+#sub{left:50%;bottom:30px;transform:translateX(-50%);width:min(1180px,calc(100% - 60px));text-align:center;pointer-events:none;opacity:0}
+#sub .tx{display:inline-block;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:18px;padding:14px 28px;
+  font-size:31px;line-height:1.35;font-weight:700;color:var(--ink);box-shadow:0 10px 34px rgba(70,40,30,.12)}
+#sub .tx em{font-style:normal;color:var(--accd)}
+body.rec #sub{opacity:1}
+/* số liệu trực tiếp trên sân khấu (chế độ quay, chương 3) */
+#hud{right:18px;top:72px;display:none;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:16px;padding:12px 16px;
+  box-shadow:0 6px 22px rgba(70,40,30,.08);min-width:300px}
+body.rec.c3 #hud{display:block}
+#hud .r{display:flex;justify-content:space-between;gap:16px;font-size:17px;padding:3px 0}
+#hud .r span{color:var(--mute)}
+#hud .r b{font-variant-numeric:tabular-nums}
+#hud .ph{font-size:14px;font-weight:700;color:var(--accd);margin-bottom:4px}
+/* chú giải màu dòng chảy */
+#legend{left:24px;bottom:18px;display:none;gap:12px;flex-wrap:wrap;max-width:calc(100% - 48px);pointer-events:none}
+body.c3 #legend{display:flex}
+body.rec.c3 #legend{bottom:auto;top:160px;flex-direction:column;align-items:flex-start;gap:5px;left:24px}
+#legend span{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute);background:rgba(255,255,255,.85);border-radius:999px;padding:3px 10px 3px 6px;border:1px solid var(--line)}
+body.rec #legend span{font-size:15px}
+#legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+#veil{position:absolute;inset:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .3s;z-index:8}
+#veil.on{opacity:1}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;color:var(--mute);z-index:10;background:var(--bg)}
+#hint{left:24px;bottom:16px;font-size:12.5px;color:var(--faint);pointer-events:none}
+body.rec #hint,body.c3 #hint{opacity:0}
+
+/* bảng chung */
+.pnl{flex:none;overflow-y:auto;overflow-x:hidden;background:var(--card);backdrop-filter:blur(10px);
+  transition:margin .4s cubic-bezier(.65,0,.35,1);display:flex;flex-direction:column;gap:16px;scrollbar-width:thin}
+#panel{width:var(--pw);padding:22px 22px 24px;border-left:1px solid var(--line);box-shadow:-8px 0 30px rgba(70,40,30,.05)}
+#lpanel{width:var(--lw);padding:22px 18px 22px;border-right:1px solid var(--line);box-shadow:8px 0 30px rgba(70,40,30,.04)}
+body.rec #panel{margin-right:calc(-1 * var(--pw))}
+body.rec #lpanel{margin-left:calc(-1 * var(--lw))}
+.mh h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.3px}
+.mh p{margin:5px 0 0;font-size:14px;line-height:1.5;color:var(--mute)}
+.trans{display:flex;align-items:center;gap:10px}
+.rb{cursor:pointer;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:15px;
+  display:grid;place-items:center;flex:none;box-shadow:0 2px 8px rgba(70,40,30,.06);transition:transform .12s,border-color .15s}
+.rb:hover{border-color:var(--acc3)}
+.rb:active{transform:scale(.94)}
+.rb.big{width:56px;height:56px;background:var(--acc);border-color:var(--acc);color:#fff;font-size:19px;box-shadow:0 6px 18px rgba(214,69,111,.35)}
+.rb.big:hover{background:var(--accd)}
+#prog{position:relative;flex:1;height:34px;min-width:60px}
+#prog .rail{position:absolute;left:0;right:0;top:14px;height:6px;border-radius:3px;background:#efe7dd;overflow:hidden}
+#progFill{display:block;height:100%;width:0;background:var(--acc);border-radius:3px}
+#progIn{position:absolute;inset:0;width:100%;height:34px;opacity:0;cursor:pointer;margin:0}
+#progLbl{position:absolute;right:0;top:-2px;font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+#chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;flex:none}
+.chip{flex:none;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:999px;height:36px;padding:0 15px;font-size:14px;font-weight:650;
+  color:var(--ink);white-space:nowrap;display:inline-flex;align-items:center;gap:8px}
+.chip b{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#efe7dd;color:var(--mute);font-size:12px}
+.chip:hover{border-color:var(--acc3)}
+.chip.on{background:var(--acc2);border-color:var(--acc3);color:var(--accd)}
+.chip.on b{background:var(--acc);color:#fff}
+.cc .tagc{display:inline-block;font-size:12px;font-weight:700;color:var(--accd);background:var(--acc2);border-radius:999px;padding:3px 10px}
+.cc h3{margin:8px 0 6px;font-size:21px;line-height:1.25;font-weight:800}
+.cc p{margin:0 0 10px;font-size:14.5px;line-height:1.6;color:#443c37}
+table.kv{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table.kv td{padding:7px 11px;border-top:1px solid #f2ece4;vertical-align:top;line-height:1.4}
+table.kv tr:first-child td{border-top:none}
+table.kv td:first-child{color:var(--mute);width:46%}
+table.kv td:last-child{font-weight:650}
+.sec{font-size:11.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--faint);margin:2px 0 8px;display:flex;align-items:center;gap:8px}
+.sec:after{content:"";flex:1;height:1px;background:var(--line)}
+.btn{cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;height:38px;padding:0 12px;
+  font-size:14px;font-weight:650;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.btn:hover{border-color:var(--acc3)}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.acc:hover{background:var(--accd)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.w{flex:1}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sl{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13.5px;color:var(--mute)}
+.sl input{flex:1;accent-color:var(--acc);min-width:0}
+.sl b{min-width:44px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.lyr{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.ly{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer}
+.ly:hover{border-color:var(--acc3)}
+.ly .n{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:800;background:#efe7dd;color:var(--mute)}
+.ly .t{flex:1;min-width:0}
+.ly .t b{display:block;font-size:14px;line-height:1.3}
+.ly .t span{font-size:12.3px;color:var(--mute);line-height:1.35}
+.ly .s{font-size:11.5px;font-weight:700;color:var(--faint);white-space:nowrap}
+.ly.out{background:#fffafc;border-color:var(--acc3)}
+.ly.out .n{background:var(--acc);color:#fff}
+.ly.out .s{color:var(--accd)}
+.ly.cur{box-shadow:0 0 0 2px var(--acc3)}
+#lctl .ly .s{display:none}
+/* danh sách bộ phận (bảng trái) */
+.plist{display:flex;flex-direction:column;gap:2px}
+.pg{font-size:12px;font-weight:700;color:var(--mute);margin:8px 0 3px;display:flex;align-items:center;gap:6px}
+.pg i{width:9px;height:9px;border-radius:50%;background:var(--acc3)}
+.pi{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:9px;cursor:pointer;font-size:13.5px;line-height:1.3}
+.pi:hover{background:#fbf3f5}
+.pi.sel{background:var(--acc2);color:var(--accd);font-weight:700}
+.pi .sw{flex:none;width:12px;height:12px;border-radius:4px;border:1px solid rgba(0,0,0,.12)}
+.pi .nm{flex:1;min-width:0}
+.pi .eye{flex:none;cursor:pointer;width:30px;height:20px;border-radius:999px;background:var(--acc);position:relative;border:none;padding:0;transition:background .2s}
+.pi .eye:after{content:"";position:absolute;top:2px;left:12px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}
+.pi.off .eye{background:#d9d0c6}
+.pi.off .eye:after{left:2px}
+.pi.off .nm{color:var(--faint);text-decoration:line-through}
+.live{display:grid;grid-template-columns:1fr auto;gap:7px 12px;font-size:14px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+.live span{color:var(--mute)}
+.live b{text-align:right;font-variant-numeric:tabular-nums}
+.live .bar{grid-column:1/-1;height:8px;border-radius:4px;background:#efe7dd;overflow:hidden;margin-top:-2px}
+.live .bar i{display:block;height:100%;background:linear-gradient(90deg,#f1d36b,#d99a2b);border-radius:4px}
+.spd{display:flex;gap:5px;flex-wrap:wrap}
+.spd button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:999px;height:32px;padding:0 11px;font-size:13px;font-weight:650;color:var(--ink)}
+.spd button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.info{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 15px}
+.info .tg{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--accd);background:var(--acc2);border-radius:6px;padding:3px 8px}
+.info h4{margin:8px 0 2px;font-size:18px;line-height:1.3}
+.info .en{font-size:13px;color:var(--mute);margin-bottom:4px}
+.info dt{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mute);margin:11px 0 4px}
+.info dd{margin:0;font-size:14px;line-height:1.55;color:#443c37}
+.info table.kv{margin-top:4px}
+.hintc{font-size:13.5px;color:var(--mute);line-height:1.55;background:#fbf8f4;border:1px dashed #e3d8ca;border-radius:12px;padding:10px 12px}
+.note{margin-top:auto;font-size:12.5px;color:var(--faint);line-height:1.5;border-top:1px solid var(--line);padding-top:12px}
+.keys{font-size:12px;color:var(--faint);line-height:1.8}
+kbd{font:700 11px/1 inherit;font-family:inherit;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:2px 6px;background:#fff;color:var(--ink)}
+@media (max-width: 1100px){ :root{--lw:250px;--pw:340px} }
+@media (max-width: 900px){
+  :root{--pw:100%;--lw:100%}
+  #app{flex-direction:column}
+  #stage{flex:none;height:58vh;order:1}
+  #lpanel{order:3;width:100%;flex:none;max-height:none;border-right:none;border-top:1px solid var(--line);padding:16px}
+  #panel{order:2;width:100%;flex:none;border-left:none;border-top:1px solid var(--line);padding:16px}
+  #app{overflow-y:auto;display:flex}
+  body.rec #panel,body.rec #lpanel{margin:0;display:none}
+  body.rec #stage{height:100vh}
+  #chHead{left:14px;top:14px;max-width:calc(100% - 28px)}
+  #chHead h1{font-size:22px}
+  #chHead .st{font-size:13px}
+  #topbar{top:auto;bottom:12px;right:12px}
+  .tbtn{height:34px;font-size:13px;padding:0 12px}
+  .lb .pl{font-size:12px;padding:3px 9px}
+  #sub .tx{font-size:17px;padding:9px 14px}
+  #sub{bottom:58px}
+  #hint,#legend{display:none!important}
+  #hud{top:auto;bottom:110px;min-width:0}
+}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+}}
+</script>
+<style id="site-bg">html,body{background:#dfe6ef !important}</style><script id="site-frame">(function(){function c(){try{if(window.self!==window.top)return;if(matchMedia("(pointer:coarse)").matches&&innerHeight>innerWidth){var f=location.pathname.split("/").pop()||"";location.replace("/khung.html?f="+encodeURIComponent(f));}}catch(e){}}c();addEventListener("orientationchange",function(){setTimeout(c,300)});})();</script></head>
+<body>
+<main id="app">
+  <aside id="lpanel" class="pnl">
+    <div id="lctl"></div>
+    <div><div class="sec">Bộ phận · bật / tắt</div><div class="plist" id="plist"></div></div>
+  </aside>
+  <section id="stage">
+    <div id="lblLayer"></div>
+    <div id="chHead" class="ov"><span class="tagc" id="chTag">Chương 1</span><h1 id="chTitle">…</h1><div class="st" id="chSub"></div></div>
+    <div id="topbar" class="ov">
+      <button class="tbtn" id="bLbl" title="Ẩn / hiện nhãn (L)">🏷 <span>Ẩn nhãn</span></button>
+      <button class="tbtn" id="bRec" title="Chế độ quay: ẩn hai bảng bên, bật phụ đề (H)">🎬 <span>Chế độ quay</span> <kbd>H</kbd></button>
+    </div>
+    <div id="hud" class="ov"></div>
+    <div id="legend" class="ov">
+      <span><i style="background:#e0453a"></i>Máu động mạch</span><span><i style="background:#8a1f2b"></i>Máu tĩnh mạch</span>
+      <span><i style="background:#f3e39a"></i>Dịch lọc (nước tiểu đầu)</span><span><i style="background:#d9931f"></i>Nước tiểu chính thức</span>
+      <span><i style="background:#5fb36a"></i>Glucose · axit amin</span><span><i style="background:#4f93dc"></i>Nước</span><span><i style="background:#9a6bd8"></i>Na⁺ · Cl⁻</span><span><i style="background:#f08a3c"></i>H⁺ · K⁺ · thuốc</span>
+    </div>
+    <div id="sub" class="ov"><span class="tx" id="subTx"></span></div>
+    <div id="hint" class="ov">Kéo để xoay · cuộn để phóng to · nhấn vào bộ phận để xem chi tiết</div>
+    <div id="veil"></div>
+    <div id="load">Đang dựng mô hình 3D…</div>
+  </section>
+  <aside id="panel" class="pnl">
+    <header class="mh">
+      <h2>Hệ tiết niệu – Thận lọc máu</h2>
+      <p>Bóc tách quả thận từng lớp, phóng to đơn vị lọc nephron và theo dòng máu – dịch lọc – nước tiểu từ cầu thận tới bàng quang.</p>
+    </header>
+    <div class="trans">
+      <button class="rb" id="bPrev" title="Bước trước">◀</button>
+      <button class="rb big" id="bPlay" title="Phát / Dừng (Space)">▶</button>
+      <button class="rb" id="bNext" title="Bước sau">▶</button>
+      <div id="prog"><span id="progLbl"></span><div class="rail"><i id="progFill"></i></div><input id="progIn" type="range" min="0" max="1000" value="0" aria-label="Tiến trình"></div>
+    </div>
+    <nav id="chips"></nav>
+    <div id="content"></div>
+    <div class="keys"><kbd>Space</kbd> phát/dừng · <kbd>←</kbd><kbd>→</kbd> đổi chương · <kbd>H</kbd> chế độ quay · <kbd>T</kbd> tour tự động · <kbd>L</kbd> nhãn · <kbd>Esc</kbd> bỏ chọn</div>
+    <div class="note">Mô hình minh họa, tỷ lệ không đúng thực tế; số liệu là ước tính.</div>
+  </aside>
+</main>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+
+const APP = window.APP = {ready: false};
+// ================= TIỆN ÍCH =================
+const V3 = THREE.Vector3, V2 = THREE.Vector2;
+const $ = (s) => document.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (t) => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const sstep = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
+const seg = (T, a, b) => clamp((T - a) / (b - a));
+const fmt = (x, d = 1) => x.toFixed(d).replace('.', ',');
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const _v = new V3(), _v2 = new V3(), _q = new THREE.Quaternion(), _m4 = new THREE.Matrix4(), _s = new V3(), _e = new THREE.Euler();
+const XA = new V3(1, 0, 0), YA = new V3(0, 1, 0), ZA = new V3(0, 0, 1);
+
+// ================= CẢNH =================
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.domElement.id = 'gl';
+stage.prepend(renderer.domElement);
+const labelRenderer = new CSS2DRenderer({element: $('#lblLayer')});
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight('#ffffff', '#c9c2bb', 0.9));
+const keyL = new THREE.DirectionalLight('#ffffff', 1.7); keyL.position.set(1.5, 2.5, 2.5); scene.add(keyL);
+const rimL = new THREE.DirectionalLight('#dfe8ff', 0.8); rimL.position.set(-2, 1, -2); scene.add(rimL);
+const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 900);
+camera.position.set(30, 10, 60);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 8; controls.maxDistance = 260;
+controls.zoomSpeed = 0.9; controls.rotateSpeed = 0.8;
+
+// ================= VẬT LIỆU =================
+const ACC = new THREE.Color('#d6456f');
+function std(c, o = {}) {
+  const m = new THREE.MeshStandardMaterial({color: c, roughness: 0.55, metalness: 0, envMapIntensity: 0.6, ...o});
+  m.userData.op = m.transparent ? m.opacity : 1; m.userData.solid = !m.transparent;
+  m.userData.em = m.emissive.clone(); m.userData.emI = m.emissiveIntensity; m.userData.dw = m.depthWrite;
+  return m;
+}
+const tra = (c, op, o = {}) => std(c, {transparent: true, opacity: op, depthWrite: false, ...o});
+function ghost(col, a, o = {}) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: {uCol: {value: new THREE.Color(col)}, uA: {value: a}, uHl: {value: 0}, uAcc: {value: ACC}},
+    vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uA; uniform float uHl; uniform vec3 uAcc; varying vec3 vN; varying vec3 vV;
+void main(){ float f = pow(clamp(1.0-abs(dot(normalize(vN),normalize(vV))),0.0,1.0),2.2);
+  gl_FragColor = vec4(mix(uCol,uAcc,uHl*0.7), uA*(0.05+0.8*f) + uHl*uA*0.08);
+  #include <colorspace_fragment>
+}`,
+    transparent: true, depthWrite: false, side: o.side ?? THREE.FrontSide});
+  m.userData.op = a; m.userData.ghost = true;
+  return m;
+}
+function basic(c, op = 1, o = {}) { const m = new THREE.MeshBasicMaterial({color: c, transparent: op < 1, opacity: op, depthWrite: op >= 1, ...o}); m.userData.op = op; m.userData.col = m.color.clone(); m.userData.solid = op >= 1; return m; }
+function mesh(geo, mat, pos, parent) { const o = new THREE.Mesh(geo, mat); if (pos) o.position.set(...pos); if (parent) parent.add(o); return o; }
+function canvasTex(w, h, draw, rep) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); }
+  return t;
+}
+
+// ================= HÌNH HỌC =================
+// Lưới ống tổng quát: các vòng (tâm c, trục a, trục b, biên dạng 2D khép kín)
+function loftGeo(N, M, caps = true) {
+  const g = new THREE.BufferGeometry();
+  const nv = N * M + (caps ? 2 : 0);
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
+  const idx = [];
+  for (let i = 0; i < N - 1; i++) for (let j = 0; j < M; j++) {
+    const a = i * M + j, b = i * M + (j + 1) % M, c = (i + 1) * M + j, d = (i + 1) * M + (j + 1) % M;
+    idx.push(a, c, b, b, c, d);
+  }
+  if (caps) { const s = N * M, e = N * M + 1; for (let j = 0; j < M; j++) { idx.push(s, j, (j + 1) % M); idx.push(e, (N - 1) * M + (j + 1) % M, (N - 1) * M + j); } }
+  g.setIndex(idx); g.userData = {N, M, caps};
+  return g;
+}
+function loftWrite(g, rings) {
+  const {N, M, caps} = g.userData, p = g.attributes.position.array;
+  for (let i = 0; i < N; i++) {
+    const r = rings[i];
+    for (let j = 0; j < M; j++) {
+      const [u, w] = r.pts[j], k = (i * M + j) * 3;
+      p[k] = r.c.x + r.a.x * u + r.b.x * w; p[k + 1] = r.c.y + r.a.y * u + r.b.y * w; p[k + 2] = r.c.z + r.a.z * u + r.b.z * w;
+    }
+  }
+  if (caps) { const s = N * M * 3; const c0 = rings[0].c, c1 = rings[N - 1].c; p[s] = c0.x; p[s + 1] = c0.y; p[s + 2] = c0.z; p[s + 3] = c1.x; p[s + 4] = c1.y; p[s + 5] = c1.z; }
+  g.attributes.position.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox();
+  return g;
+}
+function framesAlong(pts, up = ZA) {
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const t = new V3().subVectors(pts[Math.min(i + 1, pts.length - 1)], pts[Math.max(i - 1, 0)]).normalize();
+    let a = new V3().crossVectors(up, t); if (a.lengthSq() < 1e-6) a.crossVectors(XA, t); a.normalize();
+    const b = new V3().crossVectors(t, a).normalize();
+    out.push({t, a, b});
+  }
+  return out;
+}
+const ellipse = (ra, rb, M) => [...Array(M)].map((_, j) => { const t = j / M * Math.PI * 2; return [Math.cos(t) * ra, Math.sin(t) * rb]; });
+// bắp cơ / gân dạng thoi theo đường cong; rf(t) -> [ra, rb]
+function tubeRings(pts, rf, segs = 40, M = 18, up = ZA, profile) {
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const P = curve.getSpacedPoints(segs), F = framesAlong(P, up);
+  return P.map((c, i) => { const [ra, rb] = rf(i / segs); return {c, a: F[i].a, b: F[i].b, pts: profile ? profile(ra, rb, M) : ellipse(ra, rb, M)}; });
+}
+function tubeGeo(pts, rf, segs = 40, M = 18, up = ZA, caps = true) { const g = loftGeo(segs + 1, M, caps); return loftWrite(g, tubeRings(pts, rf, segs, M, up)); }
+const bell = (t, p = 0.5, k = 0.8) => { const s = t < p ? t / p : (1 - t) / (1 - p); return Math.pow(Math.sin(clamp(s) * Math.PI / 2), k); };
+// dải bám nối hai điểm (dây chằng, gân)
+function bandBetween(a, b, ra, rb, M = 14, up = ZA, segs = 10) {
+  const pts = [a.clone(), a.clone().lerp(b, .5), b.clone()];
+  return tubeGeo(pts, () => [ra, rb], segs, M, up, true);
+}
+// vòng elip theo trục y (bao, mạc)
+function sleeveGeo(rows, M = 40) {
+  const g = loftGeo(rows.length, M, false);
+  return loftWrite(g, rows.map(([y, cx, cz, rx, rz]) => ({c: new V3(cx, y, cz), a: XA, b: ZA, pts: ellipse(rx, rz, M)})));
+}
+// đổi chiều mặt (khi lưới bị lộn)
+function flipGeo(g) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 2]; ix[i + 2] = t; } g.index.needsUpdate = true; g.computeVertexNormals(); return g; }
+
+// ================= BỘ PHẬN =================
+class Part {
+  constructor(id, info, obj) {
+    this.id = id; this.info = info; this.obj = obj || new THREE.Group();
+    this.fade = 1; this.fadeT = 1; this.hl = 0; this.mats = []; this.shell = false; this.pick = true; this.lbl = null; this.keep = false; this.extras = []; this.hidden = false;
+    this.obj.userData.part = this;
+  }
+  collect() {
+    this.mats = [];
+    this.obj.traverse((o) => {
+      if (o.isCSS2DObject) return;
+      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (!this.mats.includes(m)) this.mats.push(m); });
+      o.userData.part = this;
+    });
+    return this;
+  }
+  apply() {
+    const f = this.fade;
+    for (const m of this.mats) {
+      const b = m.userData.op ?? 1;
+      if (m.userData.ghost) { m.uniforms.uA.value = b * f; m.uniforms.uHl.value = this.hl; continue; }
+      const o = b * f; m.opacity = o;
+      if (m.userData.solid) {
+        const t = o < 0.995;
+        if (m.transparent !== t) { m.transparent = t; m.depthWrite = !t; m.needsUpdate = true; }
+      }
+      if (m.userData.em) { m.emissive.copy(m.userData.em).lerp(ACC, this.hl); m.emissiveIntensity = lerp(m.userData.emI, .55, this.hl); }
+      else if (m.userData.col) m.color.copy(m.userData.col).lerp(ACC, this.hl * .7);
+    }
+    const v = f > 0.004 && !this.hidden;
+    this.obj.visible = v;
+    for (const x of this.extras) x.visible = v;
+  }
+  // gắn thêm lưới nằm ở nơi khác trong cây cảnh vào bộ phận này
+  add(...objs) {
+    for (const o of objs) { this.extras.push(o); o.traverse((c) => { c.userData.part = this; if (c.material) (Array.isArray(c.material) ? c.material : [c.material]).forEach((m) => { if (!this.mats.includes(m)) this.mats.push(m); }); }); }
+    return this;
+  }
+}
+// thông tin bộ phận
+const I = (ten, en, nhom, chucNang, cauTao, soLieu, ngan) => ({ten, en, nhom, chucNang, cauTao, soLieu: soLieu || {}, ngan: ngan || chucNang});
+
+// ================= NHÃN (CSS2DRenderer) =================
+const LBL = [];
+function makeLabel(parent, pos, text, opt = {}) {
+  const el = document.createElement('div'); el.className = 'lb' + (opt.grp ? ' grp' : '');
+  el.innerHTML = `<i class="sm"></i><i class="dt"></i><div class="pl">${text}</div>`;
+  const o = new CSS2DObject(el); o.center.set(0, 0); o.position.set(...pos); parent.add(o);
+  const r = {o, el, sm: el.children[0], pl: el.children[2], h: 40, ht: 40, w: 0, ph: 0, part: opt.part || null, pri: opt.pri || 0, want: false, ch: opt.ch ?? -1, key: opt.key || null, onClick: opt.onClick || null};
+  r.pl.addEventListener('pointerdown', (e) => e.stopPropagation());
+  r.pl.addEventListener('click', (e) => { e.stopPropagation(); if (r.onClick) r.onClick(); else if (r.part) APP.select(r.part, true); });
+  o.visible = false; LBL.push(r);
+  if (r.part && !r.part.lbl) r.part.lbl = r;
+  return r;
+}
+function effVisible(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
+const LV = [34, 64, 94, 124, 156, 190, 226];
+let obst = [];
+function layoutLabels(W, H, sel) {
+  const vis = [];
+  for (const r of LBL) {
+    r.el.classList.toggle('sel', !!(sel && r.part === sel));
+    if (!effVisible(r.o)) continue;
+    r.o.getWorldPosition(_v); _v.project(camera);
+    if (_v.z < -1 || _v.z > 1) continue;
+    r.sx = (_v.x + 1) / 2 * W; r.sy = (1 - _v.y) / 2 * H;
+    if (!r.w) { r.w = r.pl.offsetWidth; r.ph = r.pl.offsetHeight; if (!r.w) continue; }
+    r.isSel = sel && r.part === sel ? 1 : 0;
+    vis.push(r);
+  }
+  vis.sort((a, b) => (b.isSel - a.isSel) || (b.pri - a.pri) || (a.sy - b.sy));
+  const placed = obst.slice();
+  for (const r of vis) placed.push({x0: r.sx - 7, x1: r.sx + 7, y0: r.sy - 7, y1: r.sy + 7, dot: r});
+  const rect = (r, h) => { const x0 = r.sx - r.w / 2 - 6, x1 = r.sx + r.w / 2 + 6; return h > 0 ? {x0, x1, y0: r.sy - h - r.ph - 4, y1: r.sy - h + 4} : {x0, x1, y0: r.sy - h - 4, y1: r.sy - h + r.ph + 4}; };
+  let me = null;
+  const ok = (q) => q.y0 > 4 && q.y1 < H - 4 && q.x0 > 4 && q.x1 < W - 4 && !placed.some((p) => p.dot !== me && p.x0 < q.x1 && p.x1 > q.x0 && p.y0 < q.y1 && p.y1 > q.y0);
+  for (const r of vis) {
+    let best = null; me = r;
+    if (r.ht && ok(rect(r, r.ht))) best = r.ht;
+    else for (const h of [...LV, ...LV.map((x) => -x)]) if (ok(rect(r, h))) { best = h; break; }
+    if (best === null) { // nới lỏng: cho phép đè lên chấm của nhãn khác, chỉ tránh nhãn và bảng
+      const loose = (q) => q.y0 > 4 && q.y1 < H - 4 && q.x0 > 4 && q.x1 < W - 4 && !placed.some((p) => !p.dot && p.x0 < q.x1 && p.x1 > q.x0 && p.y0 < q.y1 && p.y1 > q.y0);
+      for (const h of [...LV, ...LV.map((x) => -x), 260, 300, -260]) if (loose(rect(r, h))) { best = h; break; }
+    }
+    if (best === null) best = r.ht || LV[0];
+    r.ht = best; placed.push(rect(r, best));
+  }
+}
+function drawLabels() {
+  for (const r of LBL) {
+    if (!r.o.visible) continue;
+    const nh = r.h + (r.ht - r.h) * 0.22;
+    if (Math.abs(nh - r.h) < 0.2 && r._drawn) continue;
+    r.h = Math.abs(r.ht - nh) < 0.3 ? r.ht : nh; r._drawn = true;
+    const h = r.h, ph = r.ph || 30;
+    if (h >= 0) { r.sm.style.top = (-h) + 'px'; r.sm.style.height = h + 'px'; r.pl.style.top = (-h - ph) + 'px'; }
+    else { r.sm.style.top = '0px'; r.sm.style.height = (-h) + 'px'; r.pl.style.top = (-h) + 'px'; }
+  }
+}
+
+// ================= CAMERA BAY =================
+const FLY = {on: false};
+function flyTo(pos, tgt, dur = 1.5) {
+  FLY.on = true; FLY.t = 0; FLY.dur = dur;
+  FLY.t0 = controls.target.clone(); FLY.t1 = tgt.clone();
+  FLY.o0 = camera.position.clone().sub(controls.target); FLY.o1 = pos.clone().sub(tgt);
+}
+function stepFly(dt) {
+  if (!FLY.on) return;
+  FLY.t = Math.min(1, FLY.t + dt / FLY.dur); const k = ease(FLY.t);
+  controls.target.lerpVectors(FLY.t0, FLY.t1, k);
+  const l = lerp(FLY.o0.length(), FLY.o1.length(), k);
+  const d = FLY.o0.clone().normalize().lerp(FLY.o1.clone().normalize(), k);
+  if (d.lengthSq() < 1e-4) d.copy(FLY.o1).normalize();
+  camera.position.copy(controls.target).addScaledVector(d.normalize(), l);
+  if (FLY.t >= 1) FLY.on = false;
+}
+controls.addEventListener('start', () => { FLY.on = false; });
+// khoảng cách để khung cầu bán kính r vừa sân khấu
+function fitDist(r) {
+  const vf = THREE.MathUtils.degToRad(camera.fov) / 2, hf = Math.atan(Math.tan(vf) * camera.aspect);
+  return r / Math.sin(Math.min(vf, hf)) * 1.05;
+}
+function frame(center, r, dir) {
+  const d = (dir ? dir.clone() : camera.position.clone().sub(controls.target)).normalize();
+  flyTo(center.clone().addScaledVector(d, Math.max(fitDist(r), controls.minDistance + 1)), center);
+}
+
+// ống có màu đổi dần theo chiều dài (máu động mạch → tĩnh mạch, dịch lọc → nước tiểu)
+function colorTube(pts, r, colF, segs = 80, M = 10, closed = false) {
+  const curve = new THREE.CatmullRomCurve3(pts, closed, 'centripetal');
+  const g = new THREE.TubeGeometry(curve, segs, r, M, closed);
+  const n = g.attributes.position.count, col = new Float32Array(n * 3), c = new THREE.Color();
+  for (let i = 0; i < n; i++) { const ring = Math.floor(i / (M + 1)); colF(ring / segs, c); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.userData.curve = curve;
+  return g;
+}
+const C3 = (h) => new THREE.Color(h);
+const FLOW = {art: C3('#e0453a'), ven: C3('#8a1f2b'), fil: C3('#f3e39a'), uri: C3('#d9931f'), glu: C3('#5fb36a'), h2o: C3('#4f93dc'), na: C3('#9a6bd8'), sec: C3('#f08a3c'), prot: C3('#7f5bb5')};
+const grad = (stops) => (t, out) => { // stops: [[t, Color], ...]
+  t = clamp(t); let i = 0; while (i < stops.length - 2 && t > stops[i + 1][0]) i++;
+  const [ta, a] = stops[i], [tb, b] = stops[i + 1]; return out.copy(a).lerp(b, clamp((t - ta) / Math.max(1e-6, tb - ta)));
+};
+const frac = (x) => x - Math.floor(x);
+// đường đi cho hạt: curve + độ dài
+function path(pts, closed = false) { const c = new THREE.CatmullRomCurve3(pts, closed, 'centripetal'); c.arcLengthDivisions = 300; c.len = c.getLength(); return c; }
+// nhóm hạt chạy dọc nhiều đường (InstancedMesh)
+class Flow {
+  constructor(parent, geo, mat, tracks, opt = {}) {
+    // tracks: [{curve, n, speed (đơn vị/giây), col(t,out) | color, size, phase}]
+    this.tracks = tracks; let n = 0; tracks.forEach((t) => { t.n ||= 1; t.off = n; n += t.n; });
+    this.im = new THREE.InstancedMesh(geo, mat, n); this.im.frustumCulled = false; this.im.userData.noPick = true;
+    this.im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.im.setColorAt(0, new THREE.Color()); this.n = n; this.vis = 1; this.opt = opt;
+    parent.add(this.im);
+  }
+  update(T, gain = 1) {
+    const c = new THREE.Color();
+    for (const tr of this.tracks) {
+      const L = tr.curve.len || tr.curve.getLength();
+      for (let i = 0; i < tr.n; i++) {
+        const k = tr.off + i;
+        let u = frac(i / tr.n + (T * (tr.speed || 1)) / L + (tr.phase || 0));
+        let s = (tr.size || 1) * gain;
+        if (tr.win) { // chỉ hiện trong cửa sổ thời gian (chu kỳ riêng)
+          const w = tr.win(T, i); if (w === null) { s = 0; } else u = w;
+        }
+        if (tr.fadeEnds) s *= Math.min(1, u * 8, (1 - u) * 8);
+        if (s <= 0.001) { _m4.makeScale(0, 0, 0); this.im.setMatrixAt(k, _m4); continue; }
+        tr.curve.getPointAt(u, _v);
+        _m4.makeScale(s, s * (tr.flat || 1), s); _m4.setPosition(_v); this.im.setMatrixAt(k, _m4);
+        if (tr.col) tr.col(u, c); else c.copy(tr.color);
+        this.im.setColorAt(k, c);
+      }
+    }
+    this.im.instanceMatrix.needsUpdate = true; if (this.im.instanceColor) this.im.instanceColor.needsUpdate = true;
+  }
+}
+// gộp hình học khác loại thuộc tính: chỉ giữ position + normal, tất cả có index
+function mergeG(list) {
+  return mergeGeometries(list.map((g) => {
+    g = g.clone();
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    if (!g.attributes.normal) g.computeVertexNormals();
+    if (!g.index) { const n = g.attributes.position.count; g.setIndex([...Array(n).keys()]); }
+    g.morphAttributes = {};
+    return g;
+  }));
+}
+
+// =====================================================================
+// DỰNG HÌNH DÙNG CHUNG: QUẢ THẬN BỔ DỌC, BÀNG QUANG
+// Thận (toạ độ cục bộ): x+ bờ ngoài, x- phía rốn thận, y+ cực trên, z+ phía trước
+// =====================================================================
+function inPoly(x, y, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if (((a.y > y) !== (b.y > y)) && (x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x)) c = !c; } return c; }
+const KID = {a: 2.7, b: 5.4, c: 2.15, notch: 1.25, d: 0.42, sr: 1.7};
+function kOut(th) {
+  const ct = Math.cos(th), x0 = ct * KID.a, y = Math.sin(th) * KID.b;
+  const x = x0 + (ct < 0 ? KID.notch * Math.exp(-Math.pow(y / 1.9, 2)) * (-ct) : 0);
+  return new V2(x, y);
+}
+const KS = (() => { const top = kOut(Math.PI - KID.d); return {cx: top.x, ry: top.y}; })(); // tâm xoang thận
+const sinusPt = (psi) => new V2(KS.cx + KID.sr * Math.cos(psi), KS.ry * Math.sin(psi));
+// vỏ thận nửa sau (z ≤ 0)
+function kidneyBowl(scale = 1, nT = 80, nP = 16) {
+  const pos = [], idx = [];
+  for (let j = 0; j <= nP; j++) {
+    const ph = j / nP * Math.PI / 2, cp = Math.pow(Math.cos(ph), .82), sp = Math.sin(ph);
+    for (let i = 0; i < nT; i++) { const o = kOut(i / nT * Math.PI * 2); pos.push(o.x * cp * scale, o.y * cp * scale, -KID.c * sp * scale); }
+  }
+  for (let j = 0; j < nP; j++) for (let i = 0; i < nT; i++) {
+    const a = j * nT + i, b = j * nT + (i + 1) % nT, c = (j + 1) * nT + i, d = (j + 1) * nT + (i + 1) % nT;
+    idx.push(a, b, c, b, d, c);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+function kidneyFull(scale) { const b = kidneyBowl(scale), f = kidneyBowl(scale); f.scale(1, 1, -1); flipGeo(f); return mergeVertices(mergeG([b, f]), 1e-4); }
+// mặt cắt (hình chữ C: chừa xoang thận)
+function kidneyCapShape() {
+  const s = new THREE.Shape(), N = 90, d = KID.d;
+  for (let i = 0; i <= N; i++) { const th = (Math.PI - d) - i / N * 2 * (Math.PI - d); const p = kOut(th); i ? s.lineTo(p.x, p.y) : s.moveTo(p.x, p.y); }
+  for (let i = 1; i < 30; i++) { const p = sinusPt(-Math.PI / 2 + i / 30 * Math.PI); s.lineTo(p.x, p.y); }
+  s.closePath(); return s;
+}
+const OUTPOLY = [...Array(120)].map((_, i) => kOut(i / 120 * Math.PI * 2));
+const stripeTex = canvasTex(64, 256, (g, w, h) => {
+  g.fillStyle = '#c47883'; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 8) { g.fillStyle = 'rgba(255,225,228,.55)'; g.fillRect(x + 2, 0, 3, h); }
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(120,40,55,.35)'); gr.addColorStop(.25, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
+// 8 tháp thận quanh xoang
+function pyramidLayout() {
+  const out = [];
+  [-80, -57, -34, -11, 11, 34, 57, 80].forEach((deg) => {
+    const ps = deg * Math.PI / 180, E = sinusPt(ps);
+    const n = new V2(Math.cos(ps) / KID.sr, Math.sin(ps) / KS.ry).normalize();
+    let lo = 0, hi = 6; for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; inPoly(E.x + n.x * m, E.y + n.y * m, OUTPOLY) ? lo = m : hi = m; }
+    const A = E.clone().addScaledVector(n, -0.14), L = lo - 0.72;
+    out.push({A, n, L, w: Math.min(0.92, L * .42), deg});
+  });
+  return out;
+}
+const PYR = pyramidLayout();
+function pyramidGeo(p) {
+  const s = new THREE.Shape(), w = p.w, L = p.L;
+  s.moveTo(-.16, .08); s.lineTo(-w, L); s.quadraticCurveTo(0, L + .35, w, L); s.lineTo(.16, .08); s.quadraticCurveTo(0, -.12, -.16, .08);
+  const g = new THREE.ShapeGeometry(s, 10); const uv = g.attributes.uv, P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i) / (2 * w) * 3 + .5, P.getY(i) / (L + .4));
+  const ang = Math.atan2(p.n.y, p.n.x) - Math.PI / 2; g.rotateZ(ang); g.translate(p.A.x, p.A.y, 0);
+  return g;
+}
+// nửa thận (mặt cắt hướng +z); trả về các lưới để gán vào bộ phận
+function buildKidneyHalf(M, scale = 1) {
+  const g = new THREE.Group();
+  const bowl = mesh(kidneyBowl(1), M.surf, null, g);
+  const cap = mesh(new THREE.ShapeGeometry(kidneyCapShape(), 12), M.cortex, [0, 0, .004], g);
+  const sin = new THREE.Shape(); for (let i = 0; i <= 40; i++) { const p = sinusPt(-Math.PI / 2 + i / 40 * Math.PI); i ? sin.lineTo(p.x, p.y) : sin.moveTo(p.x, p.y); } sin.closePath();
+  const fat = mesh(new THREE.ShapeGeometry(sin, 10), M.sinus, [0, 0, -.55], g);
+  const pyr = mesh(mergeGeometries(PYR.map(pyramidGeo)), M.medulla, [0, 0, .014], g);
+  const pap = mesh(mergeG(PYR.map((p) => { const s = new THREE.SphereGeometry(.2, 12, 8); s.scale(1, 1, .7); s.translate(p.A.x + p.n.x * .05, p.A.y + p.n.y * .05, .02); return s; })), M.papilla, null, g);
+  g.scale.setScalar(scale);
+  return {g, bowl, cap, fat, pyr, pap};
+}
+// hệ thống thu gom: đài nhỏ, đài lớn, bể thận (toạ độ thận)
+function collectingGeo() {
+  const minor = [], major = [], J = [new V2(KS.cx + .25, 1.25), new V2(KS.cx + .62, 0), new V2(KS.cx + .25, -1.3)];
+  const grp = (deg) => (deg > 45 ? 0 : deg > -20 ? 1 : 2);
+  const Pc = new V2(KS.cx - .15, -.15);
+  PYR.forEach((p) => {
+    const lat = new THREE.LatheGeometry([new V2(.44, 0), new V2(.4, .18), new V2(.28, .42), new V2(.2, .62)], 18);
+    lat.rotateZ(Math.atan2(p.n.y, p.n.x) + Math.PI / 2); lat.translate(p.A.x + p.n.x * .12, p.A.y + p.n.y * .12, 0); minor.push(lat);
+    const N = p.A.clone().addScaledVector(p.n, -.66), j = J[grp(p.deg)];
+    minor.push(tubeGeo([new V3(N.x, N.y, 0), new V3((N.x + j.x) / 2, (N.y + j.y) / 2, .05), new V3(j.x, j.y, 0)], () => [.19, .19], 10, 10));
+  });
+  J.forEach((j, i) => major.push(tubeGeo([new V3(j.x, j.y, 0), new V3((j.x + Pc.x) / 2 + .1, (j.y + Pc.y) / 2, .05), new V3(Pc.x, Pc.y, 0)], (t) => [.27 + t * .2, .27 + t * .2], 12, 12)));
+  const H = [new V3(Pc.x + .25, Pc.y + .1, 0), new V3(Pc.x, Pc.y, 0), new V3(KS.cx - .7, -.75, 0), new V3(KS.cx - 1.35, -1.35, 0)];
+  const pelvis = tubeGeo(H, (t) => { const r = lerp(.78, .3, Math.pow(t, .8)); return [r, r * .9]; }, 24, 16);
+  return {minor: mergeG(minor), major: mergeG(major), pelvis, exit: new V3(KS.cx - 1.35, -1.35, 0), J, Pc};
+}
+// ---------- bàng quang (toạ độ: tâm bàng quang, y+ lên) ----------
+const BQ_OUT = new THREE.SplineCurve([[0.001, 3.3], [1.6, 3.05], [2.9, 2.3], [3.75, 1.0], [3.9, -.3], [3.5, -1.6], [2.6, -2.7], [1.5, -3.45], [.62, -3.85], [.42, -4.05]].map(([x, y]) => new V2(x, y))).getPoints(44);
+const BQ_IN = BQ_OUT.map((p, i, A) => {
+  const a = A[Math.max(0, i - 1)], b = A[Math.min(A.length - 1, i + 1)], t = new V2(b.x - a.x, b.y - a.y).normalize();
+  const q = new V2(p.x + t.y * .42, p.y - t.x * .42); q.x = Math.max(i > A.length - 4 ? .26 : .001, q.x); return q;
+}).filter((p) => p.y < 2.95 && p.y > -3.82);
+BQ_IN[0].x = 0.001;
+function rIn(y) { for (let i = 0; i < BQ_IN.length - 1; i++) { const a = BQ_IN[i], b = BQ_IN[i + 1]; if ((y <= a.y && y >= b.y)) return lerp(a.x, b.x, (y - a.y) / (b.y - a.y || 1)); } return .3; }
+function bladderInner(phiStart, phiLen, rug = 1) {
+  const g = new THREE.LatheGeometry(BQ_IN, 64, phiStart, phiLen), P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), r = Math.hypot(x, z); if (r < .05) continue;
+    const ph = Math.atan2(x, z), f = rug * .085 * Math.max(0, Math.sin(ph * 9 + y * 1.4) * Math.sin(y * 2.3 + ph * 2.2)) * clamp((y + 1.0) * 2) * clamp((2.9 - y));
+    const k = (r - f) / r; P.setX(i, x * k); P.setZ(i, z * k);
+  }
+  g.computeVertexNormals(); return g;
+}
+function bladderRim() {
+  const mk = (sg) => { const s = new THREE.Shape(); BQ_OUT.forEach((p, i) => i ? s.lineTo(p.x * sg, p.y) : s.moveTo(p.x * sg, p.y)); [...BQ_IN].reverse().forEach((p) => s.lineTo(p.x * sg, p.y)); s.closePath(); return new THREE.ShapeGeometry(s, 4); };
+  return mergeG([mk(1), mk(-1)]);
+}
+const detrusorTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#dc8a89'; g.fillRect(0, 0, w, h); const r = rng(7);
+  for (let i = 0; i < 70; i++) { g.strokeStyle = `rgba(${r() < .5 ? '170,70,85' : '255,215,215'},${.18 + r() * .2})`; g.lineWidth = 2 + r() * 4; g.beginPath(); const y = r() * h; g.moveTo(0, y); g.bezierCurveTo(w * .3, y + (r() - .5) * 60, w * .7, y + (r() - .5) * 60, w, y + (r() - .5) * 20); g.stroke(); }
+}, [3, 2]);
+// bàng quang đầy đủ: nửa sau cố định, nửa trước có thể mở
+function buildBladder(M, opt = {}) {
+  const g = new THREE.Group();
+  const back = new THREE.Group(), front = new THREE.Group(); g.add(back, front);
+  const bOut = mesh(new THREE.LatheGeometry(BQ_OUT, 64, Math.PI / 2, Math.PI), M.det, null, back);
+  const bIn = mesh(bladderInner(Math.PI / 2, Math.PI), M.muc, null, back);
+  const bRim = mesh(bladderRim(), M.rim, [0, 0, .003], back);
+  const fOut = mesh(new THREE.LatheGeometry(BQ_OUT, 64, -Math.PI / 2, Math.PI), M.detF || M.det, null, front);
+  const fIn = mesh(bladderInner(-Math.PI / 2, Math.PI), M.mucF || M.muc, null, front);
+  const fRim = mesh(bladderRim(), M.rim, [0, 0, -.003], front);
+  // tam giác bàng quang trên thành sau
+  const O = [new V2(1.38, -1.55), new V2(-1.38, -1.55), new V2(0, -3.72)], N = 12, pos = [], idx = [];
+  const id = (i, j) => i * (i + 1) / 2 + j;
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= i; j++) {
+    const a = 1 - i / N, b = (i - j) / N, c = j / N;
+    const x = O[0].x * a + O[1].x * b + O[2].x * c, y = O[0].y * a + O[1].y * b + O[2].y * c, r = rIn(y) - .03;
+    pos.push(x, y, -Math.sqrt(Math.max(.01, r * r - x * x)));
+    if (i < N) { idx.push(id(i, j), id(i + 1, j), id(i + 1, j + 1)); if (j < i) idx.push(id(i, j), id(i + 1, j + 1), id(i, j + 1)); }
+  }
+  const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); tg.setIndex(idx); tg.computeVertexNormals();
+  const trig = mesh(tg, M.trig, null, back);
+  const ori = O.slice(0, 2).map((o) => { const r = rIn(o.y) - .05; return new V3(o.x, o.y, -Math.sqrt(r * r - o.x * o.x)); });
+  const oriM = ori.map((p) => { const t = mesh(new THREE.TorusGeometry(.2, .07, 8, 18), M.ori, null, back); t.position.copy(p); t.lookAt(0, p.y, 0); t.scale.set(1, .6, 1); return t; });
+  return {g, back, front, bOut, bIn, bRim, fOut, fIn, fRim, trig, ori, oriM};
+}
+// ureter: đường từ rốn thận xuống, cắm chéo qua thành sau bàng quang
+function ureterPts(hil, bc, side) {
+  const s = side;
+  return [hil.clone(), new V3(hil.x + .35 * s, hil.y - 2.2, hil.z - .4), new V3(4.4 * s, 4, -.9), new V3(4.6 * s, -3, -1.6), new V3(3.75 * s, bc.y + 2.6, bc.z - 3.3),
+    new V3(2.75 * s, bc.y + 1.1, bc.z - 3.25), new V3(2.0 * s, bc.y - .3, bc.z - 3.0), new V3(1.38 * s, bc.y - 1.55, bc.z - 2.7)];
+}
+
+// =====================================================================
+// CHƯƠNG 1 — CẤU TẠO TỔNG THỂ VÀ BÓC TÁCH QUẢ THẬN
+// =====================================================================
+const CH1 = {key: 'macro', tag: 'Chương 1 · Bóc tách thận', title: 'Cấu tạo tổng thể và bóc tách quả thận', chip: 'Cấu tạo tổng thể',
+  group: new THREE.Group(), parts: [], layers: [], E: 0, Et: 0, nSteps: 4, minD: 8};
+scene.add(CH1.group);
+{
+  const G = CH1.group, V = (x, y, z) => new V3(x, y, z);
+  const KM = {
+    surf: std('#d98a7c', {roughness: .5, side: THREE.DoubleSide}), cortex: std('#efb7a6', {roughness: .62, side: THREE.DoubleSide}),
+    medulla: std('#ffffff', {map: stripeTex, roughness: .6, side: THREE.DoubleSide}), papilla: std('#b9606e', {roughness: .5}),
+    sinus: std('#f3dc9c', {roughness: .7, side: THREE.DoubleSide}),
+  };
+  const colM = tra('#efc94c', .95, {roughness: .3, side: THREE.DoubleSide});
+  const colM2 = tra('#e6b23a', .95, {roughness: .3, side: THREE.DoubleSide});
+  const pelM = tra('#dea02e', .95, {roughness: .3, side: THREE.DoubleSide});
+  const KL = V(5.9, 14, 0), KR = V(-5.9, 12.2, 0), BC = V(0, -11.5, .3);
+  CH1.K = {L: KL, R: KR, B: BC};
+  const sides = [];
+  const reg = {}; const R = (id, o) => { (reg[id] ||= []).push(o); return o; };
+  for (const s of [1, -1]) {
+    const kg = new THREE.Group(); kg.position.copy(s > 0 ? KL : KR); kg.scale.x = s; kg.rotation.z = .2 * s; G.add(kg);
+    const L1f = new THREE.Group(), L1c = new THREE.Group(), L2 = new THREE.Group(), L3 = new THREE.Group(); kg.add(L1f, L1c, L2, L3);
+    // lớp 1: mỡ quanh thận, bao xơ, tuyến thượng thận
+    const fatG = new THREE.SphereGeometry(1, 40, 28); fatG.scale(4.15, 7.15, 3.35); fatG.translate(-.1, .25, 0);
+    R('mo', mesh(fatG, ghost('#efc76a', .5), null, L1f));
+    R('baoxo', mesh(kidneyFull(1.07), ghost('#b9a6d6', .62), null, L1c));
+    const adr = new THREE.ConeGeometry(1.75, 2.1, 5, 1); adr.scale(1, 1, .5); adr.rotateZ(-.25); adr.translate(-.55, KID.b + .85, 0);
+    R('thuongthan', mesh(adr, std('#eab35b', {roughness: .55}), null, L1f));
+    // lớp 2: nhu mô (nửa sau + nửa trước mở như trang sách)
+    const back = buildKidneyHalf(KM); L2.add(back.g);
+    const hinge = new THREE.Group(); hinge.position.set(KID.a + .02, 0, 0); L2.add(hinge);
+    const frontWrap = new THREE.Group(); frontWrap.position.set(-KID.a - .02, 0, 0); frontWrap.scale.z = -1; hinge.add(frontWrap);
+    const front = buildKidneyHalf(KM); frontWrap.add(front.g);
+    R('vo', back.bowl); R('vo', back.cap); R('vo', front.bowl); R('vo', front.cap); R('xoang', back.fat); R('xoang', front.fat);
+    R('tuy', back.pyr); R('tuy', front.pyr); R('nhu', back.pap); R('nhu', front.pap);
+    // lớp 3: hệ thống thu gom
+    const cg = collectingGeo();
+    R('daiNho', mesh(cg.minor, colM, null, L3)); R('daiLon', mesh(cg.major, colM2, null, L3)); R('be', mesh(cg.pelvis, pelM, null, L3));
+    kg.updateMatrixWorld(true);
+    const hil = kg.localToWorld(cg.exit.clone()), hv = kg.localToWorld(V(KS.cx - .55, .95, -.35)), ha = kg.localToWorld(V(KS.cx - .4, 1.55, -.75));
+    sides.push({s, kg, L1f, L1c, L2, L3, hinge, back, front, cg, hil, hv, ha});
+  }
+  CH1.sides = sides;
+  // lớp 4: niệu quản, bàng quang, niệu đạo, cơ thắt
+  const L4 = new THREE.Group(); G.add(L4);
+  const urM = tra('#e9b9a6', .9, {roughness: .45});
+  const ureters = sides.map((sd) => {
+    const pts = ureterPts(sd.hil, BC, sd.s);
+    const c = path(pts); sd.ureterCurve = c;
+    return R('nieuquan', mesh(new THREE.TubeGeometry(c, 120, .27, 12), urM, null, L4));
+  });
+  const BM = {det: std('#ffffff', {map: detrusorTex, roughness: .55, side: THREE.DoubleSide}), muc: std('#eeadb2', {roughness: .7, side: THREE.DoubleSide}),
+    rim: std('#e7a2a3', {roughness: .6, side: THREE.DoubleSide}), trig: std('#fbe6de', {roughness: .5, side: THREE.DoubleSide}), ori: std('#8a3448', {roughness: .5})};
+  const bq = buildBladder(BM); bq.g.position.copy(BC); L4.add(bq.g); CH1.bq = bq;
+  R('coChop', bq.bOut); R('coChop', bq.fOut); R('coChop', bq.bRim); R('coChop', bq.fRim); R('niemMac', bq.bIn); R('niemMac', bq.fIn); R('tamGiac', bq.trig); bq.oriM.forEach((m) => R('tamGiac', m));
+  const uth = path([V(0, -3.95, 0), V(0, -6, .05), V(0, -8.2, .35), V(0, -10, .8)].map((p) => p.add(BC)));
+  R('nieuDao', mesh(new THREE.TubeGeometry(uth, 50, .3, 12), tra('#eebcbf', .9, {roughness: .45}), null, L4));
+  const st1 = mesh(new THREE.TorusGeometry(.6, .22, 12, 32), std('#d9a6c6', {roughness: .5}), V(BC.x, BC.y - 4.45, BC.z), L4); st1.rotation.x = Math.PI / 2; R('coThatTrong', st1);
+  const st2 = mesh(new THREE.TorusGeometry(.66, .3, 12, 32), std('#b6555f', {roughness: .5}), V(BC.x, BC.y - 6.6, BC.z + .07), L4); st2.rotation.x = Math.PI / 2; R('coThatNgoai', st2);
+  // mạch máu lớn
+  const VM = new THREE.Group(); G.add(VM);
+  const artM = std('#e0574b', {roughness: .4}), venM = std('#95303b', {roughness: .45});
+  R('dmc', mesh(tubeGeo([V(.9, 22.5, -3.0), V(.9, 14, -3.0), V(.85, 2, -3.0), V(.85, -1, -3.1)], () => [.5, .5], 30, 16), artM, null, VM));
+  R('dmc', mesh(mergeG([1, -1].map((s) => tubeGeo([V(.85, -.6, -3.1), V(.85 + 2 * s, -4, -3.7), V(4.8 * s, -8.5, -5.0)], (t) => [.36, .36], 16, 12))), artM, null, VM));
+  R('tmc', mesh(tubeGeo([V(-1.85, 22.5, -2.8), V(-1.85, 14, -2.8), V(-1.7, 2, -2.9), V(-1.5, -1.4, -3.1)], () => [.6, .6], 30, 16), venM, null, VM));
+  R('tmc', mesh(mergeG([1, -1].map((s) => tubeGeo([V(-1.5, -1, -3.1), V(-1.5 + 2.2 * s, -4.6, -3.9), V(4.2 * s - .6, -9, -5.2)], (t) => [.42, .42], 16, 12))), venM, null, VM));
+  sides.forEach((sd) => {
+    const aorta = V(.9, sd.s > 0 ? 15.0 : 13.6, -3.0), ivc = V(-1.85, sd.s > 0 ? 14.8 : 13.0, -2.8);
+    const ha = sd.ha, hv = sd.hv;
+    R('dmThan', mesh(tubeGeo([aorta, V(lerp(aorta.x, ha.x, .45), ha.y + .4, sd.s > 0 ? -1.6 : -2.95), V(ha.x + .9 * sd.s, ha.y + .1, -1.1), ha], (t) => [.27 - t * .06, .27 - t * .06], 26, 12), artM, null, VM));
+    R('tmThan', mesh(tubeGeo([ivc, V(lerp(ivc.x, hv.x, .4), hv.y + .2, sd.s > 0 ? -.75 : -1.2), V(hv.x + .9 * sd.s, hv.y, -.6), hv], (t) => [.32 - t * .07, .32 - t * .07], 26, 12), venM, null, VM));
+  });
+  // nhu động niệu quản: vòng co thắt + giọt nước tiểu chạy xuống
+  const ringM = std('#d77a72', {roughness: .5}), dropM = std('#e3a52d', {roughness: .3, emissive: '#7a4a00', emissiveIntensity: .25});
+  CH1.peri = sides.map((sd) => ({c: sd.ureterCurve, ring: mesh(new THREE.TorusGeometry(.33, .12, 8, 20), ringM, null, L4), drop: mesh(new THREE.SphereGeometry(.2, 12, 10), dropM, null, L4)}));
+  CH1.peri.forEach((p) => { R('nieuquan', p.ring); p.drop.userData.noPick = true; });
+
+  // ---------- thông tin bộ phận ----------
+  const INFO = {
+    mo: I('Lớp mỡ quanh thận', 'Perirenal fat', 'Lớp 1 · Vỏ bảo vệ', 'Đệm và cố định thận trong khoang sau phúc mạc, giảm chấn khi va đập, giữ nhiệt.',
+      'Khối mỡ bao quanh bao xơ, nằm trong mạc thận (cân Gerota). Mỏng đi khi gầy sút nhiều có thể làm thận sa xuống.', {'Vị trí': 'sau phúc mạc, ngang đốt sống T12–L3', 'Thận phải': 'thấp hơn thận trái khoảng 1–2 cm (do gan ở trên)'}, 'Lớp mỡ quanh thận — đệm giảm chấn, giữ thận đúng chỗ'),
+    baoxo: I('Bao xơ thận', 'Renal capsule', 'Lớp 1 · Vỏ bảo vệ', 'Màng bọc sát mặt thận, bảo vệ nhu mô và giữ hình dạng quả thận.',
+      'Màng mô liên kết đặc, mỏng, dai và trơn; bóc ra dễ khỏi thận lành. Ở rốn thận, bao xơ lách vào trong lót xoang thận.', {'Độ dày': 'khoảng dưới 1 mm', 'Thành phần': 'sợi collagen'}, 'Bao xơ thận — màng dai bọc sát nhu mô'),
+    thuongthan: I('Tuyến thượng thận', 'Adrenal gland', 'Lớp 1 · Vỏ bảo vệ', 'Tuyến nội tiết úp trên cực trên mỗi thận: tiết cortisol, aldosteron (giữ muối – nước), adrenalin.',
+      'Không thuộc hệ tiết niệu nhưng nằm chung lớp mỡ quanh thận. Bên phải hình tháp, bên trái hình bán nguyệt.', {'Khối lượng': 'khoảng 4–5 g mỗi tuyến', 'Hormone liên quan tới thận': 'aldosteron → tăng tái hấp thụ Na⁺ ở ống lượn xa, ống góp'}, 'Tuyến thượng thận — úp trên cực trên thận, tiết aldosteron'),
+    vo: I('Vỏ thận', 'Renal cortex', 'Lớp 2 · Nhu mô (bổ dọc)', 'Lớp ngoài của nhu mô, chứa tiểu thể thận và ống lượn của hàng triệu nephron — nơi máu được lọc.',
+      'Màu nhạt, lấm tấm hạt (các cầu thận). Phần vỏ len xuống giữa các tháp gọi là cột thận (cột Bertin).', {'Độ dày': 'khoảng 1 cm', 'Số nephron mỗi thận': 'khoảng 1 triệu (ước tính 0,8–1,5 triệu)', 'Kích thước thận': 'khoảng 11 × 6 × 3 cm, nặng khoảng 150 g'}, 'Vỏ thận — chứa hàng triệu nephron, nơi máu được lọc'),
+    tuy: I('Tủy thận – tháp thận', 'Renal medulla, pyramids', 'Lớp 2 · Nhu mô (bổ dọc)', 'Cô đặc nước tiểu: quai Henle và ống góp chạy song song trong tháp tạo môi trường ưu trương.',
+      'Gồm 8–12 tháp hình nón, đáy quay ra vỏ, đỉnh hướng vào xoang thận. Vân sọc là các ống góp và quai Henle xếp thẳng hàng.', {'Số tháp': 'khoảng 8–12 mỗi thận', 'Độ thẩm thấu đỉnh tháp': 'khoảng 1200 mOsm/kg (ước tính)'}, 'Tủy thận — các tháp hình nón cô đặc nước tiểu'),
+    nhu: I('Nhú thận', 'Renal papilla', 'Lớp 2 · Nhu mô (bổ dọc)', 'Đỉnh tháp thận, nơi nước tiểu chính thức nhỏ giọt ra khỏi các ống góp vào đài thận nhỏ.',
+      'Bề mặt có 10–25 lỗ nhỏ (vùng sàng) là miệng của các ống nhú (ống Bellini).', {'Lỗ ống nhú mỗi nhú': 'khoảng 10–25'}, 'Nhú thận — đỉnh tháp, nước tiểu nhỏ giọt ra đây'),
+    xoang: I('Xoang thận', 'Renal sinus', 'Lớp 2 · Nhu mô (bổ dọc)', 'Khoang giữa thận chứa đài, bể thận, mạch máu và mỡ đệm, mở ra ngoài ở rốn thận.',
+      'Được lót bởi bao xơ quặt vào; mỡ xoang thận đệm quanh các đài thận.', {}, 'Xoang thận — khoang chứa đài, bể thận và mạch máu'),
+    daiNho: I('Đài thận nhỏ', 'Minor calyces', 'Lớp 3 · Hệ thống thu gom', 'Ống hình chén úp lên mỗi nhú thận, hứng nước tiểu nhỏ giọt ra.',
+      'Thành có cơ trơn co nhịp nhàng đẩy nước tiểu đi; nhiều đài nhỏ hợp lại thành đài lớn.', {'Số lượng': 'khoảng 7–14 mỗi thận'}, 'Đài thận nhỏ — chén hứng nước tiểu từ nhú thận'),
+    daiLon: I('Đài thận lớn', 'Major calyces', 'Lớp 3 · Hệ thống thu gom', 'Gom nước tiểu từ 2–4 đài nhỏ rồi đổ vào bể thận.', 'Thường có 2–3 đài lớn: trên, giữa, dưới.', {'Số lượng': '2–3 mỗi thận'}, 'Đài thận lớn — gom từ các đài nhỏ'),
+    be: I('Bể thận', 'Renal pelvis', 'Lớp 3 · Hệ thống thu gom', 'Phễu gom toàn bộ nước tiểu của quả thận, thu hẹp dần và ra khỏi rốn thận để nối với niệu quản.',
+      'Thành cơ trơn có tế bào tạo nhịp khởi phát sóng nhu động truyền xuống niệu quản. Rốn thận là nơi bể thận, động mạch và tĩnh mạch thận ra vào.', {'Dung tích': 'khoảng 5–10 ml (ước tính)'}, 'Bể thận — phễu gom nước tiểu, ra khỏi rốn thận'),
+    nieuquan: I('Niệu quản', 'Ureter', 'Lớp 4 · Đường dẫn và lưu trữ', 'Ống cơ trơn dẫn nước tiểu từ bể thận xuống bàng quang bằng sóng nhu động (không nhờ trọng lực).',
+      'Cắm chéo qua thành sau bàng quang một đoạn khoảng 1,5–2 cm. Khi bàng quang căng, đoạn trong thành bị ép dẹt — tạo van một chiều chống trào ngược.', {'Dài': 'khoảng 25–30 cm', 'Đường kính': 'khoảng 3–5 mm', 'Sóng nhu động': 'khoảng 1–5 lần/phút'}, 'Niệu quản — ống cơ trơn, sóng nhu động đẩy nước tiểu xuống'),
+    coChop: I('Cơ chóp bàng quang', 'Detrusor muscle', 'Lớp 4 · Đường dẫn và lưu trữ', 'Lớp cơ trơn dày của thành bàng quang: giãn ra khi chứa, co mạnh khi đi tiểu để tống nước tiểu ra.',
+      'Ba lớp sợi cơ đan chéo nhau; do thần kinh phó giao cảm (S2–S4) điều khiển co.', {'Dung tích bình thường': 'khoảng 300–500 ml', 'Buồn tiểu': 'thường bắt đầu khi khoảng 150–300 ml'}, 'Cơ chóp bàng quang — co lại để tống nước tiểu'),
+    niemMac: I('Niêm mạc bàng quang', 'Mucosa (urothelium)', 'Lớp 4 · Đường dẫn và lưu trữ', 'Lót trong lòng bàng quang, không thấm nước tiểu; các nếp gấp duỗi phẳng khi bàng quang căng.',
+      'Biểu mô chuyển tiếp (urothelium) có thể đổi từ 6–7 lớp tế bào khi rỗng xuống 2–3 lớp khi căng.', {'Nếp gấp': 'phẳng ra khi căng'}, 'Niêm mạc bàng quang — gấp nếp, duỗi phẳng khi căng'),
+    tamGiac: I('Tam giác bàng quang và lỗ niệu quản', 'Trigone, ureteric orifices', 'Lớp 4 · Đường dẫn và lưu trữ', 'Vùng tam giác trơn giữa hai lỗ niệu quản và lỗ niệu đạo trong; lỗ niệu quản là đầu ra của đoạn cắm chéo (van một chiều).',
+      'Niêm mạc dính chặt vào lớp cơ nên luôn trơn, không gấp nếp. Hai góc trên là hai lỗ niệu quản, góc dưới là cổ bàng quang.', {'Cạnh tam giác': 'khoảng 2,5–3 cm'}, 'Tam giác bàng quang — hai lỗ niệu quản và cổ bàng quang'),
+    nieuDao: I('Niệu đạo', 'Urethra', 'Lớp 4 · Đường dẫn và lưu trữ', 'Ống dẫn nước tiểu từ cổ bàng quang ra ngoài cơ thể.', 'Ở nữ ngắn và thẳng; ở nam dài, đi qua tuyến tiền liệt và dương vật.', {'Dài (nữ)': 'khoảng 3–4 cm', 'Dài (nam)': 'khoảng 18–20 cm'}, 'Niệu đạo — đường ra ngoài cơ thể'),
+    coThatTrong: I('Cơ thắt trong', 'Internal urethral sphincter', 'Lớp 4 · Đường dẫn và lưu trữ', 'Vòng cơ trơn ở cổ bàng quang, đóng tự động (không theo ý muốn) khi bàng quang đang chứa.', 'Thần kinh giao cảm giữ co; giãn ra theo phản xạ khi cơ chóp co.', {'Loại cơ': 'cơ trơn — không theo ý muốn'}, 'Cơ thắt trong — cơ trơn, đóng mở tự động'),
+    coThatNgoai: I('Cơ thắt ngoài', 'External urethral sphincter', 'Lớp 4 · Đường dẫn và lưu trữ', 'Vòng cơ vân quanh niệu đạo ở sàn chậu — ta chủ động nhịn hoặc cho phép đi tiểu.', 'Do thần kinh thẹn (S2–S4) chi phối, chịu điều khiển của não.', {'Loại cơ': 'cơ vân — có ý thức'}, 'Cơ thắt ngoài — cơ vân, điều khiển có ý thức'),
+    dmc: I('Động mạch chủ bụng', 'Abdominal aorta', 'Mạch máu', 'Đưa máu giàu oxy từ tim xuống; tách ra hai động mạch thận.', '', {'Lưu lượng máu tới hai thận': 'khoảng 1,1–1,2 lít/phút (≈ 20–25% cung lượng tim)'}, 'Động mạch chủ bụng — nguồn máu cho hai thận'),
+    tmc: I('Tĩnh mạch chủ dưới', 'Inferior vena cava', 'Mạch máu', 'Nhận máu đã lọc từ hai tĩnh mạch thận đưa về tim.', '', {}, 'Tĩnh mạch chủ dưới — đưa máu đã lọc về tim'),
+    dmThan: I('Động mạch thận', 'Renal artery', 'Mạch máu', 'Đưa máu cần lọc vào thận qua rốn thận; chia nhỏ dần tới tiểu động mạch đến của từng cầu thận.', '', {'Đường kính': 'khoảng 5–6 mm'}, 'Động mạch thận — máu cần lọc đi vào'),
+    tmThan: I('Tĩnh mạch thận', 'Renal vein', 'Mạch máu', 'Đưa máu đã lọc sạch ra khỏi thận về tĩnh mạch chủ dưới.', 'Tĩnh mạch thận trái dài hơn, bắt chéo trước động mạch chủ.', {}, 'Tĩnh mạch thận — máu đã lọc đi ra'),
+  };
+  const LAYER = {mo: 1, baoxo: 1, thuongthan: 1, vo: 2, tuy: 2, nhu: 2, xoang: 2, daiNho: 3, daiLon: 3, be: 3, nieuquan: 4, coChop: 4, niemMac: 4, tamGiac: 4, nieuDao: 4, coThatTrong: 4, coThatNgoai: 4, dmc: 0, tmc: 0, dmThan: 0, tmThan: 0};
+  const SW = {mo: '#efc76a', baoxo: '#b9a6d6', thuongthan: '#eab35b', vo: '#efb7a6', tuy: '#c47883', nhu: '#b9606e', xoang: '#f3dc9c', daiNho: '#f1d97a', daiLon: '#ecc65a', be: '#e7b84a', nieuquan: '#e9b9a6', coChop: '#e59a9c', niemMac: '#f4c4c6', tamGiac: '#f7d9d3', nieuDao: '#eebcbf', coThatTrong: '#d9a6c6', coThatNgoai: '#b6555f', dmc: '#e0574b', tmc: '#95303b', dmThan: '#e0574b', tmThan: '#95303b'};
+  for (const id of Object.keys(INFO)) {
+    const objs = reg[id]; if (!objs) continue;
+    const p = new Part(id, INFO[id], objs[0]); p.collect(); p.add(...objs.slice(1)); p.layer = LAYER[id]; p.sw = SW[id];
+    if (['mo', 'baoxo'].includes(id)) p.shell = true;
+    CH1.parts.push(p);
+  }
+  CH1.byId = Object.fromEntries(CH1.parts.map((p) => [p.id, p]));
+  const B = CH1.byId, sL = sides[0];
+  // ---------- nhãn ----------
+  const lab = (part, parent, pos, opt = {}) => makeLabel(parent, pos, part.info.ten, {part, ch: 0, ...opt});
+  lab(B.mo, sL.L1f, [3.2, -3.6, 1.6], {pri: 1});
+  lab(B.baoxo, sL.L1c, [2.55, 1.6, .9]);
+  lab(B.thuongthan, sL.L1f, [-.4, KID.b + 1.6, 0], {pri: 1});
+  lab(B.vo, sL.back.g, [2.0, -2.6, .1], {pri: 1});
+  lab(B.tuy, sL.back.g, [PYR[6].A.x + PYR[6].n.x * 1.2, PYR[6].A.y + PYR[6].n.y * 1.2, .1], {pri: 1});
+  lab(B.nhu, sL.back.g, [PYR[3].A.x, PYR[3].A.y, .2]);
+  lab(B.xoang, sL.back.g, [KS.cx + .2, -2.1, -.4]);
+  lab(B.daiNho, sL.L3, [PYR[1].A.x + .1, PYR[1].A.y, .3]);
+  lab(B.daiLon, sL.L3, [cgJ(sL, 0).x, cgJ(sL, 0).y, .3]);
+  lab(B.be, sL.L3, [KS.cx - .2, -.2, .5], {pri: 1});
+  lab(B.nieuquan, G, sL.ureterCurve.getPointAt(.35).toArray(), {pri: 1});
+  lab(B.coChop, bq.back, [3.35, 1.6, -.5], {pri: 1});
+  lab(B.niemMac, bq.back, [-2.6, .5, -1.5]);
+  lab(B.tamGiac, bq.back, [0, -2.5, -2.2]);
+  lab(B.nieuDao, G, [BC.x, BC.y - 8.6, BC.z + .5]);
+  lab(B.coThatTrong, G, [BC.x - .6, BC.y - 4.45, BC.z]);
+  lab(B.coThatNgoai, G, [BC.x + .9, BC.y - 6.6, BC.z]);
+  lab(B.dmc, G, [.9, 20.5, -3.0]);
+  lab(B.tmc, G, [-1.85, 19, -2.8]);
+  lab(B.dmThan, G, sides[1].ha.clone().lerp(V(.9, 13.6, -3.0), .45).toArray());
+  lab(B.tmThan, G, sL.hv.clone().lerp(V(-1.85, 14.8, -2.8), .35).toArray());
+  CH1.ron = makeLabel(sL.L3, [cgExit(sL).x - .2, cgExit(sL).y, 0], 'Rốn thận', {ch: 0, key: 'ron'});
+  CH1.kTags = [makeLabel(sL.kg, [0, -KID.b - 1.4, 0], '<b>T</b>Thận trái', {grp: true, ch: 0, pri: -1, key: 'kL'}), makeLabel(sides[1].kg, [0, -KID.b - 1.4, 0], '<b>P</b>Thận phải <small>thấp hơn ~1–2 cm</small>', {grp: true, ch: 0, pri: -1, key: 'kR'})];
+  CH1.parTag = makeLabel(sL.L2, [KID.a + 1.5, KID.b + 1.0, 0], '<b>2</b>Nhu mô đã bổ đôi', {grp: true, ch: 0, pri: -1, key: 'par', onClick: () => APP.goStep(2)});
+  CH1.l1Tag = makeLabel(sL.L1f, [-.4, KID.b + 3.4, 0], '<b>1</b>Lớp vỏ bảo vệ đã tháo', {grp: true, ch: 0, pri: -1, key: 'l1', onClick: () => APP.goStep(1)});
+  function cgJ(sd, i) { return sd.cg.J[i]; }
+  function cgExit(sd) { return sd.cg.exit; }
+
+  CH1.layers = [
+    {n: 1, ten: 'Bao xơ, mỡ quanh thận', mo: 'Vỏ bảo vệ; tuyến thượng thận úp trên cực trên'},
+    {n: 2, ten: 'Bổ dọc nhu mô thận', mo: 'Vỏ thận ngoài, tủy thận với 8–12 tháp, nhú thận'},
+    {n: 3, ten: 'Hệ thống thu gom', mo: 'Đài nhỏ → đài lớn → bể thận → rốn thận'},
+    {n: 4, ten: 'Đường dẫn và lưu trữ', mo: 'Niệu quản, bàng quang, niệu đạo, hai cơ thắt'},
+  ];
+  CH1.groupNames = {1: 'Lớp 1 · Vỏ bảo vệ', 2: 'Lớp 2 · Nhu mô', 3: 'Lớp 3 · Thu gom', 4: 'Lớp 4 · Dẫn và lưu trữ', 0: 'Mạch máu'};
+}
+CH1.layerP = (k, E) => clamp(E * 4 - (k - 1));
+CH1.explode = function (E) {
+  const p1 = ease(this.layerP(1, E)), p2 = ease(this.layerP(2, E)), p3 = ease(this.layerP(3, E)), p4 = ease(this.layerP(4, E));
+  const a1 = Math.sin(Math.PI * p1);
+  for (const sd of this.sides) {
+    sd.L1f.position.set(-1.0 * p1, 11.2 * p1 + a1 * 1.5, -5 * p1);
+    sd.L1c.position.set(5.2 * p1, 10.2 * p1 + a1 * 1.5, -1.2 * p1);
+    sd.hinge.rotation.y = Math.PI * p2;
+    sd.L2.position.set(4.6 * p3, 0, -.35 * p3 + Math.sin(Math.PI * p3) * 1.5);
+  }
+  const f = this.bq.front; f.position.set(7.6 * p4, -.6 * p4, -.6 * p4 + Math.sin(Math.PI * p4) * 3.5); f.rotation.y = 2.05 * p4;
+  this.pStep = [0, p1, p2, p3, p4];
+};
+CH1.anim = function (dt, T) {
+  this.peri.forEach((p, i) => {
+    const u = frac(T * .16 + i * .5), ring = clamp((u - .02) / .96);
+    p.c.getPointAt(ring, _v); p.ring.position.copy(_v); p.c.getTangentAt(ring, _v2); p.ring.lookAt(_v.clone().add(_v2));
+    p.c.getPointAt(clamp(ring + .012), _v); p.drop.position.copy(_v);
+    const s = Math.min(1, u * 15, (1 - u) * 15); p.ring.scale.setScalar(s); p.drop.scale.setScalar(s);
+  });
+};
+CH1.focusN = () => Math.round(CH1.E * 4);
+CH1.steps = [
+  'Hệ tiết niệu: <em>hai quả thận</em> lọc máu, niệu quản dẫn, bàng quang chứa, niệu đạo thải ra ngoài',
+  'Lớp 1 — <em>mỡ quanh thận và bao xơ</em> bọc bảo vệ; tuyến thượng thận úp trên cực trên',
+  'Lớp 2 — bổ dọc: <em>vỏ thận</em> chứa nephron, <em>tủy thận</em> gồm các tháp, đỉnh tháp là nhú thận',
+  'Lớp 3 — <em>đài nhỏ → đài lớn → bể thận</em> gom nước tiểu và đổ ra rốn thận',
+  'Lớp 4 — niệu quản cắm chéo vào <em>bàng quang</em>; niệu đạo có cơ thắt trong và cơ thắt ngoài'];
+CH1.camFor = function (n) {
+  const K = this.K;
+  if (n <= 0) return {tgt: new V3(0, 4.5, 0), dir: new V3(.32, .14, 1), r: 24};
+  if (n === 1) return {tgt: new V3(1.5, 11.5, 0), dir: new V3(.3, .12, 1), r: 27};
+  if (n === 2) return {tgt: K.L.clone().add(new V3(2.4, .2, 0)), dir: new V3(.12, .08, 1), r: 9.8};
+  if (n === 3) return {tgt: K.L.clone().add(new V3(2.6, -1.2, 0)), dir: new V3(.12, .06, 1), r: 11.5};
+  return {tgt: K.B.clone().add(new V3(3.6, -2.2, 0)), dir: new V3(.16, .06, 1), r: 10.2};
+};
+CH1.labelsWant = function (r, n) {
+  const p = r.part;
+  if (!p) {
+    if (r.key === 'kL' || r.key === 'kR') return n <= 1;
+    if (r.key === 'l1') return n === 1;
+    if (r.key === 'par') return n === 3;
+    if (r.key === 'ron') return n === 3;
+    return false;
+  }
+  if (n === 0) return ['mo', 'thuongthan', 'nieuquan', 'coChop', 'nieuDao', 'dmc', 'tmc'].includes(p.id);
+  if (n === 1) return ['mo', 'baoxo', 'thuongthan', 'vo', 'dmThan', 'tmThan'].includes(p.id);
+  if (n === 2) return ['vo', 'tuy', 'nhu', 'xoang', 'be'].includes(p.id);
+  if (n === 3) return ['daiNho', 'daiLon', 'be', 'nieuquan', 'tuy'].includes(p.id);
+  return ['coChop', 'niemMac', 'tamGiac', 'coThatTrong', 'coThatNgoai', 'nieuDao', 'nieuquan'].includes(p.id);
+};
+CH1.content = () => ({
+  p: 'Hai quả thận nằm sau phúc mạc hai bên cột sống, ngang đốt T12–L3; thận phải thấp hơn vì gan nằm phía trên. Bóc từ ngoài vào trong: vỏ bảo vệ → bổ dọc nhu mô → hệ thống thu gom → đường dẫn và bàng quang. Nhấn “Lắp lại” để ráp ngược.',
+  kv: {'Kích thước một thận': 'khoảng 11 × 6 × 3 cm', 'Khối lượng': 'khoảng 130–160 g', 'Máu qua hai thận': 'khoảng 1,1–1,2 lít/phút', 'Nephron mỗi thận': 'khoảng 1 triệu', 'Số lớp bóc tách': '4 lớp'},
+});
+
+// =====================================================================
+// NEPHRON — dựng chung cho chương 2 (bóc tách) và chương 3 (dòng chảy)
+// toạ độ: y+ phía vỏ thận, y- sâu vào tủy; ranh giới vỏ – tủy ở y ≈ -1.8
+// =====================================================================
+const NG = new V3(-3.5, 7, 0), NBR = 1.8; // tâm tiểu thể thận, bán kính bao Bowman
+const NP = (() => {
+  const V = (x, y, z = 0) => new V3(x, y, z);
+  const r = rng(11), glom = [];
+  const VPa = NG.clone().add(V(-.45, 1.22, 0)), VPe = NG.clone().add(V(.35, 1.28, 0));
+  glom.push(VPa);
+  for (let k = 0; k < 18; k++) {
+    const th = r() * Math.PI * 2, ph = Math.acos(2 * r() - 1), rr = .45 + r() * .62;
+    glom.push(NG.clone().add(V(Math.sin(ph) * Math.cos(th) * rr, Math.cos(ph) * rr * .95, Math.sin(ph) * Math.sin(th) * rr)));
+  }
+  glom.push(VPe);
+  const UP = NG.clone().add(V(1.0, -1.5, 0));
+  return {
+    aff: [V(-8.6, 11.3, -.5), V(-6.4, 10.1, -.2), V(-4.6, 8.95, 0), VPa],
+    glom,
+    eff: [VPe, V(-2.7, 9.3, .2), V(-1.6, 10.2, .5)],
+    UP,
+    pct: [UP, V(-2.0, 4.6, .6), V(-3.6, 4.25, -.9), V(-5.3, 4.0, .5), V(-5.9, 2.6, -.6), V(-4.2, 2.1, .9), V(-2.6, 3.0, -.7), V(-1.6, 1.9, .5), V(-1.45, .4, 0), V(-1.3, -1.6, 0)],
+    desc: [V(-1.3, -1.6, 0), V(-1.25, -6, 0), V(-1.15, -10.9, 0), V(-.4, -12.2, 0), V(.32, -10.9, 0), V(.4, -6.2, 0), V(.42, -4.4, 0)],
+    asc: [V(.42, -4.4, 0), V(.45, -1, 0), V(.4, 3, 0), V(.2, 5.6, 0), V(-.6, 6.9, .3), V(-1.4, 7.6, .3)],
+    dct: [V(-1.4, 7.6, .3), V(.4, 8.6, -.6), V(1.6, 7.0, .8), V(2.8, 8.8, -.5), V(2.2, 5.6, .6), V(3.4, 5.0, -.4), V(4.0, 6.6, .2), V(4.75, 7.2, 0)],
+    cd: [V(5.0, 10.6, 0), V(5.0, 7.2, 0), V(5.02, 0, 0), V(5.1, -9, 0), V(5.2, -13.3, 0)],
+    cap: [V(-1.6, 10.2, .5), V(-4.5, 10.7, 1.8), V(-7.1, 8.0, 1.75), V(-7.4, 3.5, 1.75), V(-5.6, .9, 1.75), V(-3.0, 1.5, 1.8), V(-2.3, 3.6, -1.8), V(-4.6, 3.3, -1.85), V(-6.7, 2.0, -1.7), V(-4.2, .1, -1.5),
+      V(-2.15, -.7, .85), V(-2.05, -6, .85), V(-1.85, -12.6, .85), V(-.4, -13.4, .85), V(1.1, -12.5, .85), V(1.25, -6, .85), V(1.35, 1.5, .95), V(2.9, 4.0, 1.75), V(4.0, 8.2, 1.6), V(1.6, 9.9, 1.4), V(0, 10.9, .4), V(-.6, 12.6, -.8)],
+    capCD: [V(4.0, 8.2, 1.6), V(6.3, 8.6, 1.1), V(6.35, 2, 1.1), V(6.4, -6, 1.1), V(6.45, -11.5, 1.1), V(7.4, -12.6, .2)],
+    loopsPCT: [V(-4.0, 3.1, 0)], loopsDCT: [V(2.3, 7.2, 0)],
+  };
+})();
+const NC = {}; // các đường cong của nephron
+['aff', 'glom', 'eff', 'pct', 'desc', 'asc', 'dct', 'cd', 'cap', 'capCD'].forEach((k) => { NC[k] = path(NP[k]); });
+NC.bloodA = path([...NP.aff, ...NP.glom.slice(1), ...NP.eff.slice(1)]);
+NC.tub = path([...NP.pct, ...NP.desc.slice(1), ...NP.asc.slice(1), ...NP.dct.slice(1)]);
+NC.tubSeg = (() => { // tỉ lệ độ dài các đoạn trong NC.tub
+  const l = ['pct', 'desc', 'asc', 'dct'].map((k) => NC[k].len), s = l.reduce((a, b) => a + b, 0); let acc = 0;
+  return l.map((x) => { const a = acc / s; acc += x; return [a, acc / s]; });
+})();
+
+function capLoop(c, rx, ry, z, tilt, wob = .25, n = 16) {
+  const pts = []; for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2; pts.push(new V3(c.x + Math.cos(t) * rx + Math.sin(t * 5) * wob, c.y + Math.sin(t) * ry, z + Math.cos(t + tilt) * .6)); }
+  return pts;
+}
+function buildNephron(opt = {}) {
+  const glass = !!opt.glass, root = new THREE.Group();
+  const A = new THREE.Group(), B = new THREE.Group(), Cap = new THREE.Group(), C = new THREE.Group(); root.add(A, B, Cap, C);
+  const m = (c, {op, ...o} = {}) => (glass ? tra(c, op ?? .38, {roughness: .25, side: THREE.DoubleSide, ...o}) : std(c, {roughness: .42, ...o}));
+  const out = {root, A, B, Cap, C, mesh: {}};
+  const R = (id, o) => { (out.mesh[id] ||= []).push(o); return o; };
+  const artM = glass ? tra('#e0574b', .42, {roughness: .3}) : std('#e0574b', {roughness: .38});
+  // --- tiểu thể thận ---
+  R('tdmDen', mesh(new THREE.TubeGeometry(NC.aff, 40, .36, 14), artM, null, A));
+  R('cauThan', mesh(new THREE.TubeGeometry(NC.glom, 220, .15, 8), glass ? tra('#e0574b', .5) : std('#e2564a', {roughness: .4}), null, A));
+  R('tdmDi', mesh(new THREE.TubeGeometry(NC.eff, 30, .22, 12), artM, null, A));
+  const bow = new THREE.SphereGeometry(NBR, 40, 28);
+  R('bowman', mesh(bow, ghost('#a993d6', glass ? .55 : .75), NG.toArray(), A));
+  R('bowman', mesh(new THREE.SphereGeometry(NBR - .08, 32, 22), ghost('#d9cff0', .28, {side: THREE.BackSide}), NG.toArray(), A));
+  if (!glass) { // tế bào có chân phủ mặt ngoài mao mạch
+    const pg = new THREE.SphereGeometry(.1, 8, 6); pg.scale(1.3, .7, 1.3);
+    const N = 70, im = new THREE.InstancedMesh(pg, std('#c7b1ea', {roughness: .5}), N);
+    for (let i = 0; i < N; i++) {
+      const u = .06 + .88 * i / N; NC.glom.getPointAt(u, _v); _v2.copy(_v).sub(NG).normalize();
+      _v.addScaledVector(_v2, .14); _q.setFromUnitVectors(YA, _v2); _m4.compose(_v, _q, _s.set(1, 1, 1)); im.setMatrixAt(i, _m4);
+    }
+    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); A.add(im); R('podo', im);
+  }
+  // --- ống thận ---
+  R('olg', mesh(tubeGeo(NP.pct, () => [.42, .42], 120, 16), m('#f3c67e'), null, B));
+  R('henleXuong', mesh(tubeGeo(NP.desc, (t) => { const r = t > .85 ? lerp(.22, .3, (t - .85) / .15) : .22; return [r, r]; }, 90, 12), m('#9fcde6'), null, B));
+  R('henleLen', mesh(tubeGeo(NP.asc, (t) => [.32, .32], 60, 12), m('#bfa9e3'), null, B));
+  R('olx', mesh(tubeGeo(NP.dct, () => [.36, .36], 90, 14), m('#9fd5b2'), null, B));
+  // --- mao mạch quanh ống + mao mạch thẳng ---
+  const capCol = (t, o) => grad([[0, FLOW.art], [.35, FLOW.art.clone().lerp(FLOW.ven, .35)], [1, FLOW.ven]])(t, o);
+  const capM = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .45, transparent: glass, opacity: glass ? .55 : 1, depthWrite: !glass});
+  capM.userData.op = glass ? .55 : 1; capM.userData.solid = !glass; capM.userData.em = capM.emissive.clone(); capM.userData.emI = 1;
+  const gCap = colorTube(NP.cap, .13, capCol, 400, 8);
+  const vasaIdx0 = 10, vasaIdx1 = 16; // đoạn mao mạch thẳng trong NP.cap
+  R('mmqo', mesh(gCap, capM, null, Cap));
+  R('mmqo', mesh(colorTube(NP.capCD, .12, (t, o) => o.copy(FLOW.art).lerp(FLOW.ven, .45 + t * .5), 120, 8), capM, null, Cap));
+  const loops = [capLoop(NP.loopsPCT[0], 2.6, 1.7, 1.75, 0), capLoop(NP.loopsPCT[0].clone().add(new V3(-.3, .2, 0)), 2.4, 1.5, -1.75, 1.2), capLoop(NP.loopsDCT[0], 1.9, 1.7, 1.6, .5), capLoop(NP.loopsDCT[0], 1.7, 1.5, -1.6, 2.0)];
+  loops.forEach((L, i) => R('mmqo', mesh(colorTube(L, .1, (t, o) => o.copy(FLOW.art).lerp(FLOW.ven, .3 + .4 * Math.abs(Math.sin(t * Math.PI)) + i * .05), 80, 6, true), capM, null, Cap)));
+  // mao mạch thẳng thứ hai (vasa recta) song song quai Henle, phía sau
+  const vr2 = [new V3(-2.0, .5, -.9), new V3(-1.95, -6, -.9), new V3(-1.8, -12.2, -.9), new V3(-.45, -13.0, -.9), new V3(.95, -12.1, -.9), new V3(1.1, -6, -.9), new V3(1.2, .5, -.9)];
+  R('vasa', mesh(colorTube(vr2, .12, (t, o) => o.copy(FLOW.art).lerp(FLOW.ven, .25 + t * .65), 140, 8), capM, null, Cap));
+  // vasa recta lấy từ đoạn giữa của NP.cap (tách riêng để bấm chọn)
+  const vr1 = NP.cap.slice(vasaIdx0, vasaIdx1 + 1);
+  R('vasa', mesh(colorTube(vr1, .135, (t, o) => o.copy(FLOW.art).lerp(FLOW.ven, .3 + t * .5), 160, 8), capM, null, Cap));
+  // --- ống góp ---
+  R('ongGop', mesh(tubeGeo(NP.cd, (t) => { const r = lerp(.5, .7, t); return [r, r]; }, 90, 16), m('#efb25f', {op: .34}), null, C));
+  const stubM = glass ? tra('#e9d6a8', .3) : tra('#e9d6a8', .55, {roughness: .4});
+  R('ongGop', mesh(mergeG([tubeGeo([new V3(8.6, 5.6, .6), new V3(6.8, 5.2, .3), new V3(5.4, 4.4, 0)], () => [.3, .3], 16, 10), tubeGeo([new V3(8.6, -1.2, -.6), new V3(6.8, -1.4, -.3), new V3(5.4, -2.2, 0)], () => [.3, .3], 16, 10)]), stubM, null, C));
+  // --- mặt cắt ống lượn gần: vi nhung mao ---
+  if (!glass) {
+    const vg = new THREE.Group(); vg.position.set(-9.4, -3.0, .4); vg.scale.setScalar(1.35); B.add(vg); out.vnmG = vg;
+    const wall = mesh(new THREE.CylinderGeometry(1.05, 1.05, .9, 40, 1, true).rotateX(Math.PI / 2), std('#f3c67e', {roughness: .5, side: THREE.DoubleSide}), null, vg);
+    const cut = mesh(new THREE.RingGeometry(.62, 1.05, 40), std('#f8dba6', {roughness: .55, side: THREE.DoubleSide}), [0, 0, .45], vg);
+    const nuc = new THREE.InstancedMesh(new THREE.SphereGeometry(.09, 8, 6), std('#a77bbd'), 10);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; _m4.makeTranslation(Math.cos(a) * .85, Math.sin(a) * .85, .47); nuc.setMatrixAt(i, _m4); } vg.add(nuc);
+    const mvG = new THREE.CylinderGeometry(.02, .02, .2, 4); mvG.translate(0, .1, 0);
+    const NV = 64 * 3, mv = new THREE.InstancedMesh(mvG, std('#e5a75a', {roughness: .5}), NV);
+    for (let i = 0; i < NV; i++) { const a = (i % 64) / 64 * Math.PI * 2 + (i >> 6) * .05, z = .38 - (i >> 6) * .3; _q.setFromUnitVectors(YA, _v2.set(-Math.cos(a), -Math.sin(a), 0)); _m4.compose(_v.set(Math.cos(a) * .62, Math.sin(a) * .62, z), _q, _s.set(1, 1, 1)); mv.setMatrixAt(i, _m4); }
+    mv.instanceMatrix.needsUpdate = true; mv.computeBoundingSphere(); vg.add(mv);
+    const dl = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(-8.1, -2.0, .4), NC.pct.getPointAt(.62)]), new THREE.LineDashedMaterial({color: '#b38f63', dashSize: .25, gapSize: .18}));
+    dl.computeLineDistances(); B.add(dl); dl.userData.noPick = true;
+    R('vnm', wall); R('vnm', cut); R('vnm', mv); R('vnm', nuc);
+  }
+  return out;
+}
+
+// =====================================================================
+// CHƯƠNG 2 — CẤU TẠO VI THỂ: ĐƠN VỊ LỌC NEPHRON
+// =====================================================================
+const CH2 = {key: 'micro', tag: 'Chương 2 · Cấu tạo vi thể', title: 'Đơn vị lọc nephron', chip: 'Nephron',
+  group: new THREE.Group(), parts: [], E: 0, Et: 0, nSteps: 3, minD: 6};
+scene.add(CH2.group); CH2.group.visible = false;
+{
+  const G = CH2.group, N = buildNephron(); G.add(N.root); CH2.N = N;
+  // nền vùng vỏ – tủy
+  const bg = new THREE.Group(); G.add(bg);
+  const cortexT = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#f9e2d8'; g.fillRect(0, 0, w, h); const r = rng(3); for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(230,150,140,.25)'; g.beginPath(); g.arc(r() * w, r() * h, 3 + r() * 5, 0, 7); g.fill(); } }, [2, 2]);
+  const medT = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#f0ccd0'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { g.fillStyle = 'rgba(200,120,135,.25)'; g.fillRect(x, 0, 6, h); } }, [3, 1]);
+  const vo = mesh(new THREE.PlaneGeometry(21, 14.4), std('#ffffff', {map: cortexT, transparent: true, opacity: .55, depthWrite: false, roughness: .9}), [-1, 5.4, -3.4], bg);
+  const tu = mesh(new THREE.PlaneGeometry(21, 12.8), std('#ffffff', {map: medT, transparent: true, opacity: .55, depthWrite: false, roughness: .9}), [-1, -8.2, -3.4], bg);
+  const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(-11.5, -1.8, -3.35), new V3(9.5, -1.8, -3.35)]), new THREE.LineDashedMaterial({color: '#c07a86', dashSize: .5, gapSize: .3}));
+  ln.computeLineDistances(); bg.add(ln); ln.userData.noPick = true;
+  CH2.bgM = [vo.material, tu.material];
+  const INFO = {
+    vungVo: I('Vùng vỏ thận', 'Cortex', 'Bối cảnh', 'Chứa tiểu thể thận, ống lượn gần và ống lượn xa của các nephron.', 'Khoảng 85% nephron là nephron vỏ (quai Henle ngắn); khoảng 15% là nephron cận tủy với quai Henle dài cắm sâu — loại được vẽ ở đây.', {'Nephron cận tủy': 'khoảng 15% — giúp cô đặc nước tiểu'}, 'Vùng vỏ — nơi đặt tiểu thể thận và ống lượn'),
+    vungTuy: I('Vùng tủy thận', 'Medulla', 'Bối cảnh', 'Chứa quai Henle, mao mạch thẳng và ống góp; mô kẽ càng sâu càng mặn (ưu trương).', 'Độ thẩm thấu tăng từ khoảng 300 ở ranh giới vỏ – tủy tới khoảng 1200 mOsm/kg ở đỉnh tháp (ước tính).', {}, 'Vùng tủy — mô kẽ ưu trương, càng sâu càng mặn'),
+    tdmDen: I('Tiểu động mạch đến', 'Afferent arteriole', 'Cụm 1 · Tiểu thể thận', 'Đưa máu vào cầu thận; đường kính lớn hơn tiểu động mạch đi nên máu dồn vào, áp suất cao.', 'Thành có tế bào cận cầu thận tiết renin khi huyết áp thấp.', {'Đường kính': 'lớn hơn tiểu động mạch đi (khoảng 1,5–2 lần, ước tính)'}, 'Tiểu động mạch đến — lòng rộng, đưa máu vào cầu thận'),
+    cauThan: I('Cầu thận', 'Glomerulus', 'Cụm 1 · Tiểu thể thận', 'Cuộn mao mạch áp suất cao — nơi siêu lọc: nước và chất tan nhỏ bị đẩy qua màng lọc vào bao Bowman.',
+      'Mao mạch có lỗ thủng (cửa sổ), màng đáy và khe lọc giữa các chân của tế bào có chân; tế bào máu và protein lớn bị giữ lại.', {'Áp suất mao mạch cầu thận': 'khoảng 55–60 mmHg (ước tính)', 'Lưu lượng lọc (GFR) hai thận': 'khoảng 125 ml/phút ≈ 180 lít/ngày'}, 'Cầu thận — cuộn mao mạch áp suất cao, nơi siêu lọc'),
+    tdmDi: I('Tiểu động mạch đi', 'Efferent arteriole', 'Cụm 1 · Tiểu thể thận', 'Dẫn máu ra khỏi cầu thận; lòng hẹp hơn tạo sức cản giữ áp lực lọc cao trong cầu thận.', 'Sau đó chia thành mạng mao mạch quanh ống và mao mạch thẳng.', {'Máu đi ra': 'vẫn là máu động mạch (giàu oxy) nhưng đặc hơn'}, 'Tiểu động mạch đi — hẹp hơn, tạo áp lực lọc'),
+    bowman: I('Bao Bowman', 'Bowman’s capsule', 'Cụm 1 · Tiểu thể thận', 'Túi màng kép bọc cầu thận, hứng dịch lọc (nước tiểu đầu) rồi dẫn vào ống lượn gần.', 'Lá ngoài là biểu mô dẹt; lá trong là các tế bào có chân ôm sát mao mạch. Khoảng giữa hai lá là khoang Bowman.', {'Đường kính tiểu thể': 'khoảng 0,2 mm'}, 'Bao Bowman — túi màng kép hứng nước tiểu đầu'),
+    podo: I('Tế bào có chân (podocyte)', 'Podocytes', 'Cụm 1 · Tiểu thể thận', 'Lá trong bao Bowman: các chân đan cài tạo khe lọc siêu mịn, chặn protein lớn như albumin.', 'Khe lọc rộng khoảng 25–40 nm, có màng khe (nephrin).', {'Khe lọc': 'khoảng 25–40 nm'}, 'Tế bào có chân — tạo khe lọc siêu mịn'),
+    olg: I('Ống lượn gần', 'Proximal convoluted tubule', 'Cụm 2 · Ống thận', 'Tái hấp thụ mạnh nhất: gần như toàn bộ glucose, axit amin và khoảng 65% nước, Na⁺ của dịch lọc.', 'Tế bào khối vuông có diềm bàn chải (vi nhung mao) tăng diện tích hấp thụ, nhiều ti thể cung cấp năng lượng cho các bơm.', {'Dài': 'khoảng 14 mm', 'Tái hấp thụ': 'khoảng 65% nước và Na⁺, ~100% glucose (ước tính)'}, 'Ống lượn gần — vi nhung mao, tái hấp thụ mạnh nhất'),
+    vnm: I('Vi nhung mao (mặt cắt ống lượn gần)', 'Brush border', 'Cụm 2 · Ống thận', 'Hàng nghìn nếp nhô li ti trên mặt tế bào hướng vào lòng ống, tăng diện tích tiếp xúc với dịch lọc.', 'Mặt cắt ngang ống lượn gần: vòng tế bào (chấm tím là nhân), lòng ống ở giữa.', {'Tăng diện tích': 'khoảng 20–40 lần (ước tính)'}, 'Vi nhung mao — tăng diện tích hấp thụ'),
+    henleXuong: I('Quai Henle – nhánh xuống', 'Descending limb', 'Cụm 2 · Ống thận', 'Thấm nước nhưng ít thấm muối: nước bị mô kẽ mặn của tủy hút ra ngoài.', 'Thành mỏng, cắm sâu xuống tủy thận rồi vòng chữ U.', {'Thấm nước': 'cao (có aquaporin-1)'}, 'Nhánh xuống quai Henle — thấm nước, rút nước ra'),
+    henleLen: I('Quai Henle – nhánh lên', 'Ascending limb', 'Cụm 2 · Ống thận', 'Không thấm nước, bơm NaCl ra mô kẽ — tạo và giữ môi trường ưu trương trong tủy.', 'Đoạn dưới mỏng, đoạn trên dày có bơm Na⁺–K⁺–2Cl⁻; chạm vào tiểu thể thận ở vết đặc (macula densa).', {'Thấm nước': 'gần như không', 'Cơ chế': 'nhân nồng độ ngược dòng'}, 'Nhánh lên quai Henle — bơm muối, không thấm nước'),
+    olx: I('Ống lượn xa', 'Distal convoluted tubule', 'Cụm 2 · Ống thận', 'Tinh chỉnh ion và pH: tái hấp thụ Na⁺, Ca²⁺ theo nhu cầu, bài tiết H⁺, K⁺ trước khi đổ vào ống góp.', 'Chịu tác động của aldosteron (giữ Na⁺, thải K⁺) và hormone tuyến cận giáp (giữ Ca²⁺).', {'Dài': 'khoảng 5 mm'}, 'Ống lượn xa — tinh chỉnh ion và pH'),
+    mmqo: I('Mạng mao mạch quanh ống', 'Peritubular capillaries', 'Mạch quanh ống', 'Mạng mao mạch áp suất thấp ôm quanh ống thận: nhận lại chất được tái hấp thụ và nhả chất cần bài tiết vào ống.', 'Xuất phát từ tiểu động mạch đi; máu đổi dần từ động mạch sang tĩnh mạch rồi về tĩnh mạch thận.', {'Áp suất': 'thấp, khoảng 10–20 mmHg (ước tính)'}, 'Mao mạch quanh ống — nhận lại chất tái hấp thụ'),
+    vasa: I('Mao mạch thẳng (vasa recta)', 'Vasa recta', 'Mạch quanh ống', 'Quai mao mạch chữ U chạy song song quai Henle, mang đi nước đã hấp thụ mà không rửa trôi muối của tủy.', 'Dòng máu đi xuống và đi lên ngược chiều (trao đổi ngược dòng).', {'Lưu lượng': 'chỉ khoảng 1–2% máu qua thận (ước tính)'}, 'Mao mạch thẳng — bao quanh quai Henle'),
+    ongGop: I('Ống góp', 'Collecting duct', 'Cụm 3 · Ống góp', 'Nhận dịch từ nhiều nephron, đi xuyên tháp thận xuống nhú thận. ADH mở kênh aquaporin để thu hồi nước, cô đặc nước tiểu.',
+      'Khi thiếu nước: ADH cao → nhiều aquaporin-2 cắm lên màng → nước bị mô kẽ mặn hút ra → nước tiểu ít, đặc. Khi thừa nước: ADH thấp → nước tiểu nhiều, loãng.', {'Nhận dịch từ': 'khoảng 6–8 nephron mỗi ống (ước tính)', 'Nước tiểu': 'khoảng 50–1200 mOsm/kg tuỳ ADH'}, 'Ống góp — ADH mở aquaporin, cô đặc nước tiểu'),
+  };
+  const CL = {tdmDen: 1, cauThan: 1, tdmDi: 1, bowman: 1, podo: 1, olg: 2, vnm: 2, henleXuong: 2, henleLen: 2, olx: 2, mmqo: 3, vasa: 3, ongGop: 4, vungVo: 0, vungTuy: 0};
+  const SW = {tdmDen: '#e0574b', cauThan: '#e2564a', tdmDi: '#e0574b', bowman: '#a993d6', podo: '#c7b1ea', olg: '#f3c67e', vnm: '#e5a75a', henleXuong: '#9fcde6', henleLen: '#bfa9e3', olx: '#9fd5b2', mmqo: '#b84a52', vasa: '#a03a48', ongGop: '#efb25f', vungVo: '#f9e2d8', vungTuy: '#f0ccd0'};
+  N.mesh.vungVo = [vo]; N.mesh.vungTuy = [tu];
+  for (const id of Object.keys(INFO)) {
+    const objs = N.mesh[id]; if (!objs) continue;
+    const p = new Part(id, INFO[id], objs[0]); p.collect(); p.add(...objs.slice(1)); p.layer = CL[id]; p.sw = SW[id];
+    if (id === 'vungVo' || id === 'vungTuy' || id === 'bowman') p.shell = true;
+    CH2.parts.push(p);
+  }
+  CH2.byId = Object.fromEntries(CH2.parts.map((p) => [p.id, p]));
+  const B = CH2.byId, lab = (part, parent, pos, opt = {}) => makeLabel(parent, pos, part.info.ten, {part, ch: 1, ...opt});
+  lab(B.vungVo, bg, [-9.6, 11.2, -3.3], {pri: -1}); lab(B.vungTuy, bg, [-9.6, -3.4, -3.3], {pri: -1});
+  lab(B.tdmDen, N.A, NC.aff.getPointAt(.3).toArray(), {pri: 1});
+  lab(B.tdmDi, N.A, NC.eff.getPointAt(.7).toArray(), {pri: 1});
+  lab(B.cauThan, N.A, NG.clone().add(new V3(-.3, -.4, .9)).toArray(), {pri: 2});
+  lab(B.bowman, N.A, NG.clone().add(new V3(-1.3, -1.2, .3)).toArray(), {pri: 1});
+  lab(B.podo, N.A, NC.glom.getPointAt(.5).toArray());
+  lab(B.olg, N.B, NC.pct.getPointAt(.35).toArray(), {pri: 2});
+  if (N.vnmG) lab(B.vnm, N.vnmG, [0, -1.15, 0]);
+  lab(B.henleXuong, N.B, NC.desc.getPointAt(.25).toArray(), {pri: 1});
+  lab(B.henleLen, N.B, NC.asc.getPointAt(.3).toArray(), {pri: 1});
+  lab(B.olx, N.B, NC.dct.getPointAt(.55).toArray(), {pri: 2});
+  lab(B.mmqo, N.Cap, NC.cap.getPointAt(.08).toArray());
+  lab(B.vasa, N.Cap, NC.cap.getPointAt(.52).toArray());
+  lab(B.ongGop, N.C, NC.cd.getPointAt(.55).toArray(), {pri: 2});
+  CH2.tags = [
+    makeLabel(N.A, NG.clone().add(new V3(0, 2.6, 0)).toArray(), '<b>1</b>Tiểu thể thận', {grp: true, ch: 1, pri: -1, key: 'tA', onClick: () => APP.goStep(1)}),
+    makeLabel(N.C, [5.0, 11.4, 0], '<b>3</b>Ống góp', {grp: true, ch: 1, pri: -1, key: 'tC', onClick: () => APP.goStep(2)}),
+    makeLabel(N.Cap, [-7.6, 9.4, 1.7], '<b>⟳</b>Mạch quanh ống', {grp: true, ch: 1, pri: -1, key: 'tCap', onClick: () => APP.goStep(3)}),
+  ];
+  CH2.layers = [
+    {n: 1, ten: 'Tiểu thể thận', mo: 'Cầu thận + bao Bowman, tiểu động mạch đến – đi'},
+    {n: 2, ten: 'Ống góp', mo: 'Nhận dịch từ nhiều nephron, chịu tác động ADH'},
+    {n: 3, ten: 'Mạch quanh ống', mo: 'Tách mao mạch khỏi ống thận để lộ ống lượn, quai Henle'},
+  ];
+  CH2.groupNames = {1: 'Cụm 1 · Tiểu thể thận', 2: 'Cụm 2 · Ống thận', 3: 'Mạch quanh ống', 4: 'Cụm 3 · Ống góp', 0: 'Bối cảnh'};
+}
+CH2.explode = function (E) {
+  const p = (k) => ease(clamp(E * 3 - (k - 1))), N = this.N;
+  const a = p(1), c = p(2), d = p(3);
+  N.A.position.set(-4.6 * a, 4.4 * a, .8 * a);
+  N.C.position.set(6.2 * c, 0, 0);
+  N.Cap.position.set(-2.6 * d, -.6 * d, -6.5 * d);
+  N.B.position.set(0, 0, 1.2 * d);
+  this.bgM.forEach((m) => { m.opacity = .55 * (1 - .85 * d); });
+};
+CH2.anim = function () {};
+CH2.focusN = () => Math.round(CH2.E * 3);
+CH2.steps = [
+  'Phóng to ranh giới vỏ – tủy: một <em>nephron</em> — đơn vị lọc nhỏ nhất của thận',
+  'Cụm 1 — <em>tiểu thể thận</em>: cầu thận áp suất cao nằm trong bao Bowman',
+  'Cụm 3 — <em>ống góp</em> nhận dịch từ nhiều nephron, đi xuyên tháp xuống nhú thận',
+  'Tách <em>mạch quanh ống</em>: lộ ống lượn gần, quai Henle chữ U và ống lượn xa'];
+CH2.camFor = function (n) {
+  if (n <= 0) return {tgt: new V3(-.8, -.6, 0), dir: new V3(.22, .1, 1), r: 15};
+  if (n === 1) return {tgt: new V3(-3.4, 2.4, 0), dir: new V3(.22, .1, 1), r: 16};
+  if (n === 2) return {tgt: new V3(.6, .6, 0), dir: new V3(.2, .1, 1), r: 17};
+  return {tgt: new V3(-1.2, .6, -2.6), dir: new V3(.78, .28, 1), r: 19.5};
+};
+CH2.labelsWant = function (r, n) {
+  const p = r.part;
+  if (!p) return (r.key === 'tA' && n >= 1) || (r.key === 'tC' && n >= 2) || (r.key === 'tCap' && n >= 3);
+  if (n === 0) return ['vungVo', 'vungTuy', 'cauThan', 'olg', 'henleXuong', 'henleLen', 'olx', 'ongGop'].includes(p.id);
+  if (n === 1) return ['tdmDen', 'tdmDi', 'cauThan', 'bowman', 'podo', 'olg'].includes(p.id);
+  if (n === 2) return ['ongGop', 'olg', 'vnm', 'olx', 'henleLen', 'cauThan'].includes(p.id);
+  return ['mmqo', 'vasa', 'olg', 'henleXuong', 'henleLen', 'olx'].includes(p.id);
+};
+CH2.content = () => ({
+  p: 'Mỗi thận có khoảng một triệu nephron. Máu vào tiểu thể thận để lọc; dịch lọc chảy qua ống lượn gần → quai Henle → ống lượn xa → ống góp, được mạng mao mạch quanh ống thu hồi chất cần giữ. Tháo nephron thành ba cụm rồi lắp lại.',
+  kv: {'Số nephron mỗi thận': 'khoảng 1 triệu', 'Chiều dài một nephron': 'khoảng 3–5 cm (duỗi thẳng)', 'Đường kính tiểu thể': 'khoảng 0,2 mm', 'Tổng diện tích lọc': 'khoảng 1,5 m² (ước tính)', 'Số cụm bóc tách': '3 cụm + mạch quanh ống'},
+});
+
+// =====================================================================
+// CHƯƠNG 3 — QUY TRÌNH TẠO NƯỚC TIỂU (dòng chảy chạy theo thời gian mô hình u, chu kỳ 30 s)
+// =====================================================================
+const CH3 = {key: 'flow', tag: 'Chương 3 · Lọc – tái hấp thụ – bài tiết', title: 'Quy trình tạo nước tiểu', chip: 'Tạo nước tiểu',
+  group: new THREE.Group(), parts: [], E: 0, Et: 0, stage: -1, u: 0, CYC: 30, T: 0, minD: 4, adh: true};
+scene.add(CH3.group); CH3.group.visible = false;
+{
+  const G = CH3.group, V = (x, y, z = 0) => new V3(x, y, z);
+  const N = buildNephron({glass: true}); G.add(N.root); CH3.N = N;
+  const reg = {}; const R = (id, o) => { (reg[id] ||= []).push(o); return o; };
+  for (const [id, arr] of Object.entries(N.mesh)) arr.forEach((o) => R(id, o));
+  // --- aquaporin trên ống góp ---
+  const aqG = new THREE.CylinderGeometry(.09, .09, .34, 10); aqG.rotateZ(Math.PI / 2);
+  const aqM = std('#4f93dc', {roughness: .35, emissive: '#1d4f8f', emissiveIntensity: .35});
+  const aqs = [];
+  for (let i = 0; i < 9; i++) { const u = .2 + i * .085; NC.cd.getPointAt(u, _v); const r = lerp(.5, .7, u); const a = mesh(aqG, aqM, [_v.x + r, _v.y, _v.z + (i % 2 ? .25 : -.25)], N.C); aqs.push(a); R('aqp', a); }
+  CH3.aqs = aqs; CH3.aqM = aqM;
+  // --- đường đào thải thu nhỏ ---
+  const tract = new THREE.Group(); G.add(tract); CH3.tract = tract;
+  const KM = {surf: std('#d98a7c', {roughness: .5, side: THREE.DoubleSide}), cortex: std('#efb7a6', {roughness: .62, side: THREE.DoubleSide}), medulla: std('#ffffff', {map: stripeTex, roughness: .6, side: THREE.DoubleSide}), papilla: std('#b9606e'), sinus: std('#f3dc9c', {roughness: .7, side: THREE.DoubleSide})};
+  const kg = new THREE.Group(); kg.position.set(15.2, 7.2, 0); kg.scale.setScalar(.62); kg.rotation.z = .2; tract.add(kg);
+  const kh = buildKidneyHalf(KM); kg.add(kh.g);
+  [kh.bowl, kh.cap, kh.fat, kh.pyr, kh.pap].forEach((o) => R('than', o));
+  const cg = collectingGeo();
+  R('than', mesh(cg.minor, tra('#f1d97a', .85, {side: THREE.DoubleSide}), null, kg)); R('than', mesh(cg.major, tra('#ecc65a', .85, {side: THREE.DoubleSide}), null, kg)); R('than', mesh(cg.pelvis, tra('#e7b84a', .85, {side: THREE.DoubleSide}), null, kg));
+  // ô đánh dấu vị trí nephron trong vỏ thận + đường chỉ phóng to
+  const mk = mesh(new THREE.BoxGeometry(.9, .9, .15), std('#d6456f', {roughness: .5, transparent: true, opacity: .8}), [1.75, 2.5, .1], kg); mk.userData.noPick = true;
+  kg.updateMatrixWorld(true);
+  const mkW = kg.localToWorld(V(1.75, 2.5, .1));
+  const dash = new THREE.LineDashedMaterial({color: '#d6456f', dashSize: .35, gapSize: .25, transparent: true, opacity: .55});
+  for (const p of [V(8.6, 12.4, 0), V(8.6, -13.8, 0)]) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([p, mkW]), dash); l.computeLineDistances(); l.userData.noPick = true; tract.add(l); }
+  const hil = kg.localToWorld(cg.exit.clone());
+  // bàng quang (thành trước trong suốt để thấy nước tiểu)
+  const BM = {det: std('#ffffff', {map: detrusorTex, roughness: .55, side: THREE.DoubleSide}), detF: ghost('#e07f86', .7), muc: std('#f4c4c6', {roughness: .7, side: THREE.DoubleSide}), mucF: tra('#f4c4c6', .1, {side: THREE.DoubleSide}),
+    rim: std('#e7a2a3', {roughness: .6, side: THREE.DoubleSide}), trig: std('#f7d9d3', {roughness: .5, side: THREE.DoubleSide}), ori: std('#9b4b5a')};
+  const bq = buildBladder(BM); bq.g.position.set(16.6, -7.2, 0); bq.g.scale.setScalar(.62); tract.add(bq.g); CH3.bq = bq;
+  R('bangQuang', bq.bOut); R('bangQuang', bq.fOut); R('bangQuang', bq.bRim); R('bangQuang', bq.fRim); R('bangQuang', bq.bIn); R('bangQuang', bq.fIn); R('bangQuang', bq.trig); bq.oriM.forEach((o) => R('bangQuang', o));
+  const fillG = new THREE.LatheGeometry(BQ_IN.map((p) => new V2(Math.max(.001, p.x * .97), p.y)), 48); fillG.translate(0, 3.72, 0);
+  const fillM = tra('#e0a33a', .62, {roughness: .2, emissive: '#6b4300', emissiveIntensity: .12});
+  const fill = mesh(fillG, fillM, [0, -3.72, 0], bq.g); R('nuocTieu', fill); CH3.fill = fill; CH3.fillM = fillM;
+  const bl = (x, y, z = 0) => bq.g.localToWorld(V(x, y, z));
+  bq.g.updateMatrixWorld(true);
+  const urPts = [hil.clone(), hil.clone().add(V(-.45, -1.4, -.2)), V(13.3, 1.2, -.6), V(13.2, -2.4, -1.0), bl(-3.75, 2.6, -3.3), bl(-2.75, 1.1, -3.25), bl(-2.0, -.3, -3.0), bl(-1.38, -1.55, -2.7)];
+  const urC = path(urPts); CH3.urC = urC;
+  R('nieuQuan', mesh(new THREE.TubeGeometry(urC, 100, .2, 10), tra('#e9b9a6', .55, {roughness: .4}), null, tract));
+  const uthL = [V(0, -3.95), V(0, -6), V(0, -8.2, .35), V(0, -10.5, .9)];
+  const uthC = path(uthL.map((p) => bl(p.x, p.y, p.z))); CH3.uthC = uthC;
+  R('nieuDao', mesh(new THREE.TubeGeometry(uthC, 40, .2, 10), tra('#eebcbf', .55), null, tract));
+  const s1 = mesh(new THREE.TorusGeometry(.6, .22, 12, 32), std('#d9a6c6', {roughness: .5}), [0, -4.45, 0], bq.g); s1.rotation.x = Math.PI / 2; R('coThatTrong', s1);
+  const s2 = mesh(new THREE.TorusGeometry(.66, .3, 12, 32), std('#b6555f', {roughness: .5}), [0, -6.6, .07], bq.g); s2.rotation.x = Math.PI / 2; R('coThatNgoai', s2);
+  CH3.sph = [s1, s2];
+  // tủy sống và đường thần kinh
+  const cord = mesh(new THREE.CylinderGeometry(.55, .55, 7.5, 24), std('#f2e2b0', {roughness: .55}), [23.2, -3.6, -1.2], tract); R('tuySong', cord);
+  const cordSeg = mesh(new THREE.CylinderGeometry(.62, .62, 1.6, 24), std('#e9c46a', {roughness: .5}), [23.2, -5.4, -1.2], tract); R('tuySong', cordSeg);
+  const sens = path([bl(3.7, .6, 0), V(20.3, -4.4, -.6), V(22.6, -5.2, -1.1)]), up = path([V(23.2, -4.6, -.6), V(23.2, 0, -.6), V(23.2, 3.6, -.6)]),
+    mot = path([V(22.6, -5.8, -1.1), V(20.5, -8.4, -.6), bl(3.1, -2.2, .6)]), mot2 = path([V(22.6, -6.0, -1.1), V(20.8, -10.4, -.4), bl(.8, -6.6, .4)]);
+  CH3.nerves = {sens, up, mot, mot2};
+  const nm = (c, col) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(c.getPoints(40)), new THREE.LineDashedMaterial({color: col, dashSize: .3, gapSize: .2})); l.computeLineDistances(); l.userData.noPick = true; tract.add(l); return l; };
+  R('thanKinh', nm(sens, '#c99a2e')); R('thanKinh', nm(up, '#c99a2e')); R('thanKinh', nm(mot, '#c75b8a')); R('thanKinh', nm(mot2, '#c75b8a'));
+  // dây thần kinh cũng cần lưới để bấm chọn
+  const nervTube = mesh(mergeG([sens, up, mot, mot2].map((c) => new THREE.TubeGeometry(c, 30, .06, 5))), std('#d8b45a', {roughness: .5}), null, tract); R('thanKinh', nervTube);
+
+  // ---------- hạt dòng chảy ----------
+  const sph = new THREE.SphereGeometry(1, 10, 8), pm = () => new THREE.MeshStandardMaterial({roughness: .35, metalness: 0, emissive: '#000000'});
+  const nearest = (p, curves) => { let best = null, bd = 1e9; for (const c of curves) for (let i = 0; i <= 160; i++) { c.getPointAt(i / 160, _v2); const d = _v2.distanceToSquared(p); if (d < bd) { bd = d; best = _v2.clone(); } } return best; };
+  const capCurves = [NC.cap, path(capLoop(NP.loopsPCT[0], 2.6, 1.7, 1.75, 0), true), path(capLoop(NP.loopsPCT[0].clone().add(V(-.3, .2, 0)), 2.4, 1.5, -1.75, 1.2), true), path(capLoop(NP.loopsDCT[0], 1.9, 1.7, 1.6, .5), true)];
+  const vasaC = [path(NP.cap.slice(10, 17)), path([V(-2.0, .5, -.9), V(-1.95, -6, -.9), V(-1.8, -12.2, -.9), V(-.45, -13.0, -.9), V(.95, -12.1, -.9), V(1.1, -6, -.9), V(1.2, .5, -.9)])];
+  const hop = (a, b, lift = .35) => { const m = a.clone().lerp(b, .5); m.z += lift; return path([a, m, b]); };
+  const capCol = grad([[0, FLOW.art], [.35, FLOW.art.clone().lerp(FLOW.ven, .35)], [1, FLOW.ven]]);
+  const tubCol = (t, o) => { const s = NC.tubSeg; const k = t < s[1][0] ? .0 + .12 * t / s[1][0] : t < s[2][0] ? .12 + .18 * (t - s[1][0]) / (s[2][0] - s[1][0]) : t < s[3][0] ? .3 + .1 * (t - s[2][0]) / (s[3][0] - s[2][0]) : .4 + .15 * (t - s[3][0]) / (1 - s[3][0]); return o.copy(FLOW.fil).lerp(FLOW.uri, k); };
+  CH3.flows = {};
+  CH3.flows.blood = new Flow(N.root, sph, pm(), [
+    {curve: NC.bloodA, n: 46, speed: 2.4, color: FLOW.art, size: .13, flat: .55},
+    {curve: NC.bloodA, n: 6, speed: 2.4, color: FLOW.prot, size: .19, phase: .037},
+    {curve: NC.cap, n: 70, speed: 1.9, col: capCol, size: .1, flat: .55},
+    {curve: NC.capCD, n: 14, speed: 1.6, col: (t, o) => o.copy(FLOW.art).lerp(FLOW.ven, .45 + t * .5), size: .09, flat: .55},
+  ]);
+  // siêu lọc: từ mao mạch cầu thận ra khoang Bowman rồi về cực niệu
+  const filT = [];
+  for (let i = 0; i < 16; i++) {
+    const a = NC.glom.getPointAt(.08 + i * .052), d = a.clone().sub(NG).normalize(), b = NG.clone().addScaledVector(d, NBR - .25);
+    const c = NG.clone().lerp(NP.UP, .85).addScaledVector(d, .3);
+    filT.push({curve: path([a, b, c, NP.UP]), n: 1, speed: .9, color: FLOW.fil, size: .09, phase: i / 16, fadeEnds: true});
+  }
+  CH3.flows.filt = new Flow(N.root, sph, pm(), filT);
+  CH3.flows.tub = new Flow(N.root, sph, pm(), [{curve: NC.tub, n: 95, speed: 2.0, col: tubCol, size: .11}]);
+  CH3.flows.cd = new Flow(N.root, sph, pm(), [{curve: NC.cd, n: 20, speed: 1.4, col: (t, o) => o.copy(FLOW.fil).lerp(FLOW.uri, CH3.adh ? .6 + .4 * t : .45 + .1 * t), size: .14}]);
+  // tái hấp thụ
+  const reT = [], types = [FLOW.glu, FLOW.h2o, FLOW.na, FLOW.h2o, FLOW.glu, FLOW.h2o];
+  for (let i = 0; i < 18; i++) { const a = NC.pct.getPointAt(.06 + i * .05); reT.push({curve: hop(a, nearest(a, capCurves)), n: 1, speed: .55, color: types[i % 6], size: .1, phase: i * .37, fadeEnds: true, seg: 'pct'}); }
+  for (let i = 0; i < 7; i++) { const a = NC.desc.getPointAt(.12 + i * .1); reT.push({curve: hop(a, nearest(a, vasaC), .2), n: 1, speed: .5, color: FLOW.h2o, size: .1, phase: i * .29, fadeEnds: true, seg: 'desc'}); }
+  for (let i = 0; i < 7; i++) { const a = NC.asc.getPointAt(.05 + i * .085); reT.push({curve: hop(a, nearest(a, vasaC.concat([NC.cap])), .2), n: 1, speed: .5, color: FLOW.na, size: .1, phase: i * .31, fadeEnds: true, seg: 'asc'}); }
+  for (let i = 0; i < 5; i++) { const a = NC.dct.getPointAt(.1 + i * .18); reT.push({curve: hop(a, nearest(a, capCurves)), n: 1, speed: .5, color: FLOW.na, size: .09, phase: i * .41, fadeEnds: true, seg: 'dct'}); }
+  CH3.flows.reab = new Flow(N.root, sph, pm(), reT);
+  // bài tiết: từ mao mạch vào ống lượn xa, ống góp
+  const seT = [];
+  for (let i = 0; i < 7; i++) { const b = NC.dct.getPointAt(.08 + i * .13); seT.push({curve: hop(nearest(b, capCurves), b), n: 1, speed: .5, color: FLOW.sec, size: .1, phase: i * .33, fadeEnds: true}); }
+  for (let i = 0; i < 6; i++) { const b = NC.cd.getPointAt(.18 + i * .13); seT.push({curve: hop(nearest(b, [NC.capCD]), b, .25), n: 1, speed: .5, color: FLOW.sec, size: .1, phase: i * .27, fadeEnds: true}); }
+  CH3.flows.sec = new Flow(N.root, sph, pm(), seT);
+  // ADH: nước ra khỏi ống góp qua aquaporin
+  const adT = aqs.map((a, i) => ({curve: hop(a.position.clone(), nearest(a.position, [NC.capCD]), .3), n: 1, speed: .55, color: FLOW.h2o, size: .1, phase: i * .23, fadeEnds: true}));
+  CH3.flows.adh = new Flow(N.C, sph, pm(), adT);
+  // đường đào thải
+  const pelC = path([kg.localToWorld(V(KS.cx + .2, .1, .2)), kg.localToWorld(V(KS.cx - .4, -.4, .2)), hil.clone()]);
+  CH3.flows.ur = new Flow(tract, sph, pm(), [{curve: urC, n: 7, speed: 1.5, color: FLOW.uri, size: .16}, {curve: pelC, n: 3, speed: .6, color: FLOW.uri, size: .14}]);
+  CH3.flows.void = new Flow(tract, sph, pm(), [{curve: uthC, n: 14, speed: 4.5, color: FLOW.uri, size: .16}]);
+  CH3.flows.nerve = new Flow(tract, sph, pm(), [{curve: sens, n: 4, speed: 4, color: C3('#e6b422'), size: .14}, {curve: up, n: 3, speed: 4, color: C3('#e6b422'), size: .14}]);
+  CH3.flows.motor = new Flow(tract, sph, pm(), [{curve: mot, n: 4, speed: 4, color: C3('#d6456f'), size: .14}, {curve: mot2, n: 4, speed: 4, color: C3('#d6456f'), size: .14}]);
+  const ringM = std('#d77a72', {roughness: .5}); CH3.peri = mesh(new THREE.TorusGeometry(.24, .09, 8, 18), ringM, null, tract); R('nieuQuan', CH3.peri);
+
+  // ---------- bộ phận ----------
+  const i2 = (id) => CH2.byId[id].info;
+  const INFO = {
+    tdmDen: i2('tdmDen'), cauThan: i2('cauThan'), tdmDi: i2('tdmDi'), bowman: i2('bowman'), olg: i2('olg'), henleXuong: i2('henleXuong'), henleLen: i2('henleLen'), olx: i2('olx'), mmqo: i2('mmqo'), vasa: i2('vasa'), ongGop: i2('ongGop'),
+    aqp: I('Kênh aquaporin-2', 'Aquaporin-2 (AQP2)', 'Ống góp · ADH', 'Kênh nước trên màng tế bào ống góp. ADH làm tế bào cắm thêm kênh lên màng → nước đi theo mô kẽ mặn trở về máu.', 'Khi ADH thấp, các kênh được thu vào trong tế bào: ống góp gần như không thấm nước, nước tiểu loãng.', {'ADH cao': 'nhiều kênh mở → nước tiểu ít, đặc', 'ADH thấp': 'kênh đóng → nước tiểu nhiều, loãng'}, 'Aquaporin — kênh nước do ADH mở'),
+    than: I('Thận (thu nhỏ, bổ dọc)', 'Kidney', 'Đường đào thải', 'Ô hồng đánh dấu nơi nephron bên trái nằm trong vỏ thận. Nước tiểu chính thức từ nhú thận chảy vào đài, bể thận.', '', {'Nước tiểu tạo ra': 'khoảng 1–1,5 lít/ngày (hai thận, ước tính)'}, 'Thận — nước tiểu từ nhú thận vào đài và bể thận'),
+    nieuQuan: CH1.byId.nieuquan.info,
+    bangQuang: I('Bàng quang', 'Urinary bladder', 'Đường đào thải', 'Túi cơ rỗng chứa nước tiểu; thành giãn ra khi đầy. Khi căng, thụ thể căng gửi tín hiệu về tủy sống và não.', 'Cơ chóp bàng quang co khi đi tiểu; niêm mạc gấp nếp duỗi phẳng khi căng.', {'Dung tích': 'khoảng 300–500 ml', 'Buồn tiểu': 'thường từ khoảng 150–300 ml'}, 'Bàng quang — chứa nước tiểu, căng thì báo về não'),
+    nuocTieu: I('Nước tiểu trong bàng quang', 'Urine', 'Đường đào thải', 'Nước tiểu chính thức: nước, ure, creatinin, muối, H⁺, K⁺, chất chuyển hóa thuốc. Không có glucose, protein, tế bào máu khi bình thường.', 'Màu vàng hổ phách do sắc tố urobilin; càng đặc (ADH cao) càng sẫm.', {'Lượng/ngày': 'khoảng 1–1,5 lít (ước tính)', 'Ure': 'khoảng 20–30 g/ngày (ước tính)'}, 'Nước tiểu chính thức — vàng hổ phách'),
+    nieuDao: CH1.byId.nieuDao.info, coThatTrong: CH1.byId.coThatTrong.info, coThatNgoai: CH1.byId.coThatNgoai.info,
+    tuySong: I('Tủy sống (đoạn cùng S2–S4)', 'Sacral spinal cord', 'Thần kinh', 'Trung tâm phản xạ đi tiểu: nhận tín hiệu căng từ bàng quang, chuyển lên não và phát lệnh co cơ chóp, mở cơ thắt.', 'Não (trung tâm cầu não) quyết định cho phép hay nhịn; cơ thắt ngoài do ý muốn điều khiển.', {}, 'Tủy sống — trung tâm phản xạ đi tiểu'),
+    thanKinh: I('Đường thần kinh', 'Pelvic & pudendal nerves', 'Thần kinh', 'Vàng: tín hiệu căng từ bàng quang về tủy sống và não. Hồng: lệnh vận động co cơ chóp và giãn cơ thắt.', 'Thần kinh chậu (phó giao cảm) làm co cơ chóp; thần kinh thẹn điều khiển cơ thắt ngoài.', {}, 'Đường thần kinh — báo căng và ra lệnh đi tiểu'),
+  };
+  const SW = {tdmDen: '#e0574b', cauThan: '#e2564a', tdmDi: '#e0574b', bowman: '#a993d6', olg: '#f3c67e', henleXuong: '#9fcde6', henleLen: '#bfa9e3', olx: '#9fd5b2', mmqo: '#b84a52', vasa: '#a03a48', ongGop: '#efb25f', aqp: '#4f93dc', than: '#d98a7c', nieuQuan: '#e9b9a6', bangQuang: '#e59a9c', nuocTieu: '#e0a33a', nieuDao: '#eebcbf', coThatTrong: '#d9a6c6', coThatNgoai: '#b6555f', tuySong: '#e9c46a', thanKinh: '#d8b45a'};
+  const GR = {tdmDen: 1, cauThan: 1, tdmDi: 1, bowman: 1, olg: 2, henleXuong: 2, henleLen: 2, olx: 2, mmqo: 3, vasa: 3, ongGop: 4, aqp: 4, than: 5, nieuQuan: 5, bangQuang: 5, nuocTieu: 5, nieuDao: 5, coThatTrong: 5, coThatNgoai: 5, tuySong: 6, thanKinh: 6};
+  for (const id of Object.keys(INFO)) {
+    const objs = reg[id]; if (!objs) continue;
+    const p = new Part(id, INFO[id], objs[0]); p.collect(); p.add(...objs.slice(1)); p.layer = GR[id]; p.sw = SW[id];
+    if (id === 'bowman') p.shell = true;
+    CH3.parts.push(p);
+  }
+  CH3.byId = Object.fromEntries(CH3.parts.map((p) => [p.id, p]));
+  CH3.groupNames = {1: 'Tiểu thể thận', 2: 'Ống thận', 3: 'Mạch quanh ống', 4: 'Ống góp', 5: 'Đường đào thải', 6: 'Thần kinh'};
+  const B = CH3.byId, lab = (part, parent, pos, opt = {}) => makeLabel(parent, pos, part.info.ten, {part, ch: 2, ...opt});
+  lab(B.tdmDen, N.A, NC.aff.getPointAt(.25).toArray(), {st: [-1, 0]});
+  lab(B.tdmDi, N.A, NC.eff.getPointAt(.75).toArray(), {st: [0]});
+  lab(B.cauThan, N.A, NG.clone().add(V(-.5, -.3, .8)).toArray(), {pri: 2, st: [-1, 0]});
+  lab(B.bowman, N.A, NG.clone().add(V(-1.25, -1.25, .3)).toArray(), {st: [0]});
+  lab(B.olg, N.B, NC.pct.getPointAt(.4).toArray(), {pri: 1, st: [-1, 1]});
+  lab(B.henleXuong, N.B, NC.desc.getPointAt(.3).toArray(), {st: [1]});
+  lab(B.henleLen, N.B, NC.asc.getPointAt(.25).toArray(), {st: [1]});
+  lab(B.olx, N.B, NC.dct.getPointAt(.55).toArray(), {st: [1, 2]});
+  lab(B.mmqo, N.Cap, NC.cap.getPointAt(.06).toArray(), {st: [1]});
+  lab(B.vasa, N.Cap, NC.cap.getPointAt(.55).toArray(), {st: [1]});
+  lab(B.ongGop, N.C, NC.cd.getPointAt(.12).toArray(), {pri: 1, st: [-1, 2]});
+  lab(B.aqp, N.C, aqs[5].position.toArray(), {st: [2]});
+  lab(B.than, kg, [0, -KID.b - .6, 0], {st: [-1, 2]});
+  lab(B.nieuQuan, tract, urC.getPointAt(.4).toArray(), {st: [-1, 2]});
+  lab(B.bangQuang, bq.g, [3.8, 1.4, 0], {pri: 1, st: [-1, 2]});
+  lab(B.nuocTieu, bq.g, [-.5, -1.0, 1.2], {st: [2]});
+  lab(B.coThatTrong, bq.g, [-.9, -4.45, 0], {st: [2]});
+  lab(B.coThatNgoai, bq.g, [1.1, -6.6, 0], {st: [2]});
+  lab(B.nieuDao, tract, uthC.getPointAt(.85).toArray(), {st: [2]});
+  lab(B.tuySong, tract, [23.2, -6.4, -1.2], {st: [-1, 2]});
+  CH3.brain = makeLabel(tract, [23.2, 3.8, -.6], '<b>↑</b>Về não: cho phép hay nhịn', {grp: true, ch: 2, pri: -1, key: 'brain'});
+  CH3.zone = makeLabel(N.root, [-3.5, 13.6, 0], '<b>🔍</b>Một nephron (phóng to)', {grp: true, ch: 2, pri: -1, key: 'zone'});
+  LBL.filter((r) => r.ch === 2).forEach((r) => { r.st = r.st || null; });
+  // gắn danh sách giai đoạn cho mỗi nhãn
+  CH3.lblSt = new Map();
+  const stOf = {tdmDen: [-1, 0], tdmDi: [0], cauThan: [-1, 0], bowman: [0], olg: [-1, 1], henleXuong: [1], henleLen: [1], olx: [1, 2], mmqo: [1], vasa: [1], ongGop: [-1, 2], aqp: [2], than: [-1, 2], nieuQuan: [-1, 2], bangQuang: [-1, 2], nuocTieu: [2], coThatTrong: [2], coThatNgoai: [2], nieuDao: [2], tuySong: [-1, 2]};
+  CH3.stOf = stOf;
+}
+// ---------- dòng thời gian ----------
+CH3.vol = (u) => (u < 24 ? 60 + 340 * u / 24 : u < 28 ? 10 + 390 * (1 - sstep((u - 24) / 4)) : 10 + 50 * (u - 28) / 2);
+CH3.voidK = (u) => (u >= 23.6 && u < 28.4 ? Math.min(1, (u - 23.6) / .6, (28.4 - u) / .6) : 0);
+CH3.stageOf = (u) => (u < 9 ? 0 : u < 18 ? 1 : 2);
+CH3.short = ['Siêu lọc tại cầu thận', 'Tái hấp thụ có chọn lọc', 'Bài tiết bổ sung, cô đặc', 'Tống xuất nước tiểu', 'Bàng quang chứa lại'];
+CH3.phaseIdx = (u) => (u < 9 ? 0 : u < 18 ? 1 : u < 24 ? 2 : u < 28 ? 3 : 4);
+CH3.stages = [
+  {ten: 'Siêu lọc tại cầu thận', mo: 'Áp suất cao đẩy nước, chất tan nhỏ vào bao Bowman; tế bào máu, protein ở lại', u: 0},
+  {ten: 'Tái hấp thụ có chọn lọc', mo: 'Mao mạch lấy lại glucose, axit amin, ~99% nước, ion thiết yếu', u: 9},
+  {ten: 'Bài tiết và đào thải', mo: 'Bơm thêm H⁺, K⁺, thuốc; ADH cô đặc; nước tiểu xuống bàng quang', u: 18},
+];
+CH3.subs = [
+  'Máu vào cầu thận qua <em>tiểu động mạch đến</em>; tiểu động mạch đi hẹp làm áp suất tăng, đẩy nước và chất tan nhỏ vào <em>bao Bowman</em>',
+  'Dọc ống thận, <em>mao mạch quanh ống</em> thu hồi glucose, axit amin, khoảng <em>99% nước</em> và ion thiết yếu',
+  'Ống lượn xa và ống góp <em>bài tiết thêm H⁺, K⁺, thuốc</em>; ADH mở aquaporin thu hồi nước — tạo nước tiểu chính thức',
+  'Bàng quang căng → tín hiệu về tủy sống và não; <em>cơ chóp co, hai cơ thắt giãn</em>, nước tiểu ra ngoài qua niệu đạo',
+  'Bàng quang rỗng, cơ thắt đóng lại; nước tiểu tiếp tục nhỏ giọt xuống theo <em>sóng nhu động</em> niệu quản',
+];
+CH3.run = function (dt, playing, speed) {
+  if (playing) {
+    this.T += dt * speed; this.u += dt * speed;
+    if (this.u >= this.CYC) this.u -= this.CYC;
+    if (this.stage >= 0) { const s = this.stageOf(this.u); if (s !== this.stage) { this.stage = s; this.stageChanged = true; } }
+  }
+  const u = this.u, T = this.T, st = this.stage, ph = this.phaseIdx(u), vk = this.voidK(u), V = this.vol(u);
+  const em = (k) => (st < 0 ? 1 : st === k ? 1.35 : .75);
+  const F = this.flows;
+  F.blood.update(T, 1); F.filt.update(T, em(0) * 1.1); F.tub.update(T, 1); F.cd.update(T, 1);
+  F.reab.update(T, em(1) * 1.15); F.sec.update(T, em(2) * 1.15);
+  F.adh.update(T, this.adh ? em(2) * 1.15 : 0);
+  F.ur.update(T, vk > .5 ? .6 : 1);
+  F.void.update(T, vk);
+  const sensOn = V > 220 || vk > 0 ? 1 : 0; F.nerve.update(T, sensOn); F.motor.update(T, vk);
+  // aquaporin mở / đóng theo ADH
+  const a = this.adh ? 1 : 0; this._aq = lerp(this._aq ?? a, a, Math.min(1, dt * 4));
+  this.aqs.forEach((m) => m.scale.set(.5 + .5 * this._aq, 1, 1));
+  this.aqM.color.set(this._aq > .5 ? '#4f93dc' : '#a9b4bf'); this.aqM.emissiveIntensity = .35 * this._aq;
+  // bàng quang: thể tích, co bóp, cơ thắt
+  const f = Math.cbrt(Math.max(.02, V / 420)), bq = this.bq;
+  this.fill.scale.set(f, f, f);
+  this.fillM.color.set(this.adh ? '#d9931f' : '#e6c25a');
+  const sw = .86 + .14 * f + vk * Math.sin(T * 9) * .006 - vk * .05;
+  bq.back.scale.setScalar(sw); bq.front.scale.setScalar(sw);
+  this.sph.forEach((s, i) => { const k = vk; s.scale.set(1 + .45 * k, 1 + .45 * k, 1 - .3 * k); });
+  // nhu động niệu quản
+  const pu = frac(T * .12), c = this.urC; c.getPointAt(pu, _v); this.peri.position.copy(_v); c.getTangentAt(pu, _v2); this.peri.lookAt(_v.clone().add(_v2)); this.peri.scale.setScalar(Math.min(1, pu * 12, (1 - pu) * 12));
+  // mở thành trước bàng quang theo thanh trượt
+  const e = ease(this.E); bq.front.position.set(0, -1.2 * e, 5.0 * e); bq.front.rotation.x = .4 * e;
+  this.tl = {u, ph, V, vk, st};
+};
+CH3.camFor = function (st) {
+  if (st === 0) return {tgt: new V3(-3.7, 7.3, 0), dir: new V3(.32, .16, 1), r: 4.4};
+  if (st === 1) return {tgt: new V3(-2.0, .4, 0), dir: new V3(.22, .1, 1), r: 10.5};
+  if (st === 2) return {tgt: new V3(12.4, -3.0, 0), dir: new V3(.14, .08, 1), r: 13.6};
+  return {tgt: new V3(8.2, -.6, 0), dir: new V3(.14, .07, 1), r: 19.2};
+};
+CH3.labelsWant = function (r, st) {
+  if (!r.part) return (r.key === 'brain' && (st === -1 || (st === 2 && this.tl && this.tl.V > 220))) || (r.key === 'zone' && st === -1);
+  const L = this.stOf[r.part.id]; if (!L || !L.includes(st)) return false;
+  if (st === 2) { const v = this.tl && this.tl.ph === 3; const VOID = ['bangQuang', 'coThatTrong', 'coThatNgoai', 'nieuDao', 'tuySong', 'ongGop']; return v ? VOID.includes(r.part.id) : !['coThatTrong', 'coThatNgoai', 'nieuDao'].includes(r.part.id); }
+  return true;
+};
+CH3.content = () => ({
+  p: 'Ba bước nối tiếp: siêu lọc ở cầu thận tạo nước tiểu đầu → tái hấp thụ có chọn lọc dọc ống thận → bài tiết bổ sung và cô đặc ở ống lượn xa, ống góp. Nước tiểu chính thức đi qua đài, bể thận, niệu quản xuống bàng quang. Thời gian mô hình được rút gọn.',
+  kv: {'Lưu lượng lọc (hai thận)': 'khoảng 125 ml/phút ≈ 180 lít/ngày', 'Nước được tái hấp thụ': 'khoảng 99%', 'Nước tiểu chính thức': 'khoảng 1–1,5 lít/ngày', 'Dung tích bàng quang': 'khoảng 300–500 ml'},
+});
+
+// =====================================================================
+// ĐIỀU KHIỂN, GIAO DIỆN, TOUR, VÒNG LẶP
+// =====================================================================
+const CHS = [CH1, CH2, CH3];
+CHS.forEach((C, i) => { C.idx = i; C.group.visible = i === 0; });
+const S = {ci: 0, sel: null, labels: true, rec: false, playing: false, speed: 1, dwell: 0, tour: null, subOverride: null, pendingCam: null, T: 0};
+APP.S = S; APP.CHS = CHS;
+const el = {content: $('#content'), lctl: $('#lctl'), plist: $('#plist'), chips: $('#chips'), play: $('#bPlay'), prev: $('#bPrev'), next: $('#bNext'), progIn: $('#progIn'), progFill: $('#progFill'), progLbl: $('#progLbl'),
+  chTag: $('#chTag'), chTitle: $('#chTitle'), chSub: $('#chSub'), sub: $('#subTx'), hud: $('#hud'), veil: $('#veil'), bLbl: $('#bLbl'), bRec: $('#bRec')};
+const cur = () => CHS[S.ci];
+const ASM_CAM = [{tgt: new V3(1.5, 7, 0), dir: new V3(.32, .14, 1), r: 25}, {tgt: new V3(-.5, 0, 0), dir: new V3(.22, .1, 1), r: 16}];
+
+// ---------- camera ----------
+function camGo(c, dur = 1.6) { const d = c.dir.clone().normalize(); flyTo(c.tgt.clone().addScaledVector(d, Math.max(fitDist(c.r), cur().minD)), c.tgt, dur); }
+function camJump(c) { const d = c.dir.clone().normalize(); controls.target.copy(c.tgt); camera.position.copy(c.tgt).addScaledVector(d, fitDist(c.r) * 1.18); camGo(c, 1.4); }
+function stepNow() { const C = cur(); return C.nSteps ? Math.round(C.Et * C.nSteps) : C.stage; }
+
+// ---------- chọn bộ phận ----------
+function partBox(p) {
+  const b = new THREE.Box3();
+  [p.obj, ...p.extras].forEach((x) => { if (x.isLine) return; x.updateWorldMatrix(true, true); b.expandByObject(x); });
+  return b;
+}
+function select(p, fly = true) {
+  S.sel = p || null; S.subOverride = null;
+  if (p && fly) {
+    const b = partBox(p); if (!b.isEmpty()) {
+      const s = b.getBoundingSphere(new THREE.Sphere());
+      const dir = camera.position.clone().sub(controls.target).normalize();
+      const r = clamp(s.radius * 1.35, 2.2, 22);
+      flyTo(s.center.clone().addScaledVector(dir, Math.max(fitDist(r), cur().minD)), s.center, 1.3);
+    }
+  }
+  renderInfo(); syncList();
+}
+APP.select = select;
+
+// ---------- bước tháo lắp ----------
+function goStep(n, cam = true) {
+  const C = cur(); if (!C.nSteps) return;
+  n = clamp(n, 0, C.nSteps); C.Et = n / C.nSteps; S.sel = null; S.subOverride = null; S.pendingCam = null;
+  if (cam) camGo(C.camFor(n));
+  renderInfo(); buildLeft(); syncList();
+}
+APP.goStep = goStep;
+function reassemble() {
+  const C = cur(); if (!C.nSteps) return;
+  C.Et = 0; S.sel = null; S.subOverride = null;
+  camGo(ASM_CAM[S.ci], 1.6);
+  S.pendingCam = {ch: S.ci, cam: C.camFor(0)};
+  buildLeft(); renderInfo();
+}
+APP.reassemble = reassemble;
+function setStage(i) {
+  if (S.ci !== 2) return;
+  CH3.stage = i; S.sel = null; S.subOverride = null;
+  if (i >= 0) { CH3.u = CH3.stages[i].u; S.playing = true; }
+  camGo(CH3.camFor(i)); buildContent(); renderInfo(); syncPlay();
+}
+APP.setStage = setStage;
+
+// ---------- đổi chương ----------
+function setChapter(i, instant = false, after) {
+  i = (i + CHS.length) % CHS.length;
+  const go = () => {
+    CHS.forEach((C, k) => { C.group.visible = k === i; });
+    S.ci = i; S.sel = null; S.playing = false; S.dwell = 0; S.subOverride = null; S.pendingCam = null;
+    const C = cur(); controls.minDistance = C.minD;
+    if (C.nSteps) { C.explode(C.E); camJump(C.camFor(Math.round(C.E * C.nSteps))); } else { CH3.run(0, false, 1); camJump(CH3.camFor(CH3.stage)); }
+    document.body.classList.toggle('c3', i === 2);
+    [...el.chips.children].forEach((b, k) => b.classList.toggle('on', k === i));
+    buildContent(); buildLeft(); buildList(); renderInfo(); syncPlay();
+    if (after) after();
+  };
+  if (instant) go(); else { el.veil.classList.add('on'); setTimeout(() => { go(); requestAnimationFrame(() => el.veil.classList.remove('on')); }, 300); }
+}
+APP.setChapter = setChapter;
+
+// ---------- bảng trái: tháo lắp + danh sách bộ phận ----------
+function buildLeft() {
+  const C = cur(); let h = '';
+  const ev = Math.round((C.nSteps ? C.E : C.Et) * 100);
+  if (C.nSteps) {
+    const n = stepNow();
+    h += `<div class="sec">Tháo ra – lắp lại</div><div class="row">
+      <button class="btn w" id="sPrev" title="Lắp lại một lớp">⏮ Lắp 1 ${C === CH1 ? 'lớp' : 'cụm'}</button>
+      <button class="btn acc w" id="sNext" title="Tháo lớp tiếp theo">⏭ Tháo ${C === CH1 ? 'lớp' : 'cụm'}</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn w" id="sAsm" title="Đưa các lớp về đúng vị trí theo chiều ngược">↺ Lắp lại toàn bộ</button></div>
+      <div class="sl">Bóc tách<input id="eSl" type="range" min="0" max="100" value="${ev}"><b id="eVal">${ev} %</b></div>
+      <div class="lyr" id="lyr">${C.layers.map((ly) => `<div class="ly${n >= ly.n ? ' out' : ''}${n === ly.n ? ' cur' : ''}" data-n="${ly.n}"><div class="n">${ly.n}</div><div class="t"><b>${ly.ten}</b><span>${ly.mo}</span></div><div class="s">${n >= ly.n ? 'Đã tháo' : 'Đang lắp'}</div></div>`).join('')}</div>`;
+  } else {
+    h += `<div class="sec">Bóc tách</div><div class="hintc" style="margin-bottom:4px">Kéo để mở thành trước bàng quang và nhìn mực nước tiểu.</div>
+      <div class="sl">Mở bàng quang<input id="eSl" type="range" min="0" max="100" value="${ev}"><b id="eVal">${ev} %</b></div>`;
+  }
+  el.lctl.innerHTML = h;
+  const q = (s) => el.lctl.querySelector(s);
+  if (C.nSteps) {
+    q('#sPrev').onclick = () => { stopTour(); goStep(stepNow() - 1); };
+    q('#sNext').onclick = () => { stopTour(); goStep(stepNow() + 1); };
+    q('#sAsm').onclick = () => { stopTour(); reassemble(); };
+    el.lctl.querySelectorAll('.ly').forEach((d) => d.onclick = () => { stopTour(); goStep(+d.dataset.n); });
+  }
+  const sl = q('#eSl');
+  sl.oninput = () => { stopTour(); const v = sl.value / 100; C.Et = v; if (C.nSteps) C.E = v; S.pendingCam = null; q('#eVal').textContent = sl.value + ' %'; };
+  sl.onchange = () => buildLeftSoft();
+}
+function buildLeftSoft() {
+  const C = cur(); if (!C.nSteps) return; const n = Math.round(C.E * C.nSteps);
+  el.lctl.querySelectorAll('#lyr .ly').forEach((d) => { const k = +d.dataset.n; d.classList.toggle('out', n >= k); d.classList.toggle('cur', n === k); d.querySelector('.s').textContent = n >= k ? 'Đã tháo' : 'Đang lắp'; });
+}
+function buildList() {
+  const C = cur(), gs = {};
+  C.parts.forEach((p) => { (gs[p.layer] ||= []).push(p); });
+  const order = Object.keys(gs).map(Number).sort((a, b) => (a === 0) - (b === 0) || a - b);
+  el.plist.innerHTML = order.map((g) => `<div class="pg"><i></i>${C.groupNames[g] || ''}</div>` + gs[g].map((p) => `<div class="pi${p.hidden ? ' off' : ''}" data-id="${p.id}"><span class="sw" style="background:${p.sw || '#ccc'}"></span><span class="nm">${p.info.ten}</span><button class="eye" title="Bật / tắt"></button></div>`).join('')).join('');
+  el.plist.querySelectorAll('.pi').forEach((d) => {
+    const p = C.byId[d.dataset.id];
+    d.querySelector('.eye').onclick = (e) => { e.stopPropagation(); p.hidden = !p.hidden; p.apply(); if (p.hidden && S.sel === p) select(null, false); d.classList.toggle('off', p.hidden); };
+    d.onclick = () => { stopTour(); if (p.hidden) { p.hidden = false; p.apply(); d.classList.remove('off'); } select(S.sel === p ? null : p, true); };
+  });
+  syncList();
+}
+function syncList() { el.plist.querySelectorAll('.pi').forEach((d) => d.classList.toggle('sel', !!S.sel && S.sel.id === d.dataset.id)); }
+
+// ---------- bảng phải ----------
+CHS.forEach((C, i) => { const b = document.createElement('button'); b.className = 'chip' + (i === 0 ? ' on' : ''); b.innerHTML = `<b>${i + 1}</b>${C.chip}`; b.onclick = () => { stopTour(); if (i !== S.ci) setChapter(i); }; el.chips.appendChild(b); });
+const kvHTML = (o) => `<table class="kv">${Object.entries(o).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
+function buildContent() {
+  const C = cur(), c = C.content();
+  let h = `<div class="cc"><span class="tagc">${C.tag}</span><h3>${C.title}</h3><p>${c.p}</p>${kvHTML(c.kv)}</div>`;
+  if (!C.nSteps) {
+    h += `<div><div class="sec">Ba bước</div><div class="lyr" style="margin-top:0">${CH3.stages.map((s, i) => `<div class="ly${CH3.stage === i ? ' out cur' : ''}" data-st="${i}"><div class="n">${i + 1}</div><div class="t"><b>${s.ten}</b><span>${s.mo}</span></div></div>`).join('')}</div>
+      <div class="row" style="margin-top:10px"><button class="btn acc" id="stNext">Tiếp theo ›</button><button class="btn" id="stAll">Toàn cảnh</button></div></div>
+      <div><div class="sec">Tốc độ</div><div class="spd">${[.25, .5, 1, 1.5, 2, 3].map((v) => `<button data-v="${v}" class="${S.speed === v ? 'on' : ''}">${String(v).replace('.', ',')}×</button>`).join('')}</div></div>
+      <div><div class="sec">Hormone ADH</div><div class="spd" id="adhB"><button data-a="1" class="${CH3.adh ? 'on' : ''}">Thiếu nước · ADH cao</button><button data-a="0" class="${CH3.adh ? '' : 'on'}">Đủ nước · ADH thấp</button></div></div>
+      <div><div class="sec">Số liệu trực tiếp</div><div class="live" id="live"></div></div>`;
+  }
+  h += `<div><div class="sec">Bộ phận đang chọn</div><div id="info"></div></div>`;
+  el.content.innerHTML = h;
+  const q = (s) => el.content.querySelector(s);
+  if (!C.nSteps) {
+    el.content.querySelectorAll('.ly').forEach((d) => d.onclick = () => { stopTour(); setStage(+d.dataset.st); });
+    q('#stNext').onclick = () => { stopTour(); setStage((CH3.stage + 1) % 3); };
+    q('#stAll').onclick = () => { stopTour(); setStage(-1); };
+    el.content.querySelectorAll('.spd button[data-v]').forEach((b) => b.onclick = () => { S.speed = +b.dataset.v; el.content.querySelectorAll('.spd button[data-v]').forEach((x) => x.classList.toggle('on', x === b)); });
+    el.content.querySelectorAll('#adhB button').forEach((b) => b.onclick = () => { CH3.adh = b.dataset.a === '1'; el.content.querySelectorAll('#adhB button').forEach((x) => x.classList.toggle('on', x === b)); });
+  }
+  renderInfo();
+}
+function renderInfo() {
+  const box = el.content.querySelector('#info'); if (!box) return;
+  const p = S.sel;
+  if (!p) { box.innerHTML = `<div class="hintc">Nhấn vào một bộ phận trên mô hình, vào nhãn hoặc vào tên trong danh sách bên trái để xem chức năng, cấu tạo và số liệu. Camera sẽ bay tới bộ phận đó.</div>`; return; }
+  const f = p.info;
+  box.innerHTML = `<div class="info"><span class="tg">${f.nhom}</span><h4>${f.ten}</h4><div class="en">${f.en}</div>
+    <dl><dt>Chức năng</dt><dd>${f.chucNang}</dd>${f.cauTao ? `<dt>Cấu tạo</dt><dd>${f.cauTao}</dd>` : ''}</dl>
+    ${Object.keys(f.soLieu).length ? `<dt style="font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mute);margin:11px 0 4px">Số liệu</dt>${kvHTML(f.soLieu)}` : ''}
+    <div class="row" style="margin-top:12px"><button class="btn" id="iDes">Bỏ chọn</button></div></div>`;
+  box.querySelector('#iDes').onclick = () => select(null);
+}
+function syncPlay() { el.play.textContent = S.playing || (S.tour && S.tour.on) ? '❚❚' : '▶'; }
+
+// ---------- nút điều khiển ----------
+function togglePlay() {
+  if (S.tour && S.tour.on) { S.tour.on = false; syncPlay(); return; }
+  S.playing = !S.playing; S.dwell = 0;
+  const C = cur();
+  if (S.playing && C.nSteps && C.Et >= 1 && C.E >= 1) reassemble();
+  syncPlay();
+}
+el.play.onclick = () => togglePlay();
+el.prev.onclick = () => { stopTour(); const C = cur(); if (C.nSteps) goStep(stepNow() - 1); else setStage(CH3.stage <= 0 ? 2 : CH3.stage - 1); };
+el.next.onclick = () => { stopTour(); const C = cur(); if (C.nSteps) goStep(stepNow() + 1); else setStage((CH3.stage + 1) % 3); };
+el.progIn.oninput = () => { stopTour(); const v = el.progIn.value / 1000, C = cur(); if (C.nSteps) { C.E = C.Et = v; S.pendingCam = null; } else CH3.u = v * CH3.CYC * .999; };
+el.progIn.onchange = () => buildLeftSoft();
+function setLabels(on) { S.labels = on; document.body.classList.toggle('nolbl', !on); el.bLbl.classList.toggle('on', !on); el.bLbl.querySelector('span').textContent = on ? 'Ẩn nhãn' : 'Hiện nhãn'; }
+function setRec(on) { S.rec = on; document.body.classList.toggle('rec', on); el.bRec.classList.toggle('on', on); LBL.forEach((r) => { r.w = 0; }); setTimeout(resize, 450); }
+el.bLbl.onclick = () => setLabels(!S.labels);
+el.bRec.onclick = () => setRec(!S.rec);
+APP.setRec = setRec; APP.setLabels = setLabels;
+
+// ---------- chọn bằng chuột ----------
+const ray = new THREE.Raycaster(), ndc = new V2();
+ray.params.Line.threshold = .15;
+function pickAt(cx, cy) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObject(cur().group, true);
+  let shell = null;
+  for (const h of hits) {
+    if (h.object.userData.noPick || h.object.isLine || !effVisible(h.object)) continue;
+    const p = h.object.userData.part; if (!p || p.fade < .15 || p.hidden) continue;
+    if (p.shell) { shell ||= p; continue; }
+    return p;
+  }
+  return shell;
+}
+let down = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { down = {x: e.clientX, y: e.clientY}; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) { down = null; return; }
+  down = null; const p = pickAt(e.clientX, e.clientY); stopTour();
+  select(p && p === S.sel ? null : p, true);
+});
+let hovT = 0;
+renderer.domElement.addEventListener('pointermove', (e) => { if (e.buttons || performance.now() - hovT < 60) return; hovT = performance.now(); renderer.domElement.classList.toggle('hov', !!pickAt(e.clientX, e.clientY)); });
+addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b) b.blur(); });
+// ---------- bàn phím ----------
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+  const k = e.key.toLowerCase();
+  if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); stopTour(); setChapter(S.ci + 1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); stopTour(); setChapter(S.ci - 1); }
+  else if (k === 'h') setRec(!S.rec);
+  else if (k === 'l') setLabels(!S.labels);
+  else if (k === 't') { if (S.tour && S.tour.on) stopTour(); else { setRec(true); tour.play(); } }
+  else if (e.key === 'Escape') { stopTour(); select(null); }
+});
+
+// ---------- TOUR quay video ----------
+const TOUR = [
+  {name: 'Tổng quan', ch: 0, E: 0, dur: 7, chu: 'Hệ tiết niệu: <em>hai quả thận</em> lọc máu, niệu quản dẫn, <em>bàng quang</em> chứa, niệu đạo đưa nước tiểu ra ngoài'},
+  {name: 'Tổng quan', ch: 0, E: .25, dur: 6.5, chu: 'Lớp ngoài cùng: <em>mỡ quanh thận và bao xơ</em>; tuyến thượng thận úp trên cực trên mỗi thận'},
+  {name: 'Vỏ và tủy thận', ch: 0, E: .5, dur: 7.5, chu: 'Bổ dọc quả thận: <em>vỏ thận</em> chứa hàng triệu nephron, <em>tủy thận</em> gồm 8–12 tháp, đỉnh tháp là nhú thận'},
+  {name: 'Vỏ và tủy thận', ch: 0, E: .75, dur: 6.5, chu: 'Nước tiểu nhỏ giọt từ nhú thận vào <em>đài nhỏ → đài lớn → bể thận</em>, rồi ra rốn thận'},
+  {name: 'Nephron', ch: 1, E: 0, dur: 7, chu: 'Phóng to ranh giới vỏ – tủy: một <em>nephron</em>, đơn vị lọc nhỏ nhất — mỗi thận có khoảng một triệu'},
+  {name: 'Nephron', ch: 1, E: 1, dur: 7, chu: 'Tháo thành cụm: <em>tiểu thể thận</em>, ống thận với <em>quai Henle</em> chữ U, ống góp và mạch quanh ống'},
+  {name: 'Cầu thận', ch: 2, stage: 0, dur: 9, chu: 'Tiểu động mạch đi hẹp làm áp suất trong <em>cầu thận</em> tăng — nước và chất tan nhỏ bị ép vào <em>bao Bowman</em>: khoảng 180 lít/ngày'},
+  {name: 'Tái hấp thụ', ch: 2, stage: 1, dur: 9, chu: 'Dọc ống thận, mao mạch thu hồi <em>glucose, axit amin</em>, khoảng <em>99% nước</em> và ion thiết yếu'},
+  {name: 'Bàng quang và tống xuất', ch: 2, stage: 2, u: 19, dur: 5.5, chu: 'Ống góp nhận thêm <em>H⁺, K⁺, thuốc</em>; <em>ADH</em> mở aquaporin thu hồi nước — còn khoảng 1–1,5 lít nước tiểu/ngày'},
+  {name: 'Bàng quang và tống xuất', ch: 2, stage: 2, u: 23.2, dur: 6, chu: 'Bàng quang căng → tín hiệu về <em>tủy sống và não</em>; cơ chóp co, <em>hai cơ thắt giãn</em>, nước tiểu ra ngoài'},
+  {name: 'Tóm tắt', ch: 2, stage: -1, u: 3, dur: 8, chu: '<em>Lọc</em> 180 lít → <em>tái hấp thụ</em> 99% → <em>bài tiết</em> và cô đặc → khoảng 1–1,5 lít nước tiểu mỗi ngày'},
+  {name: 'Tóm tắt', ch: 0, E: 1, Et: 0, dur: 9, chu: '<em>Lắp lại</em>: các lớp trở về đúng vị trí — thận, niệu quản, bàng quang, niệu đạo'},
+];
+function applyTourStep(st) {
+  const C = CHS[st.ch];
+  const doIt = () => {
+    S.subOverride = st.chu; S.sel = null;
+    if (C.nSteps) {
+      const target = st.Et ?? st.E;
+      if (st.Et !== undefined) C.E = st.E; else if (Math.abs(C.E - target) > 1 / C.nSteps + .01) C.E = target;
+      C.Et = target; C.explode(C.E);
+      if (st.Et !== undefined) { camGo(ASM_CAM[st.ch]); S.pendingCam = {ch: st.ch, cam: C.camFor(0)}; }
+      else camGo(C.camFor(Math.round(target * C.nSteps)));
+      S.playing = false;
+    } else {
+      CH3.stage = st.stage; CH3.u = st.u ?? CH3.stages[st.stage].u; S.playing = true; S.speed = 1;
+      camGo(CH3.camFor(st.stage));
+    }
+    buildContent(); buildLeft(); syncPlay();
+  };
+  if (st.ch !== S.ci) setChapter(st.ch, false, doIt); else doIt();
+}
+const tour = window.tour = {
+  steps: TOUR,
+  go(i) { i = clamp(i, 0, TOUR.length - 1); S.tour ||= {on: false, i: 0, t: 0}; S.tour.i = i; S.tour.t = 0; applyTourStep(TOUR[i]); return i; },
+  next() { return this.go((S.tour ? S.tour.i : -1) + 1); },
+  prev() { return this.go((S.tour ? S.tour.i : 1) - 1); },
+  play(ms) { S.tour = {on: true, i: 0, t: 0, ms: ms || null}; applyTourStep(TOUR[0]); syncPlay(); },
+  stop() { stopTour(); },
+};
+function stopTour() { if (S.tour) { S.tour = null; S.subOverride = null; syncPlay(); } }
+APP.tour = tour;
+
+// độ mờ của bộ phận khác khi đang chọn
+function dimFor(p, s) {
+  if (S.ci === 0 && p.layer && s.layer && p.layer < s.layer && CH1.layerP(p.layer, CH1.E) < .5) return .06;
+  return p.shell ? .22 : .32;
+}
+// ---------- vòng lặp ----------
+const clock = new THREE.Clock();
+let uiT = 0, lastStep = -1, lastCI = -1;
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); labelRenderer.setSize(w, h);
+  camera.aspect = w / Math.max(1, h); camera.setViewOffset(w, h, 0, S.rec ? h * .055 : -h * .045, w, h); camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage); resize();
+function updateObstacles() {
+  const sr = stage.getBoundingClientRect(); obst = [];
+  for (const id of ['#chHead', '#topbar', '#hud', '#sub .tx', '#legend']) {
+    const n = $(id); if (!n || n.offsetParent === null) continue; const cs = getComputedStyle(n.closest('.ov') || n); if (cs.opacity === '0' || cs.display === 'none') continue;
+    const r = n.getBoundingClientRect(); if (!r.width) continue;
+    obst.push({x0: r.left - sr.left - 6, x1: r.right - sr.left + 6, y0: r.top - sr.top - 6, y1: r.bottom - sr.top + 6});
+  }
+}
+function liveRows() {
+  const tl = CH3.tl; if (!tl) return [];
+  const V = tl.V, urge = V < 150 ? 'chưa buồn tiểu' : V < 300 ? 'bắt đầu buồn tiểu' : 'buồn tiểu rõ';
+  return [
+    ['Giai đoạn', CH3.short[tl.ph]],
+    ['Thể tích bàng quang (ước tính)', `≈ ${Math.round(V)} ml`],
+    ['Cảm giác', tl.vk > 0 ? 'đang đi tiểu' : urge],
+    ['Mức ADH', CH3.adh ? 'cao (thiếu nước)' : 'thấp (đủ nước)'],
+    ['Tác động lên ống góp', CH3.adh ? 'aquaporin mở → thu hồi nước, nước tiểu đặc, ít' : 'aquaporin đóng → nước tiểu loãng, nhiều'],
+    ['Nước tiểu tạo ra (ước tính)', CH3.adh ? '≈ 0,5 ml/phút' : '≈ 1,5–2 ml/phút'],
+    ['Lọc ở cầu thận', '≈ 125 ml/phút (≈ 180 L/ngày)'],
+  ];
+}
+function updateUI() {
+  const C = cur();
+  let prog, plbl;
+  if (C.nSteps) { prog = C.E; const n = Math.round(C.E * C.nSteps); plbl = C === CH1 ? `Lớp ${n}/4` : `Cụm ${n}/3`; }
+  else { prog = CH3.u / CH3.CYC; plbl = `${fmt(CH3.u, 1)} / ${CH3.CYC} s`; }
+  el.progFill.style.width = (prog * 100).toFixed(1) + '%'; if (document.activeElement !== el.progIn) el.progIn.value = Math.round(prog * 1000); el.progLbl.textContent = plbl;
+  let sub = '';
+  if (C === CH1) { const n = CH1.focusN(); sub = n === 0 ? 'Hệ tiết niệu nguyên vẹn · 4 lớp' : `Đã tháo lớp ${n}: ${CH1.layers[n - 1].ten}`; }
+  else if (C === CH2) { const n = CH2.focusN(); sub = n === 0 ? 'Nephron cận tủy nguyên vẹn · ranh giới vỏ – tủy' : `Đã tách ${n}/3: ${CH2.layers[n - 1].ten}`; }
+  else sub = CH3.stage >= 0 ? `Bước ${CH3.stage + 1}/3 · ${CH3.stages[CH3.stage].ten}` : 'Toàn cảnh · nephron và đường đào thải';
+  if (el.chTag.textContent !== C.tag) el.chTag.textContent = C.tag;
+  if (el.chTitle.textContent !== C.title) el.chTitle.textContent = C.title;
+  if (el.chSub.textContent !== sub) el.chSub.textContent = sub;
+  let s;
+  if (S.subOverride) s = S.subOverride;
+  else if (S.sel) s = S.sel.info.ngan.replace(/^([^—]+)—/, '<em>$1</em>—');
+  else if (C.nSteps) s = C.steps[C.focusN()];
+  else s = CH3.tl ? CH3.subs[CH3.tl.ph] : '';
+  if (el.sub.innerHTML !== s) el.sub.innerHTML = s;
+  if (C === CH3 && CH3.tl) {
+    const rows = liveRows(), box = el.content.querySelector('#live');
+    if (box) box.innerHTML = rows.map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('') + `<div class="bar"><i style="width:${Math.min(100, CH3.tl.V / 4.5).toFixed(0)}%"></i></div>`;
+    if (S.rec) el.hud.innerHTML = `<div class="ph">${rows[0][1]}</div>` + [rows[1], rows[3], rows[5]].map(([a, b]) => `<div class="r"><span>${a.replace(' (ước tính)', '')}</span><b>${b}</b></div>`).join('');
+    el.content.querySelectorAll('.ly[data-st]').forEach((d) => { const on = +d.dataset.st === CH3.stage; d.classList.toggle('out', on); d.classList.toggle('cur', on); });
+  }
+  const eV = el.lctl.querySelector('#eVal'), eS = el.lctl.querySelector('#eSl');
+  if (eV && document.activeElement !== eS) { const v = Math.round((C.nSteps ? C.E : CH3.Et) * 100); eS.value = v; eV.textContent = v + ' %'; }
+  const n = C.nSteps ? Math.round(C.E * C.nSteps) : CH3.stage;
+  if (n !== lastStep || S.ci !== lastCI) { lastStep = n; lastCI = S.ci; buildLeftSoft(); }
+}
+let frameN = 0;
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(.05, clock.getDelta()); frameN++; S.T += dt;
+  const C = cur();
+  if (C.nSteps) {
+    const rate = 1 / C.nSteps / 1.35;
+    if (C.E !== C.Et) { const d = C.Et - C.E; C.E += Math.sign(d) * Math.min(Math.abs(d), rate * dt); }
+    C.explode(C.E); C.anim(dt, S.T);
+    if (S.playing && !(S.tour && S.tour.on)) {
+      if (C.E === C.Et) { S.dwell += dt; if (S.dwell > 2.6) { S.dwell = 0; if (C.Et >= 1) reassemble(); else goStep(stepNow() + 1); } }
+    }
+    if (S.pendingCam && S.pendingCam.ch === S.ci && C.E === 0 && C.Et === 0) { camGo(S.pendingCam.cam); S.pendingCam = null; }
+  } else {
+    CH3.E += (CH3.Et - CH3.E) * Math.min(1, dt * 5);
+    CH3.run(dt, S.playing, S.speed);
+    if (CH3.stageChanged) { CH3.stageChanged = false; if (!(S.tour && S.tour.on)) { camGo(CH3.camFor(CH3.stage)); } buildContentSoftStage(); }
+  }
+  if (S.tour && S.tour.on) {
+    S.tour.t += dt; const st = TOUR[S.tour.i], dur = S.tour.ms ? S.tour.ms / 1000 : st.dur;
+    if (S.tour.t > dur) { if (S.tour.i < TOUR.length - 1) tour.go(S.tour.i + 1); else { S.tour.on = false; syncPlay(); } }
+  }
+  for (const p of C.parts) {
+    const t = S.sel ? (p === S.sel ? 1 : dimFor(p, S.sel)) : 1, ht = S.sel === p ? 1 : 0;
+    const nf = p.fade + (t - p.fade) * Math.min(1, dt * 7), nh = p.hl + (ht - p.hl) * Math.min(1, dt * 7);
+    if (Math.abs(nf - p.fade) > 1e-4 || Math.abs(nh - p.hl) > 1e-4 || p._first !== true) { p.fade = Math.abs(nf - t) < .002 ? t : nf; p.hl = Math.abs(nh - ht) < .002 ? ht : nh; p.apply(); p._first = true; }
+  }
+  stepFly(dt); controls.update();
+  renderer.render(scene, camera);
+  const n = C.nSteps ? C.focusN() : CH3.stage, small = stage.clientWidth < 640;
+  for (const r of LBL) {
+    let want = false;
+    if (S.labels && r.ch === S.ci) {
+      if (S.sel) want = r.part === S.sel;
+      else want = C.labelsWant(r, n);
+      if (want && r.part && (r.part.fade < .5 || r.part.hidden) && r.part !== S.sel) want = false;
+      if (want && r.part && r.part.hidden) want = false;
+      if (want && small && r.part && r.part !== S.sel && !(r.pri >= 1)) want = false;
+    }
+    if (r.o.visible !== want) { r.o.visible = want; if (want) { r.w = 0; r._drawn = false; } }
+  }
+  if (frameN % 4 === 0) updateObstacles();
+  labelRenderer.render(scene, camera);
+  layoutLabels(stage.clientWidth, stage.clientHeight, S.sel);
+  drawLabels();
+  uiT += dt; if (uiT > .1) { uiT = 0; updateUI(); }
+}
+function buildContentSoftStage() { el.content.querySelectorAll('.ly[data-st]').forEach((d) => { const on = +d.dataset.st === CH3.stage; d.classList.toggle('out', on); d.classList.toggle('cur', on); }); }
+
+// ---------- khởi động ----------
+if (document.fonts) document.fonts.ready.then(() => LBL.forEach((r) => { r.w = 0; }));
+setInterval(() => LBL.forEach((r) => { if (r.o.visible) r.w = 0; }), 1500);
+setChapter(0, true);
+CH1.parts.concat(CH2.parts, CH3.parts).forEach((p) => p.apply());
+CH2.explode(0); CH3.run(0, false, 1);
+$('#load').style.display = 'none';
+APP.ready = true;
+loop();
+</script>
+</body>
+</html>
