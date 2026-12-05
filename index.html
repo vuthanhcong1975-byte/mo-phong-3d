@@ -3,15 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Khám phá · Mô phỏng 3D bóc tách</title>
+<title>3D Khám phá · Mô phỏng 3D tương tác cho học sinh</title>
+<meta name="description" content="Thư viện mô phỏng 3D tương tác: xoay, bóc tách và tìm hiểu cơ thể người, máy móc, nguyên tử và hóa học. Dành cho học sinh phổ thông.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="3D Khám phá · Mô phỏng 3D tương tác cho học sinh">
+<meta property="og:description" content="Xoay, bóc tách và tìm hiểu cơ thể người, máy móc, nguyên tử bằng mô hình 3D.">
+<meta property="og:image" content="https://3dkhampha.pages.dev/thumbs/tim-nguoi.jpg">
+<meta property="og:url" content="https://3dkhampha.pages.dev/">
+<meta name="theme-color" content="#1f2933">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#1f2933; --card:#fff; --text:#1c1f24; --muted:#666c76; --line:#e4e2dc; --accent:#1c1f24; }
+  :root { --bg:#1f2933; --card:#fff; --text:#1c1f24; --muted:#666c76; --line:#e4e2dc; --accent:#1c1f24; --brand:#38bdf8; }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body { margin:0; font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
 
-  .hero { max-width: 1120px; margin: 0 auto; padding: 4rem 1.5rem 2rem; animation: rise .8s ease both; }
-  .hero h1 { margin: 0; font-size: clamp(2.8rem, 7vw, 4.8rem); letter-spacing: -.02em; line-height: 1; }
-  .hero p { margin: 1rem 0 0; font-size: 1.15rem; color: var(--muted); max-width: 560px; }
   .search { margin-top: 2rem; width: 100%; max-width: 480px; padding: .85rem 1.1rem; font-size: 1rem; border: 1px solid var(--line); border-radius: 999px; background: #fff; outline: none; transition: border-color .2s, box-shadow .2s; }
   .search:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(28,31,36,.08); }
 
@@ -43,7 +52,7 @@
 
   /* nền tối: chữ ngoài thẻ chuyển sáng */
   .hero h1, .group-head h2 { color:#f3f5f8; }
-  .hero p, .group-head span, footer, .empty { color:#aab4c2; }
+  .hero .lead, .group-head span, footer, .empty { color:#aab4c2; }
   .search { border-color:#3a4656; }
   .card { border-color:#3a4656; box-shadow:0 6px 20px rgba(0,0,0,.35); }
   .card:hover { box-shadow:0 12px 32px rgba(0,0,0,.5); }
@@ -55,7 +64,7 @@
   .tab.active { background:#f3f5f8; color:#1c1f24; border-color:#f3f5f8; }
 
   @media (max-width: 640px) {
-    .hero { padding: 2.5rem 1rem 1rem; }
+    .hero { padding-left: 1rem !important; padding-right: 1rem !important; }
     main { padding: 0 1rem 3rem; }
     footer { padding: 0 1rem 2rem; }
     .tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; scrollbar-width: none; }
@@ -83,6 +92,58 @@
     .dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: #4a5668; cursor: pointer; transition: width .2s, background .2s; }
     .dots button.on { width: 22px; background: var(--c, #f3f5f8); }
   }
+
+  /* thanh điều hướng */
+  .topbar { position: sticky; top: 0; z-index: 50; background: rgba(31,41,51,.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255,255,255,.07); }
+  .topbar .in { max-width: 1120px; margin: 0 auto; padding: .7rem 1.5rem; display: flex; align-items: center; gap: 1.5rem; }
+  .logo { display: inline-flex; align-items: center; gap: .55rem; color: #f3f5f8; text-decoration: none; font-weight: 800; font-size: 1.15rem; letter-spacing: -.01em; }
+  .logo svg { width: 32px; height: 32px; flex: none; }
+  .logo b { color: var(--brand); font-weight: 800; }
+  .nav { display: flex; gap: .25rem; margin-left: auto; }
+  .nav a { color: #c3cbd6; text-decoration: none; font-size: .92rem; font-weight: 600; padding: .45rem .75rem; border-radius: 8px; transition: background .2s, color .2s; }
+  .nav a:hover { background: rgba(255,255,255,.07); color: #fff; }
+
+  /* khu vực giới thiệu */
+  .hero { display: grid; grid-template-columns: 1.05fr .95fr; gap: 3rem; align-items: center; padding-top: 3.5rem; }
+  .eyebrow { display: inline-flex; align-items: center; gap: .5rem; font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); background: rgba(56,189,248,.1); border: 1px solid rgba(56,189,248,.25); padding: .35rem .75rem; border-radius: 999px; }
+  .hero h1 { margin: 1rem 0 0; font-size: clamp(2.3rem, 5.2vw, 3.9rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.08; }
+  .hero h1 em { font-style: normal; color: var(--brand); }
+  .hero .lead { margin: 1.1rem 0 0; font-size: 1.1rem; line-height: 1.6; max-width: 520px; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.2rem; margin-top: 1.8rem; }
+  .btn { display: inline-flex; align-items: center; gap: .5rem; background: var(--brand); color: #0b1a24; font-weight: 700; font-size: 1rem; text-decoration: none; padding: .85rem 1.4rem; border-radius: 12px; box-shadow: 0 8px 24px rgba(56,189,248,.25); transition: transform .2s, box-shadow .2s; }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(56,189,248,.35); }
+  .stat { color: #aab4c2; font-size: .92rem; }
+  .stat b { color: #f3f5f8; }
+  .feature { position: relative; display: block; border-radius: 20px; overflow: hidden; text-decoration: none; background: #eef2f7; box-shadow: 0 30px 60px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.08); transform: perspective(1200px) rotateY(-6deg) rotateX(2deg); transition: transform .5s ease; }
+  .feature:hover { transform: perspective(1200px) rotateY(0) rotateX(0); }
+  .feature img { width: 100%; display: block; aspect-ratio: 16 / 10; object-fit: cover; }
+  .feature .tag { position: absolute; left: 14px; bottom: 14px; background: rgba(15,23,32,.85); color: #f3f5f8; font-size: .85rem; font-weight: 600; padding: .45rem .8rem; border-radius: 10px; }
+  .feature .tag span { color: var(--brand); }
+  .finder { max-width: 1120px; margin: 0 auto; padding: 2.5rem 1.5rem 0; }
+  .finder .search { margin-top: 0; }
+
+  /* giới thiệu */
+  .about { max-width: 1120px; margin: 4rem auto 0; padding: 0 1.5rem; }
+  .about .box { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+  .about h2 { color: #f3f5f8; font-size: 1.5rem; margin: 0 0 1.2rem; }
+  .about .it { background: rgba(255,255,255,.04); border: 1px solid #3a4656; border-radius: 14px; padding: 1.1rem 1.2rem; }
+  .about .it b { display: block; color: #f3f5f8; font-size: 1rem; margin-bottom: .35rem; }
+  .about .it p { margin: 0; color: #aab4c2; font-size: .9rem; line-height: 1.55; }
+  footer { margin-top: 3rem !important; padding-top: 1.5rem !important; }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; gap: 2rem; padding-top: 2rem; }
+    .feature { transform: none; }
+    .about .box { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .topbar .in { padding: .6rem 1rem; }
+    .nav a:not(.keep) { display: none; }
+    .hero h1 { font-size: 2.1rem; }
+    .hero .lead { font-size: 1rem; }
+    .finder { padding: 1.8rem 1rem 0; }
+    .about { margin-top: 3rem; padding: 0 1rem; }
+  }
   @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -91,15 +152,45 @@
 </style>
 </head>
 <body>
-<header class="hero">
-  <h1>Khám phá</h1>
-  <p>Xoay, chạm và tìm hiểu từng mô hình 3D: từ tế bào đến động cơ, từ nguyên tử đến bảng tuần hoàn.</p>
+<div class="topbar"><div class="in">
+  <a class="logo" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 10 52 21.5v21L32 54 12 42.5v-21Z" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linejoin="round"/><path d="M12 21.5 32 33l20-11.5M32 33v21" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linejoin="round"/><path d="M32 10 52 21.5 32 33 12 21.5Z" fill="#38bdf8" fill-opacity=".35"/></svg><span>3D <b>Khám phá</b></span></a>
+  <nav class="nav" aria-label="Điều hướng">
+    <a href="#kham-pha" data-g="sinh-hoc">Thế giới quanh ta</a>
+    <a href="#kham-pha" data-g="co-khi">Bên trong vận hành</a>
+    <a href="#kham-pha" data-g="hoa-ly">Vật chất và năng lượng</a>
+    <a href="#gioi-thieu" class="keep">Giới thiệu</a>
+  </nav>
+</div></div>
+<header class="hero" style="max-width:1120px;margin:0 auto;padding-left:1.5rem;padding-right:1.5rem;">
+  <div>
+    <span class="eyebrow">Mô phỏng 3D tương tác</span>
+    <h1>Hiểu cách thế giới vận hành qua <em>mô hình 3D</em></h1>
+    <p class="lead">Xoay, bóc tách từng lớp và tìm hiểu cơ thể người, máy móc, nguyên tử ngay trên trình duyệt. Không cần cài đặt.</p>
+    <div class="actions">
+      <a class="btn" href="#kham-pha">Bắt đầu khám phá →</a>
+      <span class="stat" id="stat"></span>
+    </div>
+  </div>
+  <a class="feature" href="mo-phong/tim-nguoi.html" aria-label="Mở mô phỏng Trái tim">
+    <img src="thumbs/tim-nguoi.jpg" alt="Mô hình 3D trái tim người">
+    <span class="tag"><span>Nổi bật ·</span> Trái tim</span>
+  </a>
+</header>
+<div class="finder" id="kham-pha">
   <input class="search" id="q" type="search" placeholder="Bạn muốn khám phá gì?" aria-label="Tìm mô phỏng">
   <nav class="tabs" id="tabs" aria-label="Nhóm mô phỏng"></nav>
-</header>
+</div>
 <main id="content"></main>
 <p class="empty" id="empty">Chưa có mô phỏng nào khớp với từ khóa này.</p>
-<footer>Mô phỏng 3D bóc tách · Nhấp vào thẻ để mở mô hình.<div class="copy">© 2026 CongVu. Bản quyền toàn bộ nội dung và mô hình 3D trên website thuộc về CongVu. Nghiêm cấm sao chép, chỉnh sửa hoặc phát tán dưới mọi hình thức khi chưa có sự đồng ý bằng văn bản. Liên hệ: <a href="tel:0948156868">0948 156 868</a></div></footer>
+<section class="about" id="gioi-thieu">
+  <h2>Về 3D Khám phá</h2>
+  <div class="box">
+    <div class="it"><b>Học bằng cách nhìn và chạm</b><p>Mỗi mô phỏng là một mô hình 3D có thể xoay, phóng to và bóc tách từng lớp để thấy cấu tạo bên trong.</p></div>
+    <div class="it"><b>Dành cho học sinh phổ thông</b><p>Nội dung tiếng Việt, gắn với kiến thức Sinh học, Vật lý, Hóa học và Công nghệ trong chương trình học.</p></div>
+    <div class="it"><b>Chạy ngay trên trình duyệt</b><p>Dùng được trên máy tính và điện thoại, không cần cài phần mềm. Mô phỏng mới được bổ sung thường xuyên.</p></div>
+  </div>
+</section>
+<footer><b style="color:#f3f5f8">3D Khám phá</b> · Mô phỏng 3D tương tác cho học sinh.<div class="copy">© 2026 CongVu. Bản quyền toàn bộ nội dung và mô hình 3D trên website thuộc về CongVu. Nghiêm cấm sao chép, chỉnh sửa hoặc phát tán dưới mọi hình thức khi chưa có sự đồng ý bằng văn bản. Liên hệ: <a href="tel:0948156868">0948 156 868</a></div></footer>
 
 <script>
   // Dữ liệu lấy từ data.json. Cần chạy qua máy chủ (xem hướng dẫn) để fetch hoạt động.
@@ -201,6 +292,11 @@
       }
 
       q.addEventListener('input', e => render(e.target.value.trim().toLowerCase()));
+      document.getElementById('stat').innerHTML = '<b>' + data.items.length + '</b> mô phỏng · <b>' + data.groups.length + '</b> chủ đề';
+      document.querySelectorAll('.nav a[data-g]').forEach(a => a.addEventListener('click', e => {
+        e.preventDefault(); current = a.dataset.g; buildTabs(); render(q.value.trim().toLowerCase());
+        document.getElementById('kham-pha').scrollIntoView({behavior:'smooth', block:'start'});
+      }));
       buildTabs();
       render('');
     });
