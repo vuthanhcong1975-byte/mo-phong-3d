@@ -1,0 +1,1881 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280">
+<title>Lá cây: cấu tạo và quá trình quang hợp – trao đổi khí</title>
+<meta name="description" content="Mô hình 3D tương tác: hình thái lá, vi thể mặt cắt ngang phiến lá 5 lớp, khí khổng, quang hợp và xuất sucrose.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbf8f4;--ink:#2a2421;--mute:#6e655f;--faint:#a59c94;--line:#ebe3d9;--card:rgba(255,255,255,.85);
+  --acc:#e8590c;--accd:#c2470a;--acc2:#fff0e6;--acc3:#f8c9a8;--lw:286px;--rw:364px;--th:60px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:'Be Vietnam Pro','Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,select,input{font-family:inherit}
+button:focus{outline:none}button:focus-visible{outline:2px solid var(--acc3);outline-offset:2px}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+/* ---------- thanh trên ---------- */
+#top{flex:none;height:var(--th);display:flex;align-items:center;gap:14px;padding:0 16px;background:var(--card);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);box-shadow:0 6px 24px rgba(70,40,30,.05);z-index:5;transition:margin .4s cubic-bezier(.65,0,.35,1)}
+#top h1{margin:0;font-size:15px;line-height:1.25;font-weight:800;letter-spacing:-.2px;max-width:300px;flex:none}
+#top h1 span{display:block;font-size:12.5px;font-weight:600;color:var(--mute);letter-spacing:0}
+.grp{display:flex;gap:4px;background:#f4eee7;border-radius:12px;padding:4px;flex:none}
+.grp button{cursor:pointer;border:none;background:transparent;height:34px;padding:0 12px;border-radius:9px;font-size:13.5px;font-weight:650;color:var(--mute);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.grp button:hover{color:var(--ink);background:rgba(255,255,255,.6)}
+.grp button.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(70,40,30,.10)}
+.grp button b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#e7dfd5;color:var(--mute);font-size:11.5px}
+.grp button.on b{background:var(--acc);color:#fff}
+#modes button.on{background:var(--acc);color:#fff;box-shadow:0 3px 10px rgba(232,89,12,.3)}
+.sp{flex:1}
+/* ---------- giữa ---------- */
+#mid{flex:1;min-height:0;display:flex;position:relative}
+#stage{position:relative;flex:1;min-width:0;overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 40%,#fffdfa 0%,#fbf8f4 55%,#f4eee6 100%)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#gl.hov{cursor:pointer}
+#gl:active{cursor:grabbing}
+#lblLayer{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.ov{position:absolute;z-index:6;transition:opacity .3s}
+#chip{left:18px;top:14px;pointer-events:none;max-width:60%}
+#chip .t{display:inline-block;font-size:12.5px;font-weight:700;color:var(--accd);background:var(--acc2);border:1px solid var(--acc3);border-radius:999px;padding:3px 11px}
+#chip .h{margin-top:6px;font-size:21px;font-weight:800;letter-spacing:-.3px;text-shadow:0 1px 0 #fff,0 0 16px rgba(251,248,244,.95)}
+#chip .s{margin-top:2px;font-size:14px;font-weight:600;color:var(--mute);text-shadow:0 0 12px #fbf8f4}
+#chip .h{display:none}
+body.rec #chip .h{display:block;font-size:28px}
+body.rec #chip .s{font-size:17px}
+#hud{right:16px;top:14px;display:none;background:rgba(255,255,255,.93);border:1px solid var(--line);border-radius:16px;padding:12px 16px;
+  box-shadow:0 6px 22px rgba(70,40,30,.08);width:290px}
+body.rec.c3 #hud{display:block}
+body.rec #hud{width:330px}
+#hud .ph{font-size:13px;font-weight:800;color:var(--accd);margin-bottom:6px;letter-spacing:.2px}
+#hud .r{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:2px 0}
+body.rec #hud .r{font-size:16px}
+#hud .r span{color:var(--mute)}
+#hud .r b{font-variant-numeric:tabular-nums;text-align:right}
+.phbar{position:relative;height:10px;border-radius:5px;margin:6px 0 4px;background:linear-gradient(90deg,#e7a0a0,#efc98f,#e6df9a,#b9d9a0,#9fc7d9,#a9b4dc)}
+.phbar i{position:absolute;top:-3px;width:4px;height:16px;border-radius:2px;background:var(--ink);transform:translateX(-2px);transition:left .3s}
+.phsc{display:flex;justify-content:space-between;font-size:10.5px;color:var(--faint)}
+#legend{left:18px;bottom:12px;display:none;gap:6px;flex-wrap:wrap;max-width:calc(100% - 340px);pointer-events:none}
+body.c3 #legend,body.c2 #legend{display:flex}
+#legend span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--mute);background:rgba(255,255,255,.88);border-radius:999px;padding:3px 10px 3px 6px;border:1px solid var(--line)}
+body.rec #legend span{font-size:14px}
+#legend i{width:11px;height:11px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.1)}
+#veil{position:absolute;inset:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .3s;z-index:8}
+#veil.on{opacity:1}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;color:var(--mute);z-index:10;background:var(--bg)}
+/* nhãn CSS2D */
+.lb{position:absolute;width:0;height:0;pointer-events:none}
+.lb .dt{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#fff;border:2px solid #8d817a;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.lb .sm{position:absolute;left:-.75px;width:1.5px;background:#8d817a;opacity:.85}
+.lb .pl{position:absolute;left:0;transform:translateX(-50%);white-space:nowrap;pointer-events:auto;cursor:pointer;
+  background:#fff;border:1px solid #ddd3c8;border-radius:999px;padding:4px 12px;font-size:14.5px;font-weight:650;color:var(--ink);
+  box-shadow:0 3px 10px rgba(70,40,30,.10);transition:background .2s,color .2s,border-color .2s}
+body.rec .lb .pl{font-size:17px;padding:5px 14px}
+.lb .pl small{font-size:12px;font-weight:500;color:var(--mute);margin-left:5px}
+.lb.grp .pl{background:#fffaf5;border-color:var(--acc3);font-weight:700}
+.lb.sub .pl{font-size:13px;padding:3px 10px;background:#fbf8f4}
+body.rec .lb.sub .pl{font-size:15px}
+.lb.sel .pl{background:var(--acc);border-color:var(--acc);color:#fff}
+.lb.sel .pl small{color:#ffe6d6}
+.lb.sel .dt{border-color:var(--acc)}
+.lb.sel .sm{background:var(--acc)}
+body.nolbl .lb{display:none!important}
+/* ---------- bảng hai bên ---------- */
+.pnl{flex:none;overflow-y:auto;overflow-x:hidden;background:var(--card);backdrop-filter:blur(10px);
+  transition:margin .4s cubic-bezier(.65,0,.35,1);display:flex;flex-direction:column;gap:16px;scrollbar-width:thin;z-index:3}
+#lp{width:var(--lw);padding:18px 16px;border-right:1px solid var(--line);box-shadow:8px 0 30px rgba(70,40,30,.04)}
+#rp{width:var(--rw);padding:18px 18px;border-left:1px solid var(--line);box-shadow:-8px 0 30px rgba(70,40,30,.05)}
+body.rec #lp{margin-left:calc(-1 * var(--lw))}
+body.rec #rp{margin-right:calc(-1 * var(--rw))}
+body.rec #top{margin-top:calc(-1 * var(--th))}
+.sec{font-size:11.5px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--faint);margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.sec:after{content:"";flex:1;height:1px;background:var(--line)}
+.btn{cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;height:36px;padding:0 11px;
+  font-size:13.5px;font-weight:650;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{border-color:var(--acc3)}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.acc:hover{background:var(--accd)}
+.btn.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.w{flex:1}
+.row{display:flex;gap:6px;align-items:center}
+.sl{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px;color:var(--mute)}
+.sl input{flex:1;accent-color:var(--acc);min-width:0}
+.sl b{min-width:44px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.sl.dis{opacity:.45}
+.lyr{display:flex;flex-direction:column;gap:5px;margin-top:10px}
+.ly{display:flex;align-items:center;gap:9px;padding:7px 9px;border:1px solid var(--line);border-radius:11px;background:#fff;cursor:pointer}
+.ly:hover{border-color:var(--acc3)}
+.ly .n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:#efe7dd;color:var(--mute)}
+.ly .t{flex:1;min-width:0}
+.ly .t b{display:block;font-size:13.5px;line-height:1.3}
+.ly .t span{display:block;font-size:12px;color:var(--mute);line-height:1.35}
+.ly.out{background:#fffaf6;border-color:var(--acc3)}
+.ly.out .n{background:var(--acc);color:#fff}
+.ly.cur{box-shadow:0 0 0 2px var(--acc3)}
+.plist{display:flex;flex-direction:column;gap:1px}
+.pg{font-size:12.5px;font-weight:800;color:var(--ink);margin:10px 0 3px;display:flex;align-items:center;gap:6px}
+.pg .nm{flex:1}
+.pg i{width:9px;height:9px;border-radius:50%;background:var(--acc3)}
+.pi{display:flex;align-items:center;gap:7px;padding:4px 5px;border-radius:8px;cursor:pointer;font-size:13px;line-height:1.3}
+.pi:hover{background:#fbf3ee}
+.pi.sel{background:var(--acc2);color:var(--accd);font-weight:700}
+.pi .sw{flex:none;width:11px;height:11px;border-radius:4px;border:1px solid rgba(0,0,0,.12)}
+.pi .nm{flex:1;min-width:0}
+.iso{flex:none;cursor:pointer;width:22px;height:20px;border-radius:6px;border:1px solid var(--line);background:#fff;font-size:11px;color:var(--mute);padding:0;line-height:1}
+.iso:hover,.iso.on{border-color:var(--acc);color:var(--acc)}
+.eye{flex:none;cursor:pointer;width:28px;height:18px;border-radius:999px;background:var(--acc);position:relative;border:none;padding:0;transition:background .2s}
+.eye:after{content:"";position:absolute;top:2px;left:12px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .2s}
+.off>.eye,.eye.off{background:#d9d0c6}
+.off>.eye:after,.eye.off:after{left:2px}
+.pi.off .nm{color:var(--faint);text-decoration:line-through}
+.mh .tg{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.6px;color:var(--accd);background:var(--acc2);border-radius:999px;padding:3px 10px}
+.mh h2{margin:8px 0 4px;font-size:20px;line-height:1.25;font-weight:800;letter-spacing:-.2px}
+.mh p{margin:0;font-size:13.5px;line-height:1.55;color:#4d443f}
+.info{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px}
+.info .tg{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--accd);background:var(--acc2);border-radius:6px;padding:3px 8px}
+.info h4{margin:8px 0 2px;font-size:18px;line-height:1.3}
+.info .en{font-size:12.5px;color:var(--mute);margin-bottom:2px}
+.info dt{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mute);margin:10px 0 3px}
+.info dd{margin:0;font-size:13.5px;line-height:1.55;color:#443c37}
+table.kv{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:4px}
+table.kv td{padding:6px 10px;border-top:1px solid #f2ece4;vertical-align:top;line-height:1.4}
+table.kv tr:first-child td{border-top:none}
+table.kv td:first-child{color:var(--mute);width:44%}
+table.kv td:last-child{font-weight:650}
+.hintc{font-size:13px;color:var(--mute);line-height:1.55;background:#fbf8f4;border:1px dashed #e3d8ca;border-radius:12px;padding:10px 12px}
+.live{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:13.5px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+.live span{color:var(--mute)}
+.live b{text-align:right;font-variant-numeric:tabular-nums}
+.live .full{grid-column:1/-1}
+.bars{display:flex;flex-direction:column;gap:5px;margin-top:2px}
+.bars .br{display:grid;grid-template-columns:118px 1fr 40px;gap:8px;align-items:center;font-size:12.5px;color:var(--mute)}
+.bars .br em{font-style:normal;text-align:right;color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
+.bars .tr{height:8px;border-radius:4px;background:#efe7dd;overflow:hidden}
+.bars .tr i{display:block;height:100%;border-radius:4px;transition:width .25s}
+.keys{font-size:12px;color:var(--faint);line-height:1.9}
+kbd{font:700 11px/1 inherit;font-family:inherit;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:2px 5px;background:#fff;color:var(--ink)}
+.note{margin-top:auto;font-size:12px;color:var(--faint);line-height:1.5;border-top:1px solid var(--line);padding-top:10px}
+/* ---------- thanh dưới ---------- */
+#bot{flex:none;background:var(--card);backdrop-filter:blur(10px);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(70,40,30,.05);z-index:5}
+#subBar{height:62px;display:flex;align-items:center;justify-content:center;padding:0 24px;text-align:center;border-bottom:1px solid #f1ebe3}
+#subTx{font-size:22px;line-height:1.3;font-weight:700;color:var(--ink);max-width:1400px}
+#subTx em{font-style:normal;color:var(--accd)}
+body.rec #subBar{height:96px;border-bottom:none}
+body.rec #subTx{font-size:28px;max-width:1500px}
+#ctl{height:56px;display:flex;align-items:center;gap:10px;padding:0 14px;overflow:hidden}
+body.rec #ctl{display:none}
+.rb{cursor:pointer;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;
+  display:grid;place-items:center;flex:none;box-shadow:0 2px 8px rgba(70,40,30,.06);transition:transform .12s,border-color .15s}
+.rb:hover{border-color:var(--acc3)}
+.rb:active{transform:scale(.94)}
+.rb.big{width:46px;height:46px;background:var(--acc);border-color:var(--acc);color:#fff;font-size:16px;box-shadow:0 6px 16px rgba(232,89,12,.32)}
+.rb.big:hover{background:var(--accd)}
+#chips{display:flex;gap:5px;overflow-x:auto;flex:0 1 auto;min-width:0;scrollbar-width:none}
+.chip{flex:none;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:999px;height:34px;padding:0 12px 0 6px;font-size:13px;font-weight:650;
+  color:var(--ink);white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
+.chip b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#efe7dd;color:var(--mute);font-size:11.5px}
+.chip:hover{border-color:var(--acc3)}
+.chip.on{background:var(--acc2);border-color:var(--acc3);color:var(--accd)}
+.chip.on b{background:var(--acc);color:#fff}
+#prog{position:relative;flex:1;height:34px;min-width:90px}
+#prog .rail{position:absolute;left:0;right:0;top:15px;height:6px;border-radius:3px;background:#efe7dd;overflow:hidden}
+#progFill{display:block;height:100%;width:0;background:var(--acc);border-radius:3px}
+#progIn{position:absolute;inset:0;width:100%;height:34px;opacity:0;cursor:pointer;margin:0}
+#progLbl{position:absolute;right:0;top:-1px;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap}
+.spd{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute);flex:none}
+.spd input{width:90px;accent-color:var(--acc)}
+.spd b{min-width:38px;color:var(--ink);font-variant-numeric:tabular-nums}
+.tb{cursor:pointer;flex:none;height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:650;color:var(--ink);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.tb:hover{border-color:var(--acc3)}
+.tb.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tb kbd{padding:1px 4px;font-size:10px}
+.tb.on kbd{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
+@media (max-width: 1450px){ :root{--lw:262px;--rw:330px} #top h1{max-width:300px;font-size:13.5px} #top h1 span{font-size:11.5px} .grp button{padding:0 9px;font-size:13px} .chip{padding:0 9px 0 5px} .tb span{display:none} #ctl{gap:8px} }
+@media (max-width: 1250px){ .chip span{display:none} .chip{padding:0 6px} .tb span{display:none} #top h1 span{display:none} }
+/* ---------- bổ sung cho mô hình lá cây ---------- */
+#stage{transition:background .8s}
+body.rec.c3 #chip .h{display:none}
+body.night #stage{background:radial-gradient(120% 90% at 50% 40%,#f7f8fb 0%,#eef0f5 55%,#e4e7ee 100%)}
+#eq{right:16px;top:14px;display:none;background:rgba(255,255,255,.93);border:1px solid var(--line);border-radius:16px;padding:9px 16px 10px;
+  box-shadow:0 6px 22px rgba(70,40,30,.08);text-align:center;transition:opacity .4s,transform .5s,top .5s}
+body.c3 #eq{display:block}
+body.rec #eq{right:auto;left:50%;transform:translateX(-50%)}
+body.rec.eqbig #eq{transform:translateX(-50%) scale(1.3);top:34px;border-color:var(--acc3)}
+#eq .t{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--faint)}
+#eq .f{font-size:20px;font-weight:800;letter-spacing:-.2px;margin:3px 0 1px;white-space:nowrap;font-family:'Segoe UI','Be Vietnam Pro',system-ui,sans-serif}
+body.rec #eq .f{font-size:25px}
+#eq .ar{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 8px;line-height:1.05}
+#eq .ar small{font-size:10.5px;font-weight:650;color:var(--mute)}
+#eq .ar i{font-style:normal;font-size:20px;color:var(--accd)}
+#eq .s{font-size:12.5px;color:var(--mute);font-weight:600}
+#eq.off .f{opacity:.45}
+.sw2{display:flex;background:#f4eee7;border-radius:12px;padding:4px;gap:4px}
+.sw2 button{flex:1;cursor:pointer;border:none;background:transparent;height:34px;border-radius:9px;font-size:13.5px;font-weight:700;color:var(--mute);white-space:nowrap}
+.sw2 button.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(70,40,30,.1)}
+.sw2 button.on.acc{background:var(--acc);color:#fff}
+.ly .st{flex:none;font-size:11px;font-weight:700;color:var(--faint)}
+.ly.run .st{color:#4f9a6a}
+.live .sub{grid-column:1/-1;font-size:11.5px;color:var(--faint);margin-top:-2px}
+.lb .pl{font-family:'Segoe UI','Be Vietnam Pro',system-ui,sans-serif}
+#subTx,.live,#hud,.info{font-family:'Segoe UI','Be Vietnam Pro',system-ui,-apple-system,Roboto,Arial,sans-serif}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+}}
+</script>
+<style id="site-bg">html,body{background:#dfe6ef !important}</style><script id="site-frame">(function(){function c(){try{if(window.self!==window.top)return;if(matchMedia("(pointer:coarse)").matches&&innerHeight>innerWidth){var f=location.pathname.split("/").pop()||"";location.replace("/khung.html?f="+encodeURIComponent(f));}}catch(e){}}c();addEventListener("orientationchange",function(){setTimeout(c,300)});})();</script></head>
+<body>
+<div id="app">
+  <header id="top">
+    <h1>Lá cây: <span>cấu tạo và quá trình quang hợp – trao đổi khí</span></h1>
+    <nav class="grp" id="cheDo">
+      <button data-c="0" title="Chế độ 1: hình thái đại thể, 4 bộ phận của lá (phím 1)"><b>1</b>Hình thái đại thể</button>
+      <button data-c="1" title="Chế độ 2: vi thể mặt cắt ngang phiến lá, 5 lớp (phím 2)"><b>2</b>Vi thể mặt cắt</button>
+      <button data-c="2" title="Chế độ 3: quy trình quang hợp – trao đổi khí, 3 luồng (phím 3)"><b>3</b>Quy trình hoạt động</button>
+    </nav>
+    <div class="sp"></div>
+    <nav class="grp" id="modes">
+      <button data-m="asm" title="Đưa mọi bộ phận về vị trí lắp ráp">Lắp ráp</button>
+      <button data-m="exp" title="Tách các bộ phận / các lớp ra xa nhau">Bóc tách</button>
+      <button data-m="cut" title="Bật mặt phẳng cắt để nhìn vào bên trong">Mặt cắt</button>
+      <button data-m="run" title="Chạy hoạt ảnh (Space)">Chạy</button>
+    </nav>
+  </header>
+  <div id="mid">
+    <aside id="lp" class="pnl">
+      <div id="lctl"></div>
+      <div id="cutBox"></div>
+      <div><div class="sec">Bộ phận · ẩn / hiện · cô lập</div><div class="plist" id="plist"></div></div>
+    </aside>
+    <section id="stage">
+      <div id="lblLayer"></div>
+      <div id="chip" class="ov"><span class="t" id="chTag"></span><div class="h" id="chTitle"></div><div class="s" id="chSub"></div></div>
+      <div id="hud" class="ov"></div>
+      <div id="eq" class="ov"><div class="t">Phương trình quang hợp</div>
+        <div class="f">6CO₂ + 6H₂O<span class="ar"><small>ánh sáng</small><i>⟶</i><small>diệp lục</small></span>C₆H₁₂O₆ + 6O₂</div>
+        <div class="s" id="eqS"></div></div>
+      <div id="legend" class="ov"></div>
+      <div id="veil"></div>
+      <div id="load">Đang dựng mô hình 3D…</div>
+    </section>
+    <aside id="rp" class="pnl">
+      <header class="mh" id="mh"></header>
+      <div><div class="sec">Bộ phận đang chọn</div><div id="info"></div></div>
+      <div><div class="sec" id="liveT">Số liệu trực tiếp</div><div id="live"></div></div>
+      <div class="keys"><kbd>T</kbd> tour video · <kbd>Space</kbd> dừng/chạy · <kbd>←</kbd><kbd>→</kbd> lùi/tiến bước · <kbd>H</kbd> ẩn bảng · <kbd>X</kbd> xuyên thấu · <kbd>L</kbd> nhãn · <kbd>N</kbd> ngày/đêm · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> chế độ · <kbd>Esc</kbd> bỏ chọn</div>
+      <div class="note">Mô hình minh họa, không đúng tỷ lệ. Số liệu là giá trị khoảng, thay đổi theo loài và điều kiện môi trường; số liệu trực tiếp ở chế độ 3 chỉ mang tính minh họa.</div>
+    </aside>
+  </div>
+  <footer id="bot">
+    <div id="subBar"><span id="subTx"></span></div>
+    <div id="ctl">
+      <button class="rb" id="bPrev" title="Bước trước (←)">⏮</button>
+      <button class="rb big" id="bPlay" title="Chạy / Dừng (Space)">▶</button>
+      <button class="rb" id="bNext" title="Bước sau (→)">⏭</button>
+      <nav id="chips"></nav>
+      <div id="prog"><span id="progLbl"></span><div class="rail"><i id="progFill"></i></div><input id="progIn" type="range" min="0" max="1000" value="0" aria-label="Tiến trình"></div>
+      <label class="spd">Tốc độ<input id="spdIn" type="range" min="0" max="100" value="68" aria-label="Tốc độ"><b id="spdV">1×</b></label>
+      <button class="tb" id="bXray" title="Xuyên thấu: làm mờ các lớp ngoài (X)">◐ <span>Xuyên thấu</span></button>
+      <button class="tb" id="bLbl" title="Ẩn / hiện nhãn (L)">🏷 <span>Nhãn</span></button>
+      <button class="tb" id="bTour" title="Tour quay video tự động (T)">🎬 <span>Tour video</span></button>
+      <button class="tb" id="bRec" title="Ẩn các bảng để quay video (H)">▣ <span>Ẩn bảng</span></button>
+    </div>
+  </footer>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const APP = window.APP = {ready: false};
+// ================= TIỆN ÍCH =================
+const V3 = THREE.Vector3, V2 = THREE.Vector2;
+const $ = (s) => document.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (t) => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const sstep = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
+const seg = (T, a, b) => clamp((T - a) / (b - a));
+const fmt = (x, d = 1) => x.toFixed(d).replace('.', ',');
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const _v = new V3(), _v2 = new V3(), _q = new THREE.Quaternion(), _m4 = new THREE.Matrix4(), _s = new V3(), _e = new THREE.Euler();
+const XA = new V3(1, 0, 0), YA = new V3(0, 1, 0), ZA = new V3(0, 0, 1);
+
+// ================= CẢNH =================
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.localClippingEnabled = true;
+renderer.domElement.id = 'gl';
+stage.prepend(renderer.domElement);
+const labelRenderer = new CSS2DRenderer({element: $('#lblLayer')});
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight('#ffffff', '#c9c2bb', 0.9));
+const keyL = new THREE.DirectionalLight('#ffffff', 1.7); keyL.position.set(1.5, 2.5, 2.5); scene.add(keyL);
+const rimL = new THREE.DirectionalLight('#dfe8ff', 0.8); rimL.position.set(-2, 1, -2); scene.add(rimL);
+const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 900);
+camera.position.set(30, 10, 60);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 8; controls.maxDistance = 260;
+controls.zoomSpeed = 0.9; controls.rotateSpeed = 0.8;
+
+// ================= VẬT LIỆU =================
+const ACC = new THREE.Color('#e8590c');
+function std(c, o = {}) {
+  const m = new THREE.MeshStandardMaterial({color: c, roughness: 0.55, metalness: 0, envMapIntensity: 0.6, ...o});
+  m.userData.op = m.transparent ? m.opacity : 1; m.userData.solid = !m.transparent;
+  m.userData.em = m.emissive.clone(); m.userData.emI = m.emissiveIntensity; m.userData.dw = m.depthWrite;
+  return m;
+}
+const tra = (c, op, o = {}) => std(c, {transparent: true, opacity: op, depthWrite: false, ...o});
+function ghost(col, a, o = {}) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: {uCol: {value: new THREE.Color(col)}, uA: {value: a}, uHl: {value: 0}, uAcc: {value: ACC}},
+    vertexShader: `#include <clipping_planes_pars_vertex>
+varying vec3 vN; varying vec3 vV; void main(){ vec4 mvPosition = modelViewMatrix*vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mvPosition.xyz); gl_Position = projectionMatrix*mvPosition;
+#include <clipping_planes_vertex>
+}`,
+    fragmentShader: `#include <clipping_planes_pars_fragment>
+uniform vec3 uCol; uniform float uA; uniform float uHl; uniform vec3 uAcc; varying vec3 vN; varying vec3 vV;
+void main(){
+#include <clipping_planes_fragment>
+  float f = pow(clamp(1.0-abs(dot(normalize(vN),normalize(vV))),0.0,1.0),2.2);
+  gl_FragColor = vec4(mix(uCol,uAcc,uHl*0.7), uA*(0.05+0.8*f) + uHl*uA*0.08);
+  #include <colorspace_fragment>
+}`,
+    transparent: true, depthWrite: false, clipping: true, side: o.side ?? THREE.FrontSide});
+  m.userData.op = a; m.userData.ghost = true;
+  return m;
+}
+function basic(c, op = 1, o = {}) { const m = new THREE.MeshBasicMaterial({color: c, transparent: op < 1, opacity: op, depthWrite: op >= 1, ...o}); m.userData.op = op; m.userData.col = m.color.clone(); m.userData.solid = op >= 1; return m; }
+function mesh(geo, mat, pos, parent) { const o = new THREE.Mesh(geo, mat); if (pos) o.position.set(...pos); if (parent) parent.add(o); return o; }
+function canvasTex(w, h, draw, rep) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); }
+  return t;
+}
+
+// ================= HÌNH HỌC =================
+// Lưới ống tổng quát: các vòng (tâm c, trục a, trục b, biên dạng 2D khép kín)
+function loftGeo(N, M, caps = true) {
+  const g = new THREE.BufferGeometry();
+  const nv = N * M + (caps ? 2 : 0);
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
+  const idx = [];
+  for (let i = 0; i < N - 1; i++) for (let j = 0; j < M; j++) {
+    const a = i * M + j, b = i * M + (j + 1) % M, c = (i + 1) * M + j, d = (i + 1) * M + (j + 1) % M;
+    idx.push(a, c, b, b, c, d);
+  }
+  if (caps) { const s = N * M, e = N * M + 1; for (let j = 0; j < M; j++) { idx.push(s, j, (j + 1) % M); idx.push(e, (N - 1) * M + (j + 1) % M, (N - 1) * M + j); } }
+  g.setIndex(idx); g.userData = {N, M, caps};
+  return g;
+}
+function loftWrite(g, rings) {
+  const {N, M, caps} = g.userData, p = g.attributes.position.array;
+  for (let i = 0; i < N; i++) {
+    const r = rings[i];
+    for (let j = 0; j < M; j++) {
+      const [u, w] = r.pts[j], k = (i * M + j) * 3;
+      p[k] = r.c.x + r.a.x * u + r.b.x * w; p[k + 1] = r.c.y + r.a.y * u + r.b.y * w; p[k + 2] = r.c.z + r.a.z * u + r.b.z * w;
+    }
+  }
+  if (caps) { const s = N * M * 3; const c0 = rings[0].c, c1 = rings[N - 1].c; p[s] = c0.x; p[s + 1] = c0.y; p[s + 2] = c0.z; p[s + 3] = c1.x; p[s + 4] = c1.y; p[s + 5] = c1.z; }
+  g.attributes.position.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox();
+  return g;
+}
+function framesAlong(pts, up = ZA) {
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const t = new V3().subVectors(pts[Math.min(i + 1, pts.length - 1)], pts[Math.max(i - 1, 0)]).normalize();
+    let a = new V3().crossVectors(up, t); if (a.lengthSq() < 1e-6) a.crossVectors(XA, t); a.normalize();
+    const b = new V3().crossVectors(t, a).normalize();
+    out.push({t, a, b});
+  }
+  return out;
+}
+const ellipse = (ra, rb, M) => [...Array(M)].map((_, j) => { const t = j / M * Math.PI * 2; return [Math.cos(t) * ra, Math.sin(t) * rb]; });
+// bắp cơ / gân dạng thoi theo đường cong; rf(t) -> [ra, rb]
+function tubeRings(pts, rf, segs = 40, M = 18, up = ZA, profile) {
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const P = curve.getSpacedPoints(segs), F = framesAlong(P, up);
+  return P.map((c, i) => { const [ra, rb] = rf(i / segs); return {c, a: F[i].a, b: F[i].b, pts: profile ? profile(ra, rb, M) : ellipse(ra, rb, M)}; });
+}
+function tubeGeo(pts, rf, segs = 40, M = 18, up = ZA, caps = true) { const g = loftGeo(segs + 1, M, caps); return loftWrite(g, tubeRings(pts, rf, segs, M, up)); }
+const bell = (t, p = 0.5, k = 0.8) => { const s = t < p ? t / p : (1 - t) / (1 - p); return Math.pow(Math.sin(clamp(s) * Math.PI / 2), k); };
+// dải bám nối hai điểm (dây chằng, gân)
+function bandBetween(a, b, ra, rb, M = 14, up = ZA, segs = 10) {
+  const pts = [a.clone(), a.clone().lerp(b, .5), b.clone()];
+  return tubeGeo(pts, () => [ra, rb], segs, M, up, true);
+}
+// vòng elip theo trục y (bao, mạc)
+function sleeveGeo(rows, M = 40) {
+  const g = loftGeo(rows.length, M, false);
+  return loftWrite(g, rows.map(([y, cx, cz, rx, rz]) => ({c: new V3(cx, y, cz), a: XA, b: ZA, pts: ellipse(rx, rz, M)})));
+}
+// đổi chiều mặt (khi lưới bị lộn)
+function flipGeo(g) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 2]; ix[i + 2] = t; } g.index.needsUpdate = true; g.computeVertexNormals(); return g; }
+
+// ================= BỘ PHẬN =================
+class Part {
+  constructor(id, info, obj) {
+    this.id = id; this.info = info; this.obj = obj || new THREE.Group();
+    this.fade = 1; this.fadeT = 1; this.hl = 0; this.mats = []; this.shell = false; this.pick = true; this.lbl = null; this.keep = false; this.extras = []; this.hidden = false;
+    this.obj.userData.part = this;
+  }
+  collect() {
+    this.mats = [];
+    this.obj.traverse((o) => {
+      if (o.isCSS2DObject) return;
+      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (!this.mats.includes(m)) this.mats.push(m); });
+      o.userData.part = this;
+    });
+    return this;
+  }
+  apply() {
+    const f = this.fade;
+    for (const m of this.mats) {
+      const b = m.userData.op ?? 1;
+      if (m.userData.ghost) { m.uniforms.uA.value = b * f; m.uniforms.uHl.value = this.hl; continue; }
+      const o = b * f; m.opacity = o;
+      if (m.userData.solid) {
+        const t = o < 0.995;
+        if (m.transparent !== t) { m.transparent = t; m.depthWrite = !t; m.needsUpdate = true; }
+      }
+      if (m.userData.em) { m.emissive.copy(m.userData.em).lerp(ACC, this.hl); m.emissiveIntensity = lerp(m.userData.emI, .55, this.hl); }
+      else if (m.userData.col) m.color.copy(m.userData.col).lerp(ACC, this.hl * .7);
+    }
+    const v = f > 0.004 && !this.hidden && !this.inner;
+    this.obj.visible = v;
+    for (const x of this.extras) x.visible = v;
+  }
+  // gắn thêm lưới nằm ở nơi khác trong cây cảnh vào bộ phận này
+  add(...objs) {
+    for (const o of objs) { this.extras.push(o); o.traverse((c) => { c.userData.part = this; if (c.material) (Array.isArray(c.material) ? c.material : [c.material]).forEach((m) => { if (!this.mats.includes(m)) this.mats.push(m); }); }); }
+    return this;
+  }
+}
+// thông tin bộ phận
+const I = (ten, en, nhom, chucNang, cauTao, soLieu, ngan) => ({ten, en, nhom, chucNang, cauTao, soLieu: soLieu || {}, ngan: ngan || chucNang});
+
+// ================= NHÃN (CSS2DRenderer) =================
+const LBL = [];
+function makeLabel(parent, pos, text, opt = {}) {
+  const el = document.createElement('div'); el.className = 'lb' + (opt.grp ? ' grp' : '') + (opt.sub ? ' sub' : '');
+  el.innerHTML = `<i class="sm"></i><i class="dt"></i><div class="pl">${text}</div>`;
+  const o = new CSS2DObject(el); o.center.set(0, 0); o.position.set(...pos); parent.add(o);
+  const r = {o, el, sm: el.children[0], pl: el.children[2], h: 40, ht: 40, w: 0, ph: 0, part: opt.part || null, pri: opt.pri || 0, want: false, ch: opt.ch ?? -1, key: opt.key || null, sub: !!opt.sub, onClick: opt.onClick || null};
+  r.pl.addEventListener('pointerdown', (e) => e.stopPropagation());
+  r.pl.addEventListener('click', (e) => { e.stopPropagation(); if (r.onClick) r.onClick(); else if (r.part) APP.select(r.part, true); });
+  o.visible = false; LBL.push(r);
+  if (r.part && !r.part.lbl) r.part.lbl = r;
+  return r;
+}
+function effVisible(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
+const LV = [34, 64, 94, 124, 156, 190, 226];
+let obst = [];
+function layoutLabels(W, H, sel) {
+  const vis = [];
+  for (const r of LBL) {
+    r.el.classList.toggle('sel', !!(sel && r.part === sel));
+    if (!effVisible(r.o)) continue;
+    r.o.getWorldPosition(_v); _v.project(camera);
+    r.sx = (_v.x + 1) / 2 * W; r.sy = (1 - _v.y) / 2 * H;
+    const off = _v.z < -1 || _v.z > 1 || r.sx < 6 || r.sx > W - 6 || r.sy < 6 || r.sy > H - 6;
+    if (r.el.style.visibility !== (off ? 'hidden' : '')) r.el.style.visibility = off ? 'hidden' : '';
+    if (off) continue;
+    if (!r.w) { r.w = r.pl.offsetWidth; r.ph = r.pl.offsetHeight; if (!r.w) continue; }
+    r.isSel = sel && r.part === sel ? 1 : 0;
+    vis.push(r);
+  }
+  vis.sort((a, b) => (b.isSel - a.isSel) || (b.pri - a.pri) || (a.sy - b.sy));
+  const placed = obst.slice();
+  for (const r of vis) placed.push({x0: r.sx - 7, x1: r.sx + 7, y0: r.sy - 7, y1: r.sy + 7, dot: r});
+  const rect = (r, h) => { const x0 = r.sx - r.w / 2 - 6, x1 = r.sx + r.w / 2 + 6; return h > 0 ? {x0, x1, y0: r.sy - h - r.ph - 4, y1: r.sy - h + 4} : {x0, x1, y0: r.sy - h - 4, y1: r.sy - h + r.ph + 4}; };
+  let me = null;
+  const ok = (q) => q.y0 > 4 && q.y1 < H - 4 && q.x0 > 4 && q.x1 < W - 4 && !placed.some((p) => p.dot !== me && p.x0 < q.x1 && p.x1 > q.x0 && p.y0 < q.y1 && p.y1 > q.y0);
+  for (const r of vis) {
+    let best = null; me = r;
+    if (r.ht && ok(rect(r, r.ht))) best = r.ht;
+    else for (const h of [...LV, ...LV.map((x) => -x)]) if (ok(rect(r, h))) { best = h; break; }
+    if (best === null) { // nới lỏng: cho phép đè lên chấm của nhãn khác, chỉ tránh nhãn và bảng
+      const loose = (q) => q.y0 > 4 && q.y1 < H - 4 && q.x0 > 4 && q.x1 < W - 4 && !placed.some((p) => !p.dot && p.x0 < q.x1 && p.x1 > q.x0 && p.y0 < q.y1 && p.y1 > q.y0);
+      for (const h of [...LV, ...LV.map((x) => -x), 260, 300, -260]) if (loose(rect(r, h))) { best = h; break; }
+    }
+    if (best === null) best = r.ht || LV[0];
+    r.ht = best; placed.push(rect(r, best));
+  }
+}
+function drawLabels() {
+  for (const r of LBL) {
+    if (!r.o.visible) continue;
+    const nh = r.h + (r.ht - r.h) * 0.22;
+    if (Math.abs(nh - r.h) < 0.2 && r._drawn) continue;
+    r.h = Math.abs(r.ht - nh) < 0.3 ? r.ht : nh; r._drawn = true;
+    const h = r.h, ph = r.ph || 30;
+    if (h >= 0) { r.sm.style.top = (-h) + 'px'; r.sm.style.height = h + 'px'; r.pl.style.top = (-h - ph) + 'px'; }
+    else { r.sm.style.top = '0px'; r.sm.style.height = (-h) + 'px'; r.pl.style.top = (-h) + 'px'; }
+  }
+}
+
+// ================= CAMERA BAY =================
+const FLY = {on: false};
+function flyTo(pos, tgt, dur = 1.5) {
+  FLY.on = true; FLY.t = 0; FLY.dur = dur;
+  FLY.t0 = controls.target.clone(); FLY.t1 = tgt.clone();
+  FLY.o0 = camera.position.clone().sub(controls.target); FLY.o1 = pos.clone().sub(tgt);
+}
+function stepFly(dt) {
+  if (!FLY.on) return;
+  FLY.t = Math.min(1, FLY.t + dt / FLY.dur); const k = ease(FLY.t);
+  controls.target.lerpVectors(FLY.t0, FLY.t1, k);
+  const l = lerp(FLY.o0.length(), FLY.o1.length(), k);
+  const d = FLY.o0.clone().normalize().lerp(FLY.o1.clone().normalize(), k);
+  if (d.lengthSq() < 1e-4) d.copy(FLY.o1).normalize();
+  camera.position.copy(controls.target).addScaledVector(d.normalize(), l);
+  if (FLY.t >= 1) FLY.on = false;
+}
+controls.addEventListener('start', () => { FLY.on = false; });
+// khoảng cách để khung cầu bán kính r vừa sân khấu
+function fitDist(r) {
+  const vf = THREE.MathUtils.degToRad(camera.fov) / 2, hf = Math.atan(Math.tan(vf) * camera.aspect);
+  return r / Math.sin(Math.min(vf, hf)) * 1.05;
+}
+function frame(center, r, dir) {
+  const d = (dir ? dir.clone() : camera.position.clone().sub(controls.target)).normalize();
+  flyTo(center.clone().addScaledVector(d, Math.max(fitDist(r), controls.minDistance + 1)), center);
+}
+
+// ================= TIỆN ÍCH BỔ SUNG =================
+const DS = THREE.DoubleSide;
+const v3 = (a) => new V3(...a);
+const grp = (...o) => { const g = new THREE.Group(); o.forEach((x) => x && g.add(x)); return g; };
+const frac = (x) => x - Math.floor(x);
+const hash = (i) => frac(Math.sin(i * 12.9898 + 4.1) * 43758.5453);
+function thinTube(ctrl, r, mat, segs = 40, rs = 8) {
+  const c = new THREE.CatmullRomCurve3(ctrl.map((p) => Array.isArray(p) ? v3(p) : p), false, 'centripetal');
+  return new THREE.Mesh(new THREE.TubeGeometry(c, segs, r, rs, false), mat);
+}
+// đường đi cho hạt: curve + độ dài
+function path(pts, closed = false) { const c = new THREE.CatmullRomCurve3(pts.map((p) => Array.isArray(p) ? v3(p) : p), closed, 'centripetal'); c.arcLengthDivisions = 300; c.len = c.getLength(); return c; }
+// nhóm hạt chạy dọc nhiều đường (InstancedMesh). tracks: [{curve, n, speed, color, size, phase, fadeEnds}]
+class Flow {
+  constructor(parent, geo, mat, tracks) {
+    this.tracks = tracks; let n = 0; tracks.forEach((t) => { t.n ||= 1; t.off = n; n += t.n; });
+    this.im = new THREE.InstancedMesh(geo, mat, n); this.im.frustumCulled = false; this.im.userData.noPick = true;
+    this.im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.im.setColorAt(0, new THREE.Color()); this.n = n;
+    const c = new THREE.Color();
+    for (const tr of tracks) for (let i = 0; i < tr.n; i++) this.im.setColorAt(tr.off + i, c.copy(tr.color));
+    parent.add(this.im);
+  }
+  // T: đồng hồ riêng của luồng; gain: cỡ hạt; dens: tỉ lệ hạt hiện (0..1)
+  update(T, gain = 1, dens = 1) {
+    for (const tr of this.tracks) {
+      const L = tr.curve.len;
+      for (let i = 0; i < tr.n; i++) {
+        const k = tr.off + i;
+        const u = frac(i / tr.n + (T * (tr.speed || 1)) / L + (tr.phase || 0));
+        let s = (tr.size || 1) * gain;
+        if (hash(k) >= dens) s = 0;
+        if (tr.fadeEnds !== false) s *= Math.min(1, u * 7, (1 - u) * 7);
+        if (s <= 0.001) { _m4.makeScale(0, 0, 0); this.im.setMatrixAt(k, _m4); continue; }
+        tr.curve.getPointAt(u, _v);
+        if (tr.rot) _q.copy(tr.rot); else _q.setFromEuler(_e.set(k * 1.7 + T * .8, k * 2.3, 0));
+        _m4.compose(_v, _q, _s.set(s, s, s)); this.im.setMatrixAt(k, _m4);
+      }
+    }
+    this.im.instanceMatrix.needsUpdate = true;
+  }
+}
+// gộp hình học khác loại thuộc tính: chỉ giữ position + normal, tất cả có index
+function mergeG(list) {
+  return mergeGeometries(list.map((g) => {
+    g = g.clone();
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    if (!g.attributes.normal) g.computeVertexNormals();
+    if (!g.index) { const n = g.attributes.position.count; g.setIndex([...Array(n).keys()]); }
+    g.morphAttributes = {};
+    return g;
+  }));
+}
+// mặt phẳng cắt chung: giữ phần z <= constant (constant lớn = không cắt)
+const CLIP = new THREE.Plane(new V3(0, 0, -1), 1000);
+function clipAll(root) {
+  root.traverse((o) => {
+    if (!o.material || o.userData.noClip) return;
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+      if (m.userData.noClip) return;
+      m.clippingPlanes = [CLIP];
+      if (m.isShaderMaterial) m.clipping = true;
+    });
+  });
+}
+// khối tế bào hình dạng bất định (cầu biến dạng)
+function blobGeo(rx, ry, rz, seed = 1, amp = 0.2, det = 18) {
+  const g = new THREE.SphereGeometry(1, det, Math.round(det * .75)); const p = g.attributes.position, r = rng(seed);
+  const k = [...Array(5)].map(() => [r() * 3 + 1.5, r() * 6.3, r() * 3 + 1.5, r() * 6.3, r() * 3 + 1.5]);
+  for (let i = 0; i < p.count; i++) {
+    _v.fromBufferAttribute(p, i); let d = 1;
+    for (const [a, b, c, e, f] of k) d += amp / 2.5 * Math.sin(_v.x * a + b) * Math.sin(_v.y * c + e) * Math.sin(_v.z * f + b);
+    p.setXYZ(i, _v.x * rx * d, _v.y * ry * d, _v.z * rz * d);
+  }
+  g.computeVertexNormals(); return g;
+}
+// ================= PHÂN TỬ (hạt chuyển động) =================
+const sph = (r, x = 0, y = 0, z = 0) => { const g = new THREE.SphereGeometry(r, 10, 8); g.translate(x, y, z); return g; };
+const MOL = {
+  co2: mergeG([sph(.085), sph(.072, -.13), sph(.072, .13)]),
+  o2: mergeG([sph(.078, -.06), sph(.078, .06)]),
+  h2o: mergeG([sph(.082), sph(.05, -.075, .055), sph(.05, .075, .055)]),
+  duong: (() => { const g = new THREE.CylinderGeometry(.1, .1, .05, 6); g.rotateX(Math.PI / 2); return g; })(),
+  ion: sph(.06),
+  photon: (() => { const g = new THREE.CapsuleGeometry(.035, .32, 2, 6); return g; })(),
+};
+const CC = {co2: new THREE.Color('#b8b2a8'), o2: new THREE.Color('#9fc3e0'), h2o: new THREE.Color('#6fa9cf'), duong: new THREE.Color('#e8c27a'), k: new THREE.Color('#d79bb8'), light: new THREE.Color('#f3dc8c')};
+const flowMat = () => { const m = std('#ffffff', {roughness: .35}); m.userData.noClip = true; return m; };
+// vật liệu "kính" cho tế bào (rẻ: không tính ánh sáng PBR), hỗ trợ InstancedMesh và mặt cắt
+function ghostI(col, a, base = .15) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: {uCol: {value: new THREE.Color(col)}, uA: {value: a}, uHl: {value: 0}, uAcc: {value: ACC}, uB: {value: base}},
+    vertexShader: `#include <clipping_planes_pars_vertex>
+varying vec3 vN; varying vec3 vV;
+void main(){ vec4 p = vec4(position, 1.0); vec3 n = normal;
+#ifdef USE_INSTANCING
+  p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
+#endif
+  vec4 mvPosition = modelViewMatrix * p; vN = normalize(normalMatrix * n); vV = normalize(-mvPosition.xyz); gl_Position = projectionMatrix * mvPosition;
+#include <clipping_planes_vertex>
+}`,
+    fragmentShader: `#include <clipping_planes_pars_fragment>
+uniform vec3 uCol; uniform float uA; uniform float uHl; uniform vec3 uAcc; uniform float uB; varying vec3 vN; varying vec3 vV;
+void main(){
+#include <clipping_planes_fragment>
+  vec3 n = normalize(vN); float f = pow(clamp(1.0 - abs(dot(n, normalize(vV))), 0.0, 1.0), 1.8);
+  float l = 0.86 + 0.22 * max(dot(n, normalize(vec3(0.35, 0.85, 0.4))), 0.0);
+  vec3 c = mix(uCol * l, uAcc, uHl * 0.6);
+  gl_FragColor = vec4(c, uA * (uB + 0.85 * f) + uHl * uA * 0.12);
+  #include <colorspace_fragment>
+}`,
+    transparent: true, depthWrite: false, clipping: true});
+  m.userData.op = a; m.userData.ghost = true;
+  return m;
+}
+
+// =====================================================================
+// CHẾ ĐỘ 1 — HÌNH THÁI ĐẠI THỂ (1 đơn vị ≈ 1 cm, minh họa)
+// Trục lá: gốc ở mấu thân (x ≈ 0) → chóp lá (x ≈ 13,4); mặt trên hướng +y
+// =====================================================================
+const LEAF = {x0: 3.4, y0: .95, L: 10, W: 2.85, th: .026};
+// nửa bề rộng phiến theo u (0 = gốc phiến, 1 = chóp), mép có răng cưa nhỏ hướng về chóp
+function leafHW(u) {
+  u = clamp(u); const f = Math.sqrt(u) * Math.pow(1 - u, 1.05) / .383;
+  const tooth = u > .06 && u < .95 ? .955 + .045 * frac(u * 30) : 1;
+  return LEAF.W * f * tooth;
+}
+// điểm trên mặt giữa phiến lá: u dọc trục, v ∈ [-1, 1] ngang phiến
+function leafPt(u, v, out = new V3()) {
+  const hw = leafHW(u), c = hw / LEAF.W;
+  const y = LEAF.y0 + .95 * Math.sin(Math.PI * u * .8) - .95 * Math.pow(u, 4) + .3 * v * v * c + .045 * Math.sin(u * 11 + v * 1.7) * Math.abs(v);
+  return out.set(LEAF.x0 + LEAF.L * u - .16 * v * v * c, y, hw * v);
+}
+function bladeGeo(off, flip) {
+  const NU = 200, NV = 36, pos = [], idx = [];
+  for (let i = 0; i <= NU; i++) { const u = i / NU; for (let j = 0; j <= NV; j++) { const p = leafPt(u, -1 + 2 * j / NV); pos.push(p.x, p.y + off, p.z); } }
+  for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) {
+    const a = i * (NV + 1) + j, b = a + 1, c = a + NV + 1, d = c + 1;
+    if (!flip) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+// ---------- thân cây (bối cảnh) ----------
+const STEM_Y = [-3.6, 4.6];
+function buildStem() {
+  const h = STEM_Y[1] - STEM_Y[0];
+  const sg = new THREE.CylinderGeometry(.4, .44, h, 36, 1, true); sg.translate(0, (STEM_Y[0] + STEM_Y[1]) / 2, 0);
+  const stem = new THREE.Mesh(sg, ghost('#6fa57c', .75, {side: DS}));
+  const node = new THREE.Mesh(new THREE.TorusGeometry(.43, .055, 8, 40), tra('#9cc9a2', .45)); node.rotation.x = Math.PI / 2; node.position.y = -.95;
+  const geos = [];
+  for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + 1.2; const g = new THREE.CylinderGeometry(.03, .03, h, 5); g.translate(Math.cos(a) * .26, (STEM_Y[0] + STEM_Y[1]) / 2, Math.sin(a) * .26); geos.push(g); }
+  const strands = new THREE.Mesh(mergeG(geos), tra('#d8c29f', .45));
+  const trace = thinTube([[.25, -3.4, .05], [.26, -1.4, .05], [.32, -.35, .04], [.55, .2, .02]], .04, tra('#d7bf98', .7));
+  return grp(stem, node, strands, trace);
+}
+// ---------- bẹ lá, lá kèm, chồi nách ----------
+function buildSheath() {
+  const mat = std('#93c590', {side: DS, roughness: .55});
+  const g = new THREE.CylinderGeometry(.6, .5, 1.25, 40, 8, true, 3 * Math.PI / 2 + .55, 2 * Math.PI - 1.1);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = 1 + .07 * (1 - Math.pow(y / .625, 2)); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
+  g.computeVertexNormals();
+  const sh = new THREE.Mesh(g, mat); sh.position.y = -.35;
+  const sw = new THREE.Mesh(new THREE.SphereGeometry(.3, 24, 16), mat); sw.scale.set(1.3, .95, 1.05); sw.position.set(.6, .2, 0);
+  const stip = (s) => {
+    const sp = new THREE.Shape(); sp.moveTo(0, 0); sp.bezierCurveTo(.24, .2, .22, .58, 0, .9); sp.bezierCurveTo(-.22, .58, -.24, .2, 0, 0);
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(sp, 16), std('#b5dca6', {side: DS, roughness: .5}));
+    m.position.set(.48, .28, s * .5); m.rotation.set(s * .55, 0, -.35); return m;
+  };
+  const bud = new THREE.Mesh(new THREE.SphereGeometry(.15, 20, 14), std('#c4e2a6', {roughness: .5})); bud.scale.set(1, 1.7, 1); bud.position.set(.5, .8, 0);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(.08, .2, 12), std('#b2d896')); tip.position.set(.5, 1.13, 0);
+  const bx = thinTube([[.38, -.8, .1], [.46, -.2, .08], [.66, .22, .04]], .032, std('#e6cdb0'));
+  const bp = thinTube([[.38, -.8, -.1], [.47, -.2, -.08], [.66, .18, -.04]], .028, std('#c3a8dc'));
+  return grp(sh, sw, stip(1), stip(-1), bud, tip, bx, bp);
+}
+// ---------- cuống lá ----------
+const PET = [[.62, .3, 0], [1.4, .6, 0], [2.4, .86, 0], [3.1, .95, 0], [3.52, .97, 0]];
+function buildPetiole() {
+  const pts = PET.map(v3);
+  const outer = new THREE.Mesh(tubeGeo(pts, (t) => { const r = lerp(.2, .13, t); return [r, r * .82]; }, 40, 20, YA), tra('#8fc493', .66, {roughness: .45}));
+  const bund = [];
+  for (const [dz, dy] of [[-.075, 0], [0, .035], [.075, 0]]) {
+    bund.push(thinTube(pts.map((p) => p.clone().add(new V3(0, dy + .025, dz))), .026, std('#e6cdb0'), 40, 6));
+    bund.push(thinTube(pts.map((p) => p.clone().add(new V3(0, dy - .03, dz))), .022, std('#c3a8dc'), 40, 6));
+  }
+  return grp(outer, ...bund);
+}
+// ---------- phiến lá ----------
+function buildBlade() {
+  const top = new THREE.Mesh(bladeGeo(LEAF.th, false), std('#5f9d6d', {roughness: .55}));
+  const bot = new THREE.Mesh(bladeGeo(-LEAF.th, true), std('#93c493', {roughness: .62}));
+  return grp(top, bot);
+}
+// ---------- hệ thống gân lá ----------
+let MIDRIB = [];
+const SEC = {};           // SEC['i,s'] = điểm gân phụ thứ i, phía s
+const SEC_U = (i) => .07 + i * .093;
+function secPts(i, s) {
+  const ui = SEC_U(i), pts = [];
+  for (let k = 0; k <= 14; k++) {
+    const t = k / 14, u = Math.min(.975, ui + (.1 + .17 * (1 - ui)) * Math.pow(t, 1.35));
+    pts.push(leafPt(u, s * .9 * Math.pow(Math.sin(t * Math.PI / 2), .85)).add(new V3(0, .032, 0)));
+  }
+  return pts;
+}
+function buildVeins() {
+  const geos = [];
+  MIDRIB = []; for (let k = 0; k <= 70; k++) MIDRIB.push(leafPt(k / 70 * .985, 0).add(new V3(0, .03, 0)));
+  geos.push(tubeGeo(MIDRIB, (t) => { const r = .13 * Math.pow(1 - t, .8) + .022; return [r, r * .85]; }, 90, 12, YA, true));
+  for (let i = 0; i < 9; i++) for (const s of [-1, 1]) {
+    const P = secPts(i, s); SEC[i + ',' + s] = P;
+    geos.push(tubeGeo(P, (t) => { const r = .05 * (1 - t) + .02; return [r, r * .8]; }, 28, 8, YA, true));
+  }
+  // gân nhỏ nối giữa các gân phụ (mạng lưới)
+  for (const s of [-1, 1]) for (let i = 0; i < 8; i++) {
+    const A = SEC[i + ',' + s], B = SEC[i + 1 + ',' + s], at = (P, t) => P[Math.round(clamp(t) * (P.length - 1))];
+    for (const t of [.3, .55, .8]) {
+      const a = at(A, t), b = at(B, t - .1), m = a.clone().lerp(b, .5); m.x -= .12; m.y = (a.y + b.y) / 2 + .012;
+      geos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, m, b]), 8, .016, 5));
+    }
+  }
+  return grp(new THREE.Mesh(mergeG(geos), std('#efe8b8', {roughness: .45})));
+}
+
+// =====================================================================
+// CHẾ ĐỘ 2 — VI THỂ MẶT CẮT NGANG PHIẾN LÁ (1 đơn vị ≈ 30 µm, minh họa)
+// Khối: x ∈ [-5,85; 5,85], z ∈ [-3,15; 3,15]; mặt trên lá ở +y.
+// Bó mạch chạy dọc trục z (z+ = phía cuống lá, thân).
+// =====================================================================
+const BX = 5.85, BZ = 3.15, BL = 2 * BZ;
+const YL = {cut: 3.91, ue: 3.45, palB: .45, palT: 3.0, le: -3.15, lcut: -3.53};
+const BC = new V3(0, -1.05, 0), SHEATH_R = 1.05;
+const STOMA = [[-4.05, -1.35], [-3.15, 1.35], [-1.35, -.45], [2.25, -1.35], [3.15, 2.25], [4.95, .45]];  // đặt tại góc lưới tế bào biểu bì
+const XV = [[-.45, -.6, .2], [0, -.45, .23], [.45, -.6, .2], [-.24, -.95, .15], [.24, -.95, .15]];  // mạch gỗ [x, y, r]
+const PV = [[-.4, -1.45, .14], [0, -1.6, .15], [.4, -1.45, .14]];                                     // ống rây
+const PCC = [[-.17, -1.25, .06], [.17, -1.25, .06], [-.2, -1.8, .06], [.2, -1.8, .06]];              // tế bào kèm
+const INS_C = new V3(10.6, 2.3, 0);   // lục lạp phóng to
+const INS_S = new V3(10.6, -5.0, 0);  // khí khổng phóng to
+const GT = .17;                       // bán kính ống của tế bào hạt đậu
+const imesh = (geo, mat, list) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((m, i) => im.setMatrixAt(i, m)); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); return im; };
+const M4 = (x, y, z, sx = 1, sy = 1, sz = 1, q) => new THREE.Matrix4().compose(new V3(x, y, z), q || new THREE.Quaternion(), new V3(sx, sy, sz));
+
+// ---------- lớp 1: cutin + biểu bì trên ----------
+function buildCutin() {
+  const m = new THREE.Mesh(new RoundedBoxGeometry(2 * BX, .12, BL, 2, .05), tra('#eaf4d8', .38, {roughness: .2}));
+  m.position.y = YL.cut; return grp(m);
+}
+function epiCells(y, h, skip) {
+  const L = [];
+  for (let ix = 0; ix < 13; ix++) for (let iz = 0; iz < 7; iz++) { const x = -5.4 + ix * .9, z = -2.7 + iz * .9; if (skip && skip(x, z)) continue; L.push(M4(x, y, z)); }
+  return L;
+}
+function buildUpperEpi() {
+  return grp(imesh(new RoundedBoxGeometry(.86, .76, .86, 2, .12), ghostI('#bfe2c0', .55, .12), epiCells(YL.ue)));
+}
+// ---------- lớp 2: mô giậu + lục lạp ----------
+const PAL = [];
+{ const r = rng(3); for (let i = 0; i < 16; i++) for (let j = 0; j < 9; j++) PAL.push({x: -5.25 + .7 * i + (r() - .5) * .06, z: -2.8 + .7 * j + (r() - .5) * .06, h: 2.5 + (r() - .5) * .12}); }
+const palY = (c) => YL.palB + c.h / 2;
+function buildPalisade() {
+  const geo = new THREE.CapsuleGeometry(.3, 1.9, 4, 12);
+  return grp(imesh(geo, ghostI('#8fcaa3', .62, .26), PAL.map((c) => M4(c.x, palY(c), c.z, 1, c.h / 2.5, 1))));
+}
+function buildChloroPal() {
+  const r = rng(11), L = [];
+  for (const c of PAL) for (let k = 0; k < 14; k++) {
+    const a = k / 14 * Math.PI * 4 + r() * .4, y = YL.palB + .35 + (c.h - .7) * r();
+    L.push(M4(c.x + .21 * Math.cos(a), y, c.z + .21 * Math.sin(a), .045, .1, .1, new THREE.Quaternion().setFromAxisAngle(YA, -a)));
+  }
+  return grp(imesh(new THREE.SphereGeometry(1, 10, 8), std('#6fb68a', {roughness: .45}), L));
+}
+// ---------- lớp 3: mô khuyết + khoang gian bào ----------
+const SPG = [];
+{ const r = rng(7);
+  for (let ix = 0; ix < 12; ix++) for (let iz = 0; iz < 7; iz++) for (let iy = 0; iy < 3; iy++) {
+    let x = -5.25 + ix * .955 + (r() - .5) * .35 + (iy % 2) * .3, z = -2.75 + iz * .92 + (r() - .5) * .3;
+    const y = [-.2, -1.2, -2.2][iy] + (r() - .5) * .22;
+    x = clamp(x, -5.4, 5.4); z = clamp(z, -2.75, 2.75);
+    if (Math.hypot(x - BC.x, y - BC.y) < 1.72) continue;
+    if (iy === 2 && STOMA.some(([sx, sz]) => Math.abs(x - sx) < .8 && Math.abs(z - sz) < .85)) continue;
+    SPG.push({p: new V3(x, y, z), s: new V3(.37 + r() * .12, .3 + r() * .1, .37 + r() * .12), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 3, r() * 3, r() * 3)), ch: [...Array(5)].map(() => new V3(r() - .5, r() - .5, r() - .5).normalize())});
+  }
+}
+const SPG_C = new V3(0, -1.2, 0);
+let SPG_IM = null, SPG_CHL = null;
+function spongyMatrices(k) { // k: mức nới lỏng (0..1)
+  const cells = [], chl = [];
+  for (const c of SPG) {
+    const p = c.p.clone().sub(SPG_C); p.x *= 1 + .14 * k; p.z *= 1 + .14 * k; p.y *= 1 + .05 * k; p.add(SPG_C);
+    cells.push(new THREE.Matrix4().compose(p, c.q, c.s));
+    for (const d of c.ch) { _v.copy(d).multiply(c.s).multiplyScalar(.82).add(p); chl.push(M4(_v.x, _v.y, _v.z, .07, .07, .07)); }
+  }
+  return {cells, chl};
+}
+function buildSpongy() {
+  const {cells, chl} = spongyMatrices(0);
+  SPG_IM = imesh(blobGeo(1, 1, 1, 5, .22), std('#b8dca0', {roughness: .55}), cells);
+  SPG_CHL = imesh(new THREE.SphereGeometry(1, 8, 6), std('#86c095', {roughness: .45}), chl);
+  return grp(SPG_IM, SPG_CHL);
+}
+function updateSpongy(k) {
+  const {cells, chl} = spongyMatrices(k);
+  cells.forEach((m, i) => SPG_IM.setMatrixAt(i, m)); chl.forEach((m, i) => SPG_CHL.setMatrixAt(i, m));
+  SPG_IM.instanceMatrix.needsUpdate = true; SPG_CHL.instanceMatrix.needsUpdate = true; SPG_IM.computeBoundingSphere(); SPG_CHL.computeBoundingSphere();
+}
+function buildAir() {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(2 * BX - .3, 2.95, BL - .3), tra('#d9ecf5', .16, {roughness: .2}));
+  m.position.y = -1.2; return grp(m);
+}
+// ---------- lớp 4: bó mạch dẫn (chạy dọc trục z) ----------
+function annulus(x, y, r, wall, L = BL) {
+  const s = new THREE.Shape(); s.absarc(0, 0, r, 0, Math.PI * 2, false);
+  const h = new THREE.Path(); h.absarc(0, 0, r - wall, 0, Math.PI * 2, true); s.holes.push(h);
+  const g = new THREE.ExtrudeGeometry(s, {depth: L, bevelEnabled: false, curveSegments: 20}); g.translate(x, y, -L / 2); return g;
+}
+const rodZ = (x, y, r, L = BL, seg = 12) => { const g = new THREE.CylinderGeometry(r, r, L, seg, 1); g.rotateX(Math.PI / 2); g.translate(x, y, 0); return g; };
+function buildBundleSheath() {
+  const geos = []; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; geos.push(rodZ(BC.x + Math.cos(a) * SHEATH_R, BC.y + Math.sin(a) * SHEATH_R, .2, BL, 10)); }
+  return grp(new THREE.Mesh(mergeG(geos), tra('#cfe3b0', .62, {roughness: .5})));
+}
+function buildXylem() {
+  const tubes = [], rings = [];
+  for (const [x, y, r] of XV) {
+    tubes.push(annulus(x, y, r, .07));
+    for (let z = -BZ + .25; z < BZ; z += .42) { const t = new THREE.TorusGeometry(r - .055, .022, 5, 20); t.translate(x, y, z); rings.push(t); }
+  }
+  return grp(new THREE.Mesh(mergeG(tubes), std('#e6cdb0', {roughness: .55})), new THREE.Mesh(mergeG(rings), std('#d2b48e', {roughness: .5})));
+}
+function buildPhloem() {
+  const tubes = [], fill = [], plates = [], comp = [];
+  for (const [x, y, r] of PV) {
+    tubes.push(annulus(x, y, r, .03)); fill.push(rodZ(x, y, r - .035, BL - .02, 14));
+    for (let z = -BZ + .6; z < BZ; z += 1.05) { const p = new THREE.CylinderGeometry(r - .03, r - .03, .03, 16); p.rotateX(Math.PI / 2); p.translate(x, y, z); plates.push(p); }
+  }
+  for (const [x, y, r] of PCC) comp.push(rodZ(x, y, r, BL, 8));
+  return grp(new THREE.Mesh(mergeG(tubes), std('#c3a8dc', {roughness: .5})), new THREE.Mesh(mergeG(fill), tra('#e4d6f1', .5)),
+    new THREE.Mesh(mergeG(plates), std('#a98cc8')), new THREE.Mesh(mergeG(comp), std('#d6c4ea', {roughness: .5})));
+}
+// ---------- lớp 5: biểu bì dưới + khí khổng ----------
+const nearStoma = (x, z) => STOMA.find(([sx, sz]) => Math.abs(x - sx) < .75 && Math.abs(z - sz) < .95);
+// tế bào hạt đậu: ống cong hình hạt đậu; độ cong b và độ trương r đổi theo độ mở A (hình học được dựng sẵn theo bậc A)
+const GRZ = .62;                                   // nửa chiều dài khí khổng (dọc khe)
+const bOf = (A) => lerp(.15, .44, clamp(A)), rOf = (A) => GT * (.86 + .18 * clamp(A));
+const GEO_CACHE = new Map();
+function guardGeos(q) {
+  let g = GEO_CACHE.get(q); if (g) return g;
+  const b = bOf(q), r = rOf(q), arc = (bx, rz) => new THREE.CatmullRomCurve3([...Array(21)].map((_, i) => { const t = -Math.PI / 2 + i / 20 * Math.PI; return new V3(bx * Math.cos(t), 0, rz * Math.sin(t)); }));
+  g = {cell: new THREE.TubeGeometry(arc(b, GRZ), 30, r, 12, false), wall: new THREE.TubeGeometry(arc(Math.max(.01, b - r * .82), GRZ - .06), 26, .042, 6, false), b, r};
+  GEO_CACHE.set(q, g); return g;
+}
+const STOMA_GUARDS = [];   // mọi khí khổng: [{m, w, extra}] × 2
+let stomaQ = -1;
+function makeStoma(mat, wmat, extra) {
+  const g = new THREE.Group(), cells = [], g0 = guardGeos(.5);
+  for (const side of [1, -1]) {
+    const c = new THREE.Group(); c.rotation.y = side > 0 ? 0 : Math.PI; c.scale.y = 1.6;
+    const m = new THREE.Mesh(g0.cell, mat); c.add(m);
+    const w = new THREE.Mesh(g0.wall, wmat); c.add(w);
+    const ex = extra ? extra(c) : null;
+    g.add(c); cells.push({m, w, ex});
+  }
+  const cap = new THREE.Group(); cap.scale.y = 1.6; g.add(cap);
+  for (const z of [-GRZ, GRZ]) { const sp = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), mat); sp.position.z = z; cap.add(sp); cells.push({cap: sp}); }
+  STOMA_GUARDS.push(cells); return g;
+}
+function setStomaOpen(A) {
+  const q = Math.round(clamp(A) * 50) / 50; if (q === stomaQ) return; stomaQ = q;
+  const G = guardGeos(q);
+  for (const cells of STOMA_GUARDS) for (const c of cells) {
+    if (c.cap) { c.cap.scale.setScalar(G.r * .98); continue; }
+    c.m.geometry = G.cell; c.w.geometry = G.wall; if (c.ex) c.ex(G);
+  }
+}
+function buildLowerEpi() {
+  const holes = new Map();
+  const cells = epiCells(YL.le, .66, (x, z) => { const s = nearStoma(x, z); if (s) { const b = holes.get(s) || [1e9, -1e9, 1e9, -1e9]; holes.set(s, [Math.min(b[0], x - .45), Math.max(b[1], x + .45), Math.min(b[2], z - .45), Math.max(b[3], z + .45)]); return true; } return false; });
+  const mat = ghostI('#bfe2c0', .6, .16);
+  const im = imesh(new RoundedBoxGeometry(.86, .66, .86, 2, .12), mat, cells);
+  // tấm biểu bì quanh mỗi khí khổng (có lỗ hình elip)
+  const plates = [];
+  for (const [s, [x0, x1, z0, z1]] of holes) {
+    const sh = new THREE.Shape(); sh.moveTo(x0 + .02, -(z0 + .02)); sh.lineTo(x1 - .02, -(z0 + .02)); sh.lineTo(x1 - .02, -(z1 - .02)); sh.lineTo(x0 + .02, -(z1 - .02)); sh.closePath();
+    const h = new THREE.Path(); h.absellipse(s[0], -s[1], .64, .84, 0, Math.PI * 2, true); sh.holes.push(h);
+    const g = new THREE.ExtrudeGeometry(sh, {depth: .62, bevelEnabled: false, curveSegments: 24}); g.rotateX(-Math.PI / 2); g.translate(0, YL.le - .31, 0); plates.push(g);
+  }
+  // cutin mỏng mặt dưới, chừa lỗ khí
+  const cs = new THREE.Shape(); cs.moveTo(-BX, -BZ); cs.lineTo(BX, -BZ); cs.lineTo(BX, BZ); cs.lineTo(-BX, BZ); cs.closePath();
+  for (const [sx, sz] of STOMA) { const h = new THREE.Path(); h.absellipse(sx, -sz, .28, .56, 0, Math.PI * 2, true); cs.holes.push(h); }
+  const cg = new THREE.ExtrudeGeometry(cs, {depth: .06, bevelEnabled: false, curveSegments: 16}); cg.rotateX(-Math.PI / 2); cg.translate(0, YL.lcut - .03, 0);
+  return grp(im, new THREE.Mesh(mergeG(plates), mat), new THREE.Mesh(cg, tra('#eaf4d8', .4, {roughness: .25})));
+}
+function buildStomata() {
+  const mat = std('#d9717b', {roughness: .5}), wmat = std('#b9545f', {roughness: .5});
+  return grp(...STOMA.map(([x, z]) => { const s = makeStoma(mat, wmat); s.position.set(x, YL.le - .02, z); return s; }));
+}
+// ---------- khí khổng phóng to (2 tế bào hạt đậu) ----------
+const KDOT = {k: null, w: null, nK: 10, nW: 6, s: 1};
+function buildGuardBig() {
+  const mat = tra('#d9717b', .82, {roughness: .45}), wmat = std('#b04e5a', {roughness: .5});
+  const chlMat = std('#6fb68a'), nucMat = std('#b9a0d0', {roughness: .4});
+  const st = makeStoma(mat, wmat, (c) => {
+    const chl = [-1.1, -.66, -.22, .22, .66, 1.1].map((a, k) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), chlMat); m.scale.set(.045, .035, .065); m.userData.a = a; m.userData.y = k % 2 ? .06 : -.06; c.add(m); return m; });
+    const n = new THREE.Mesh(new THREE.SphereGeometry(.065, 14, 10), nucMat); c.add(n);
+    return (G) => { for (const m of chl) m.position.set(G.b * Math.cos(m.userData.a) + .03, m.userData.y, GRZ * Math.sin(m.userData.a)); n.position.set(G.b + .03, 0, 0); };
+  });
+  const nb = [];
+  for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + Math.PI / 6, g = new RoundedBoxGeometry(.55, .3, .62, 2, .1); g.rotateY(-a); g.translate(Math.cos(a) * 1.22, 0, Math.sin(a) * 1.22); nb.push(g); }
+  const neigh = new THREE.Mesh(mergeG(nb), ghostI('#bfe2c0', .7, .2));
+  const kMat = std('#d79bb8', {roughness: .35}), wMat = std('#6fa9cf', {roughness: .3});
+  KDOT.k = new THREE.InstancedMesh(MOL.ion, kMat, KDOT.nK * 2); KDOT.w = new THREE.InstancedMesh(MOL.h2o, wMat, KDOT.nW * 2);
+  [KDOT.k, KDOT.w].forEach((m) => { m.userData.noPick = true; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); });
+  const inner = grp(st, neigh, KDOT.k, KDOT.w);
+  inner.scale.setScalar(3); inner.rotation.x = 1.2;
+  inner.position.copy(INS_S);
+  return grp(inner);
+}
+// đặt hạt K⁺ / H₂O theo độ mở A: A cao → hạt nằm trong tế bào hạt đậu
+function updateGuardDots(A, T) {
+  const b = bOf(A);
+  const place = (im, n, size, off, yo) => {
+    for (const side of [1, -1]) for (let i = 0; i < n; i++) {
+      const k = (side > 0 ? 0 : n) + i, a = -1.05 + 2.1 * (i + .5) / n;
+      const pin = _v.set(side * b * Math.cos(a), yo + (i % 2 ? .05 : -.05), GRZ * Math.sin(a) * .92);
+      const pout = _v2.set(side * (1.0 + .06 * Math.sin(i * 2.1)), yo + (i % 2 ? .06 : -.06), -.42 + .84 * (i + .5) / n);
+      const m = sstep(clamp(A * n - i + off));
+      _m4.compose(pout.lerp(pin, m).add(new V3(0, .015 * Math.sin(T * 3 + k), 0)), _q.identity(), _s.setScalar(size)); im.setMatrixAt(k, _m4);
+    }
+    im.instanceMatrix.needsUpdate = true;
+  };
+  place(KDOT.k, KDOT.nK, .85, 0, .02); place(KDOT.w, KDOT.nW, .7, -.4, -.02);
+}
+// ---------- lục lạp phóng to ----------
+function buildChloroBig() {
+  const env = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), tra('#b5dcb9', .3, {roughness: .3})); env.scale.set(2.0, 1.05, 1.2);
+  const inn = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 24), tra('#d2ead0', .2, {roughness: .3})); inn.scale.set(1.88, .95, 1.1);
+  const r = rng(17), stacks = [], disc = [], lam = [];
+  const pos = [[-1.25, .05, .1], [-.75, -.32, -.35], [-.6, .3, .45], [-.05, .02, -.1], [.45, .34, .35], [.55, -.32, -.3], [1.05, .05, .2], [-.15, -.42, .45]];
+  for (const [x, y, z] of pos) {
+    const n = 5 + Math.floor(r() * 3); stacks.push([x, y, z, n]);
+    for (let k = 0; k < n; k++) { const g = new THREE.CylinderGeometry(.24, .24, .07, 22); g.translate(x, y - (n - 1) * .048 + k * .096, z); disc.push(g); }
+  }
+  for (let i = 0; i < pos.length - 1; i++) { const a = v3(pos[i]), b = v3(pos[i + 1]); lam.push(new THREE.TubeGeometry(new THREE.LineCurve3(a, b), 2, .028, 5)); }
+  const grana = new THREE.Mesh(mergeG(disc), std('#64ad7f', {roughness: .45}));
+  const lamM = new THREE.Mesh(mergeG(lam), std('#8fc79c', {roughness: .45}));
+  const starch = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), std('#f1e6c8', {roughness: .5})); starch.scale.set(.32, .2, .24); starch.position.set(.95, -.5, -.45);
+  const inner = grp(env, inn, grana, lamM, starch); inner.rotation.set(.3, -.35, .08); inner.position.copy(INS_C);
+  return grp(inner);
+}
+
+// =====================================================================
+// DỮ LIỆU BỘ PHẬN — một mảng PARTS cho cả hai chế độ dựng hình
+// cheDo: 1 = hình thái đại thể, 2 = vi thể mặt cắt (chế độ 3 dùng lại mô hình của chế độ 2)
+// lop: thứ tự lớp / bước bóc tách; nhan: vị trí nhãn (null = không nhãn)
+// =====================================================================
+const NH = {la: 'Bốn bộ phận của lá', lq: 'Bối cảnh', l1: 'Lớp 1 · Cutin & biểu bì trên', l2: 'Lớp 2 · Mô giậu', l3: 'Lớp 3 · Mô khuyết', l4: 'Lớp 4 · Bó mạch dẫn', l5: 'Lớp 5 · Biểu bì dưới & khí khổng'};
+const NH_ORDER = [NH.la, NH.lq, NH.l1, NH.l2, NH.l3, NH.l4, NH.l5];
+const lp = (u, v, dy = 0) => leafPt(u, v).add(new V3(0, dy, 0)).toArray();
+const PARTS = [
+  // ---------------- CHẾ ĐỘ 1 ----------------
+  {id: 'thanCay', cheDo: 1, ten: 'Thân cây (minh họa)', en: 'Stem (context)', nhom: NH.lq, lop: 0, shell: true, ngoai: true, mau: '#9cc9a2', pri: -1,
+    chucNang: 'Mang lá; trụ dẫn trong thân nối rễ với lá. Bó mạch từ thân rẽ ra (vết lá) đi vào bẹ và cuống lá.',
+    coChe: 'Mạch gỗ trong thân dẫn nước, khoáng lên; mạch rây dẫn sucrose từ lá xuống rễ và các phần đang lớn.',
+    soLieu: {'Vai trò trong mô hình': 'bối cảnh, không tách'}, ngan: 'Thân cây — trụ dẫn nối rễ với lá',
+    build: buildStem, viTri: [0, 0, 0], nhan: [-.35, 3.6, 0], huongTach: [0, 0, 0], khoangTach: 0, thuTuThao: 0},
+  {id: 'beLa', cheDo: 1, ten: 'Bẹ lá và lá kèm', en: 'Leaf base (sheath) & stipules', nhom: NH.la, lop: 1, mau: '#a5d2a2', pri: 2,
+    chucNang: 'Phần đáy phình rộng ôm lấy mấu thân, làm bệ đỡ cơ học và là điểm neo các bó mạch đi từ thân vào lá. Lá kèm nhỏ hai bên bảo vệ chồi non ở nách lá.',
+    coChe: 'Bẹ ôm quanh thân phân tán lực uốn khi phiến lá nặng hoặc bị gió lay. Bó mạch (vết lá) rẽ từ trụ dẫn của thân, đi qua bẹ vào cuống. Lá kèm che chồi nách khi còn non, ở nhiều loài rụng sớm.',
+    soLieu: {'Vị trí': 'mấu thân (nút)', 'Lá kèm': '2 cái, có hoặc không tùy loài', 'Chồi nách': '1, có thể phát triển thành cành', 'Ghi chú': 'bẹ rõ ở cây một lá mầm (lúa, ngô); cây hai lá mầm thường chỉ có gốc lá phình'},
+    ngan: 'Bẹ lá — ôm mấu thân, neo bó mạch; lá kèm che chồi nách',
+    build: buildSheath, viTri: [.3, 0, 0], nhan: [.15, -.95, .62], huongTach: [1, 0, 0], khoangTach: 1.0, thuTuThao: 1,
+    phu: [['Lá kèm', [.55, .95, .78]], ['Chồi nách', [.5, 1.2, 0]]]},
+  {id: 'cuongLa', cheDo: 1, ten: 'Cuống lá', en: 'Petiole', nhom: NH.la, lop: 2, ngoai: true, mau: '#a3d3a2', pri: 2,
+    chucNang: 'Trục nối bẹ lá với phiến lá, chứa các bó mạch dẫn chạy dọc bên trong. Nâng đỡ, định hướng phiến lá đón tối đa ánh sáng và uốn dẻo để giảm lực cản gió.',
+    coChe: 'Cuống uốn và xoắn để đưa phiến về phía sáng. Khi có gió, cuống dẻo cong theo (bấm Chạy để xem lá đung đưa), phiến lá xoay nghiêng giảm lực cản. Mạch gỗ dẫn nước vào lá, mạch rây dẫn đường ra.',
+    soLieu: {'Dài': 'khoảng 2–10 cm (tùy loài)', 'Bó mạch': 'xếp thành cung hoặc vòng', 'Mô nâng đỡ': 'mô dày, mô cứng'},
+    ngan: 'Cuống lá — chứa bó mạch, nâng và xoay phiến về phía sáng, uốn dẻo theo gió',
+    build: buildPetiole, viTri: [2, .7, 0], nhan: [2.0, .85, 0], huongTach: [1, 0, 0], khoangTach: 1.4, thuTuThao: 2,
+    phu: [['Bó mạch trong cuống', [2.9, .93, .08]]]},
+  {id: 'phienLa', cheDo: 1, ten: 'Phiến lá', en: 'Leaf blade (lamina)', nhom: NH.la, lop: 3, ngoai: true, mau: '#8fc79c', pri: 2,
+    chucNang: 'Bản mỏng, diện tích bề mặt lớn nhất của lá: nơi hấp thụ ánh sáng, quang hợp và trao đổi khí. Gồm mặt trên (đón sáng trực tiếp), mặt dưới (trao đổi khí), mép lá và chóp lá.',
+    coChe: 'Phiến mỏng giúp CO₂ khuếch tán nhanh tới mọi tế bào và ánh sáng xuyên tới các lớp dưới. Mặt trên phủ cutin dày, mặt dưới có nhiều khí khổng; chóp lá nhọn giúp nước mưa chảy đi.',
+    soLieu: {'Dày': 'khoảng 0,1–0,5 mm (tùy loài)', 'Mặt trên': 'cutin dày, ít hoặc không có khí khổng', 'Mặt dưới': 'nhiều khí khổng', 'Mô hình': 'dài khoảng 10 cm (minh họa)'},
+    ngan: 'Phiến lá — bản mỏng rộng: mặt trên đón sáng, mặt dưới trao đổi khí',
+    build: buildBlade, viTri: [8.4, .9, 0], nhan: lp(.66, -.6, .03), huongTach: [1, 0, 0], khoangTach: 1.6, thuTuThao: 3,
+    phu: [['Mặt trên', lp(.42, .5, .03)], ['Mặt dưới', lp(.3, -.85, -.03)], ['Mép lá', lp(.5, 1)], ['Chóp lá', lp(.995, 0)]]},
+  {id: 'ganLa', cheDo: 1, ten: 'Hệ thống gân lá', en: 'Venation', nhom: NH.la, lop: 4, mau: '#e3dfa9', pri: 2,
+    chucNang: 'Gân chính chạy dọc giữa, nối tiếp từ cuống lá; gân phụ phân nhánh dày đặc khắp phiến. Vai trò kép: khung cơ học giữ căng phiến và hệ thống ống vận chuyển nước, khoáng, đường.',
+    coChe: 'Mỗi gân là một bó mạch: mạch gỗ ở phía mặt trên dẫn nước và ion khoáng vào lá; mạch rây ở phía mặt dưới đưa sucrose ra. Mạng gân dày đặc nên hầu như mọi tế bào thịt lá chỉ cách gân gần nhất vài tế bào.',
+    soLieu: {'Kiểu gân (mô hình)': 'lông chim', 'Khoảng cách gân nhỏ': 'khoảng 0,1–0,3 mm (tùy loài)', 'Kiểu khác': 'song song (lúa, ngô), hình cung, chân vịt'},
+    ngan: 'Gân lá — khung đỡ phiến và hệ ống dẫn nước, khoáng, đường',
+    build: buildVeins, viTri: [8.4, 1, 0], nhan: lp(.5, 0, .05), huongTach: [.5, 1, 0], khoangTach: 3.2, thuTuThao: 4,
+    phu: [['Gân chính', lp(.2, 0, .1)], ['Gân phụ', lp(.38, .55, .05)]]},
+  // ---------------- CHẾ ĐỘ 2 ----------------
+  {id: 'cutin', cheDo: 2, ten: 'Tầng cutin', en: 'Cuticle', nhom: NH.l1, lop: 1, ngoai: true, mau: '#eaf4d8', pri: 1,
+    chucNang: 'Màng sáp kỵ nước phủ ngoài cùng, ngăn thoát hơi nước qua bề mặt trên và hạn chế vi khuẩn, nấm xâm nhập.',
+    coChe: 'Cutin và sáp không thấm nước nhưng trong suốt nên ánh sáng vẫn đi qua. Lá cây vùng khô hạn thường có cutin dày hơn.',
+    soLieu: {'Dày': 'khoảng 0,1–10 µm (tùy loài)', 'Thành phần': 'cutin, sáp'}, ngan: 'Tầng cutin — màng sáp kỵ nước chống mất nước, chống vi khuẩn',
+    build: buildCutin, viTri: [0, YL.cut, 0], nhan: [-4.6, YL.cut + .06, BZ - .1], huongTach: [0, 1, 0], khoangTach: 7.5, thuTuThao: 1},
+  {id: 'bieuBiTren', cheDo: 2, ten: 'Biểu bì trên', en: 'Upper epidermis', nhom: NH.l1, lop: 1, ngoai: true, mau: '#d3ead2', pri: 1,
+    chucNang: 'Một lớp tế bào xếp khít bảo vệ mặt trên lá; không có lục lạp nên trong suốt, để ánh sáng xuyên xuống lớp mô giậu.',
+    coChe: 'Tế bào dẹt, vách ngoài dày, liên kết chặt không chừa khe hở; mặt trên thường ít hoặc không có khí khổng.',
+    soLieu: {'Số lớp': '1', 'Lục lạp': 'không có'}, ngan: 'Biểu bì trên — tế bào xếp khít, trong suốt cho ánh sáng đi qua',
+    build: buildUpperEpi, viTri: [0, YL.ue, 0], nhan: [-2.7, YL.ue + .2, BZ - .2], huongTach: [0, 1, 0], khoangTach: 7.5, thuTuThao: 1},
+  {id: 'moGiau', cheDo: 2, ten: 'Mô giậu', en: 'Palisade mesophyll', nhom: NH.l2, lop: 2, mau: '#9fd1b0', pri: 2,
+    chucNang: 'Nằm dưới biểu bì trên, gồm 1–2 hàng tế bào hình trụ xếp thẳng đứng như hàng rào. Mật độ lục lạp cao nhất trong lá, là nơi hấp thụ ánh sáng và quang hợp chính.',
+    coChe: 'Tế bào dựng đứng giúp ánh sáng đi sâu dọc theo tế bào; lục lạp di chuyển sát vách để đón sáng, khi nắng gắt chúng xếp dọc vách để tránh bị hại.',
+    soLieu: {'Số hàng': '1–2 hàng (mô hình: 1)', 'Lục lạp / tế bào': 'khoảng 30–100, tùy loài (mô hình vẽ ít hơn)', 'Tỷ lệ quang hợp': 'phần lớn của lá (khoảng)'},
+    ngan: 'Mô giậu — tế bào hình trụ xếp như hàng rào, dày đặc lục lạp',
+    build: buildPalisade, viTri: [0, 1.7, 0], nhan: [-1.6, 2.4, BZ - .3], huongTach: [0, 1, 0], khoangTach: 4, thuTuThao: 2},
+  {id: 'lucLap', cheDo: 2, ten: 'Lục lạp', en: 'Chloroplasts', nhom: NH.l2, lop: 2, mau: '#6fb68a', pri: 1,
+    chucNang: 'Bào quan chứa diệp lục, nơi diễn ra quang hợp: 6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂. Có nhiều nhất ở mô giậu, ít hơn ở mô khuyết.',
+    coChe: 'Pha sáng ở màng thylakoid hấp thụ ánh sáng, tách H₂O và giải phóng O₂; chu trình Calvin ở chất nền cố định CO₂ thành đường.',
+    soLieu: {'Kích thước': 'khoảng 3–10 µm', 'Sắc tố': 'diệp lục a, b; carotenoid'}, ngan: 'Lục lạp — bào quan chứa diệp lục, nơi quang hợp',
+    build: buildChloroPal, viTri: [0, 1.7, 0], nhan: [2.66, 2.2, 2.6], huongTach: [0, 1, 0], khoangTach: 4, thuTuThao: 2},
+  {id: 'lucLapPhongTo', cheDo: 2, ten: 'Lục lạp (phóng to)', en: 'Chloroplast, enlarged', nhom: NH.l2, lop: 2, mau: '#64ad7f', pri: 2, inset: true,
+    chucNang: 'Cấu tạo một lục lạp: màng kép bao ngoài, chất nền (stroma), các chồng thylakoid (grana) chứa diệp lục và hạt tinh bột dự trữ.',
+    coChe: 'Ánh sáng kích thích diệp lục trên grana → tách H₂O, giải phóng O₂, tạo ATP và NADPH; stroma dùng chúng cố định CO₂ (chu trình Calvin) thành đường, rồi thành glucose.',
+    soLieu: {'Grana / lục lạp': 'khoảng 10–100', 'Phóng to': 'khoảng 3.000 lần (minh họa)'}, ngan: 'Lục lạp phóng to — grana chứa diệp lục, chất nền cố định CO₂',
+    build: buildChloroBig, viTri: INS_C.toArray(), nhan: [INS_C.x - .3, INS_C.y + 1.3, .3], huongTach: [0, 1, 0], khoangTach: 4, thuTuThao: 2,
+    phu: [['Grana (thylakoid)', [INS_C.x - 1.05, INS_C.y + .35, .5]], ['Chất nền (stroma)', [INS_C.x + .9, INS_C.y + .55, .6]], ['Hạt tinh bột', [INS_C.x + .75, INS_C.y - .55, -.2]]]},
+  {id: 'moKhuyet', cheDo: 2, ten: 'Mô khuyết (mô xốp)', en: 'Spongy mesophyll', nhom: NH.l3, lop: 3, mau: '#b8dca0', pri: 2,
+    chucNang: 'Gồm tế bào hình dạng bất định xếp lỏng lẻo, tạo khoang gian bào thông nhau để CO₂, O₂ và hơi nước khuếch tán tự do. Vẫn có lục lạp nhưng ít hơn mô giậu.',
+    coChe: 'Bề mặt tế bào ẩm tiếp xúc với khí trong khoang: CO₂ hòa tan vào lớp nước trên vách rồi khuếch tán vào trong; nước bốc hơi từ đây rồi thoát qua khí khổng.',
+    soLieu: {'Khoang khí': 'khoảng 20–40% thể tích lá (khoảng)', 'Lục lạp': 'ít hơn mô giậu'}, ngan: 'Mô khuyết — tế bào xếp lỏng lẻo, chừa khoang khí thông nhau',
+    build: buildSpongy, viTri: [0, -1.2, 0], nhan: [-3.6, -1.15, 2.85], huongTach: [0, 0, 0], khoangTach: 0, thuTuThao: 3},
+  {id: 'khoangGianBao', cheDo: 2, ten: 'Khoang gian bào', en: 'Intercellular air spaces', nhom: NH.l3, lop: 3, shell: true, mau: '#d9ecf5', pri: 1,
+    chucNang: 'Mạng khoang chứa khí giữa các tế bào mô khuyết, thông với bên ngoài qua khí khổng — như “lá phổi” bên trong lá.',
+    coChe: 'CO₂ khuếch tán từ khí khổng lên mô giậu theo chênh lệch nồng độ; O₂ và hơi nước đi ngược lại ra ngoài. Ngay trên mỗi khí khổng là một khoang lớn (khoang dưới lỗ khí).',
+    soLieu: {'Thành phần khí': 'CO₂, O₂, hơi nước gần bão hòa'}, ngan: 'Khoang gian bào — đường khuếch tán của CO₂, O₂ và hơi nước',
+    build: buildAir, viTri: [0, -1.2, 0], nhan: [3.5, -1.75, 2.9], huongTach: [0, 0, 0], khoangTach: 0, thuTuThao: 3},
+  {id: 'baoBoMach', cheDo: 2, ten: 'Bao bó mạch', en: 'Bundle sheath', nhom: NH.l4, lop: 4, mau: '#cfe3b0', pri: 1,
+    chucNang: 'Vòng tế bào xếp khít bao quanh bó mạch, ngăn khí lọt vào mạch và điều phối trao đổi chất giữa mạch với thịt lá.',
+    coChe: 'Nước từ mạch gỗ qua bao bó mạch ra thịt lá; đường từ thịt lá qua bao bó mạch vào mạch rây. Ở cây C4 (ngô, mía) đây là nơi chu trình Calvin diễn ra.',
+    soLieu: {'Số lớp': 'thường 1'}, ngan: 'Bao bó mạch — vòng tế bào bao quanh, điều phối trao đổi với thịt lá',
+    build: buildBundleSheath, viTri: BC.toArray(), nhan: [-1.05, -1.05, BZ], huongTach: [0, 0, 1], khoangTach: 7.5, thuTuThao: 4},
+  {id: 'machGo', cheDo: 2, ten: 'Mạch gỗ (xylem)', en: 'Xylem', nhom: NH.l4, lop: 4, mau: '#e6cdb0', pri: 2,
+    chucNang: 'Ống vách dày nằm phía trên trong bó mạch, vận chuyển nước và ion khoáng từ rễ, qua thân, lên lá.',
+    coChe: 'Tế bào đã chết, rỗng, vách hóa gỗ (lignin) dày chịu được áp suất âm. Dòng nước được kéo lên nhờ thoát hơi nước ở lá (lực kéo) và lực liên kết giữa các phân tử nước.',
+    soLieu: {'Đường kính ống': 'khoảng 10–100 µm', 'Chiều dòng': 'một chiều: rễ → lá', 'Tế bào': 'chết, rỗng, vách hóa gỗ'},
+    ngan: 'Mạch gỗ — ống vách dày đưa nước và khoáng từ rễ lên lá',
+    build: buildXylem, viTri: [0, -.6, 0], nhan: [0, -.4, BZ], huongTach: [0, 0, 1], khoangTach: 7.5, thuTuThao: 4},
+  {id: 'machRay', cheDo: 2, ten: 'Mạch rây (phloem)', en: 'Phloem', nhom: NH.l4, lop: 4, mau: '#c3a8dc', pri: 2,
+    chucNang: 'Ống tế bào sống nằm phía dưới trong bó mạch, vận chuyển sucrose từ lá đi nuôi thân, rễ, hoa, quả.',
+    coChe: 'Sucrose được nạp chủ động vào ống rây (tốn ATP), nước thẩm thấu theo vào tạo áp suất đẩy dòng nhựa luyện tới nơi tiêu thụ hoặc dự trữ. Tế bào kèm cung cấp năng lượng cho ống rây.',
+    soLieu: {'Tốc độ dòng': 'khoảng 0,5–1 m/giờ', 'Nồng độ sucrose': 'khoảng 10–30%', 'Tế bào': 'sống, có bản rây'},
+    ngan: 'Mạch rây — ống tế bào sống đưa sucrose từ lá đi nuôi cây',
+    build: buildPhloem, viTri: [0, -1.5, 0], nhan: [0, -1.62, BZ], huongTach: [0, 0, 1], khoangTach: 7.5, thuTuThao: 4},
+  {id: 'bieuBiDuoi', cheDo: 2, ten: 'Biểu bì dưới', en: 'Lower epidermis', nhom: NH.l5, lop: 5, ngoai: true, mau: '#d3ead2', pri: 1,
+    chucNang: 'Lớp tế bào bảo vệ mặt dưới lá, phủ cutin mỏng, có khí khổng phân bố dày đặc.',
+    coChe: 'Mặt dưới ít nắng trực tiếp và mát hơn, nên đặt phần lớn khí khổng ở đây giúp giảm mất nước.',
+    soLieu: {'Cutin': 'mỏng hơn mặt trên', 'Khí khổng': 'nhiều hơn mặt trên'}, ngan: 'Biểu bì dưới — cutin mỏng, nhiều khí khổng',
+    build: buildLowerEpi, viTri: [0, YL.le, 0], nhan: [-2.25, YL.le - .2, BZ - .2], huongTach: [0, -1, 0], khoangTach: 4.5, thuTuThao: 5},
+  {id: 'khiKhong', cheDo: 2, ten: 'Khí khổng', en: 'Stomata', nhom: NH.l5, lop: 5, mau: '#d9717b', pri: 2,
+    chucNang: 'Các lỗ nhỏ ở biểu bì dưới, mỗi lỗ do 2 tế bào hạt đậu bao quanh; cửa ngõ cho CO₂ đi vào, O₂ và hơi nước đi ra.',
+    coChe: 'Mở khi có ánh sáng và đủ nước, đóng ban đêm hoặc khi thiếu nước. Phần lớn lượng nước cây hút được (khoảng 90%) thoát ra qua khí khổng.',
+    soLieu: {'Mật độ': 'khoảng 100–300 lỗ/mm² mặt dưới (tùy loài)', 'Dài lỗ': 'khoảng 10–40 µm', 'Mô hình': '6 lỗ trên mẫu (minh họa)'},
+    ngan: 'Khí khổng — cửa ngõ trao đổi khí do 2 tế bào hạt đậu điều khiển',
+    build: buildStomata, viTri: [0, YL.le, 0], nhan: [3.15, YL.le - .3, 2.25], huongTach: [0, -1, 0], khoangTach: 4.5, thuTuThao: 5},
+  {id: 'teBaoHatDau', cheDo: 2, ten: 'Tế bào hạt đậu (phóng to)', en: 'Guard cells', nhom: NH.l5, lop: 5, mau: '#d9717b', pri: 2, inset: true,
+    chucNang: 'Hai tế bào hình hạt đậu (tế bào bảo vệ) đối diện nhau, tạo khe mở ở giữa; điều chỉnh độ mở khí khổng.',
+    coChe: 'Ánh sáng → tế bào hạt đậu bơm K⁺ vào, nước thẩm thấu theo vào làm tế bào trương. Vách phía khe dày, phía ngoài mỏng nên tế bào cong ra, khe mở. Thiếu nước (hormone ABA) hoặc trời tối: K⁺ và nước đi ra, tế bào xẹp, khe đóng.',
+    soLieu: {'Lục lạp': 'có (khác tế bào biểu bì thường)', 'Độ mở khe': 'khoảng 0–10 µm', 'Phóng to': 'khoảng 800 lần (minh họa)'},
+    ngan: 'Tế bào hạt đậu — trương nước thì cong ra mở khe, mất nước thì xẹp đóng khe',
+    build: buildGuardBig, viTri: INS_S.toArray(), nhan: [INS_S.x - 1.4, INS_S.y + .05, 0], huongTach: [0, -1, 0], khoangTach: 4.5, thuTuThao: 5,
+    phu: [['Khe khí khổng', [INS_S.x, INS_S.y, 0]], ['Vách dày phía khe', [INS_S.x + .82, INS_S.y + .02, .05]]]},
+];
+
+function makeParts(cheDo, root, ch) {
+  const parts = [], byId = {};
+  for (const d of PARTS.filter((p) => p.cheDo === cheDo)) {
+    const inner = d.build(); const g = new THREE.Group(); g.position.set(...d.viTri); inner.position.sub(g.position); g.add(inner); root.add(g);
+    const p = new Part(d.id, d, g); p.def = d; p.base = g.position.clone(); p.dir = new V3(...d.huongTach); if (p.dir.lengthSq()) p.dir.normalize();
+    p.dist = d.khoangTach; p.layer = d.lop; p.order = d.thuTuThao; p.shell = !!d.shell; p.outer = !!d.ngoai; p.sw = d.mau; p.efade = 1; p.off = new V3(); p.collect();
+    const rel = (a) => a.map((x, i) => x - d.viTri[i]);
+    if (d.nhan !== null) makeLabel(g, rel(d.nhan || d.viTri), d.ten, {part: p, pri: d.pri || 0, ch});
+    (d.phu || []).forEach(([t, pos]) => makeLabel(g, rel(pos), t, {part: p, pri: -1, ch, sub: true}));
+    parts.push(p); byId[d.id] = p;
+  }
+  return {parts, byId};
+}
+const layerP = (k, E, n) => k <= 0 ? 0 : ease(clamp(E * n - (k - 1)));
+
+// ================= CHẾ ĐỘ 1 =================
+const CH1 = {group: new THREE.Group(), nSteps: 4, E: 0, Et: 0, minD: 2.5, T: 0, sway: 0,
+  tag: 'Chế độ 1 · Hình thái đại thể', title: 'Bốn bộ phận của lá, từ gốc đến ngọn',
+  layers: [
+    {n: 1, ngan: 'Bẹ lá', ten: 'Bẹ lá và lá kèm', mo: 'Ôm mấu thân, neo bó mạch'},
+    {n: 2, ngan: 'Cuống lá', ten: 'Cuống lá', mo: 'Nâng, định hướng phiến'},
+    {n: 3, ngan: 'Phiến lá', ten: 'Phiến lá', mo: 'Mặt trên, mặt dưới, mép, chóp'},
+    {n: 4, ngan: 'Gân lá', ten: 'Hệ thống gân lá', mo: 'Gân chính, gân phụ'}],
+  steps: [
+    'Một chiếc lá gồm <em>bẹ lá, cuống lá, phiến lá</em> và <em>hệ thống gân lá</em> — kéo Bóc tách để tách dọc trục từ gốc đến ngọn',
+    'Bộ phận 1: <em>bẹ lá và lá kèm</em> — ôm mấu thân, neo các bó mạch đi vào lá, che chồi non ở nách lá',
+    'Bộ phận 2: <em>cuống lá</em> — chứa bó mạch, nâng và xoay phiến về phía ánh sáng, uốn dẻo theo gió',
+    'Bộ phận 3: <em>phiến lá</em> — bản mỏng rộng: mặt trên đón sáng, mặt dưới trao đổi khí, mép lá và chóp lá',
+    'Bộ phận 4: <em>hệ thống gân lá</em> — gân chính nối từ cuống, gân phụ phân nhánh: khung đỡ và đường ống dẫn']};
+scene.add(CH1.group);
+Object.assign(CH1, makeParts(1, CH1.group, 0));
+CH1.layerP = (k, E) => layerP(k, E, 4);
+CH1.focusN = function () { return Math.round(this.E * 4); };
+const PIVOT1 = new V3(.62, .3, 0);
+const _rz = new THREE.Quaternion();
+CH1.explode = function (E) {
+  let acc = 0;
+  for (const id of ['beLa', 'cuongLa', 'phienLa']) { const p = this.byId[id]; acc += p.dist * this.layerP(p.layer, E); p.off.set(acc, 0, 0); }
+  const g = this.byId.ganLa; g.off.set(acc, 0, 0).addScaledVector(g.dir, g.dist * this.layerP(4, E));
+  const piv = PIVOT1.clone().add(this.byId.beLa.off), a = this.sway;
+  _rz.setFromAxisAngle(ZA, a);
+  for (const p of this.parts) {
+    if (p.id === 'thanCay') continue;
+    p.obj.position.copy(p.base).add(p.off);
+    if (p.id === 'beLa') continue;
+    p.obj.position.sub(piv).applyQuaternion(_rz).add(piv); p.obj.rotation.z = a;
+  }
+  FLOW1.group.position.set(0, 0, 0).sub(PIVOT1).applyQuaternion(_rz).add(PIVOT1); FLOW1.group.rotation.z = a;
+};
+// camera: tâm, hướng nhìn, bán kính cần bao trọn
+const CAM1 = [
+  {tgt: new V3(6.6, .6, 0), dir: new V3(.12, .8, 1), r: 6.5},
+  {tgt: new V3(1.0, .15, 0), dir: new V3(.45, .35, 1), r: 3.4},
+  {tgt: new V3(3.6, .55, 0), dir: new V3(.25, .45, 1), r: 3.6},
+  {tgt: new V3(10.4, .6, 0), dir: new V3(.08, 1, .62), r: 6.6},
+  {tgt: new V3(9.2, 1.9, 0), dir: new V3(.12, .75, 1), r: 9.4}];
+CH1.camFor = (n) => CAM1[n];
+CH1.labelsWant = function (r, n) {
+  if (!r.part) return false;
+  const L = r.part.layer;
+  if (r.sub) return n > 0 && L === n;
+  if (n === 0) return true;
+  return L > 0 && L <= n;
+};
+// dòng chảy trong mạch khi bấm Chạy: H₂O (mạch gỗ, từ thân vào lá) và sucrose (mạch rây, từ lá ra thân)
+const FLOW1 = {group: new THREE.Group()};
+CH1.group.add(FLOW1.group);
+{
+  const stem = (dy) => [[.22, -3.4, 0], [.24, -1.5, 0], [.3, -.4, 0], [.5, .12, 0]].map((p) => v3(p).add(new V3(0, 0, dy)));
+  const pet = (dy) => PET.map((p) => v3(p).add(new V3(0, dy, 0)));
+  const route = (i, s, dy) => { const ui = SEC_U(i), mi = Math.round(ui / .985 * 70); return [...stem(dy * 2), ...pet(dy), ...MIDRIB.slice(2, mi + 1).map((p) => p.clone().add(new V3(0, dy * .5, 0))), ...SEC[i + ',' + s].slice(1)]; };
+  const W = [], Su = [];
+  for (const i of [1, 3, 5, 7]) for (const s of [-1, 1]) {
+    W.push({curve: path(route(i, s, .035)), n: 9, speed: 1.6, color: CC.h2o, size: .62, phase: (i + s) * .07});
+    Su.push({curve: path(route(i, s, -.035).reverse()), n: 7, speed: 1.2, color: CC.duong, size: .55, phase: (i - s) * .05});
+  }
+  FLOW1.w = new Flow(FLOW1.group, MOL.h2o, flowMat(), W);
+  FLOW1.s = new Flow(FLOW1.group, MOL.duong, flowMat(), Su);
+  FLOW1.group.visible = false;
+}
+CH1.anim = function (dt, playing, speed) {
+  if (playing) this.T += dt * speed;
+  const T = this.T, target = playing ? .035 * Math.sin(T * 1.3) + .012 * Math.sin(T * 3.1 + 1) : 0;
+  this.sway += (target - this.sway) * Math.min(1, dt * 4);
+  const on = playing && this.E < .03;
+  FLOW1.group.visible = on;
+  if (on) { FLOW1.w.update(T, 1, 1); FLOW1.s.update(T, 1, 1); }
+};
+
+// ================= CHẾ ĐỘ 2 =================
+const CH2 = {group: new THREE.Group(), nSteps: 5, E: 0, Et: 0, minD: 2.5, T: 0, insets: 0, A: .75, k3: -1,
+  tag: 'Chế độ 2 · Vi thể mặt cắt', title: 'Mặt cắt ngang phiến lá: 5 lớp',
+  layers: [
+    {n: 1, ngan: 'Cutin, biểu bì trên', ten: 'Cutin và biểu bì trên', mo: 'Màng sáp, tế bào trong suốt'},
+    {n: 2, ngan: 'Mô giậu', ten: 'Mô giậu', mo: 'Tế bào hình trụ, nhiều lục lạp'},
+    {n: 3, ngan: 'Mô khuyết', ten: 'Mô khuyết', mo: 'Xếp lỏng lẻo, khoang gian bào'},
+    {n: 4, ngan: 'Bó mạch', ten: 'Bó mạch dẫn', mo: 'Mạch gỗ, mạch rây, bao bó mạch'},
+    {n: 5, ngan: 'Biểu bì dưới, khí khổng', ten: 'Biểu bì dưới và khí khổng', mo: '2 tế bào hạt đậu đối diện'}],
+  steps: [
+    'Cắt ngang phiến lá (phóng to, minh họa): <em>5 lớp</em> từ mặt trên xuống mặt dưới',
+    'Lớp 1: <em>tầng cutin và biểu bì trên</em> — màng sáp chống mất nước, tế bào trong suốt cho ánh sáng đi qua',
+    'Lớp 2: <em>mô giậu</em> — tế bào hình trụ xếp như hàng rào, dày đặc <em>lục lạp</em>: nơi quang hợp chính',
+    'Lớp 3: <em>mô khuyết</em> — tế bào xếp lỏng lẻo, <em>khoang gian bào</em> thông nhau cho CO₂, O₂, hơi nước khuếch tán',
+    'Lớp 4: <em>bó mạch</em> — mạch gỗ (trên) đưa nước vào, mạch rây (dưới) đưa sucrose ra, bao bó mạch bao quanh',
+    'Lớp 5: <em>biểu bì dưới và khí khổng</em> — mỗi khí khổng gồm 2 <em>tế bào hạt đậu</em> đối diện nhau']};
+CH2.group.visible = false; scene.add(CH2.group);
+Object.assign(CH2, makeParts(2, CH2.group, 1));
+// lục lạp của mô khuyết thuộc bộ phận "Lục lạp" nhưng di chuyển cùng mô khuyết
+{ const M = CH2.byId.moKhuyet, L = CH2.byId.lucLap; M.mats = M.mats.filter((m) => m !== SPG_CHL.material); L.add(SPG_CHL); }
+CH2.layerP = (k, E) => layerP(k, E, 5);
+CH2.focusN = function () { return Math.round(this.E * 5); };
+// đường chú dẫn (nét đứt) tới hai hình phóng to
+const callMat = () => { const m = new THREE.LineDashedMaterial({color: '#a39083', dashSize: .22, gapSize: .16, transparent: true, opacity: .9}); m.userData.noClip = true; return m; };
+function callout(part, a, b) {
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a.clone().sub(part.base), b.clone().sub(part.base)]), callMat());
+  l.computeLineDistances(); l.userData.noPick = true; part.obj.add(l); part.collect(); return l;
+}
+callout(CH2.byId.lucLapPhongTo, new V3(5.35, 2.3, 0), new V3(INS_C.x - 2.05, INS_C.y, 0));
+callout(CH2.byId.teBaoHatDau, new V3(4.95 + .5, YL.le - .1, .45), new V3(INS_S.x - 1.9, INS_S.y + .2, 0));
+CH2.explode = function (E) {
+  const k2 = this.layerP(2, E), k3 = this.layerP(3, E), k5 = this.layerP(5, E), ins = this.insets;
+  for (const p of this.parts) {
+    p.obj.position.copy(p.base).addScaledVector(p.dir, p.dist * this.layerP(p.layer, E));
+    if (p.def.inset) { const s = Math.max(ins, p.id === 'lucLapPhongTo' ? k2 : k5), q = p.obj.children[0].children[0]; q.userData.s0 ??= q.scale.x; q.scale.setScalar(q.userData.s0 * Math.max(.001, s)); p.efade = s > .02 ? 1 : 0; }
+    if (p.id === 'khoangGianBao') p.efade = .55 + .45 * k3;
+  }
+  const kq = Math.round(k3 * 60) / 60;
+  if (kq !== this.k3) { this.k3 = kq; updateSpongy(kq); }
+};
+const CAM2 = [
+  {tgt: new V3(0, .1, 0), dir: new V3(.55, .42, 1), r: 7.4},
+  {tgt: new V3(0, 4.2, 0), dir: new V3(.5, .3, 1), r: 9.2},
+  {tgt: new V3(3.4, 4.6, 0), dir: new V3(.4, .3, 1), r: 9.0},
+  {tgt: new V3(0, -.9, 0), dir: new V3(.5, .3, 1), r: 6.8},
+  {tgt: new V3(0, -1.0, 8.4), dir: new V3(.62, .32, 1), r: 3.9},
+  {tgt: new V3(4.4, -7.4, 0), dir: new V3(.3, -.5, 1), r: 8.6}];
+CH2.camFor = (n) => CAM2[n];
+CH2.labelsWant = function (r, n) {
+  if (!r.part) return false;
+  const L = r.part.layer, id = r.part.id;
+  if (n === 0) return !r.sub && ['cutin', 'bieuBiTren', 'moGiau', 'moKhuyet', 'machGo', 'machRay', 'bieuBiDuoi', 'khiKhong'].includes(id);
+  if (r.sub) return L === n;
+  return L === n || (n === 4 && id === 'moKhuyet');
+};
+CH2.anim = function (dt, playing, speed) {
+  if (playing) { this.T += dt * speed; this.A = .5 + .5 * Math.sin(this.T * .7); }
+  setStomaOpen(this.A); updateGuardDots(this.A, this.T);
+};
+clipAll(CH1.group); clipAll(CH2.group);
+
+// =====================================================================
+// CHẾ ĐỘ 3 — QUY TRÌNH HOẠT ĐỘNG: 3 luồng chạy đồng thời
+// Dùng lại khối vi thể của chế độ 2 (ở trạng thái lắp ráp) + các dòng hạt.
+// =====================================================================
+const CH3 = {tag: 'Chế độ 3 · Quy trình hoạt động', title: 'Quang hợp – trao đổi khí: ba luồng đồng thời', minD: 2.5,
+  day: true, light: 1, water: .9, Lf: 1, A: .85, At: .85, P: 0, E: 0, X: 0, Sx: 0, dA: 0, focus: 0, T: 0, rt: 0, kState: '',
+  tl: {co2: 0, o2: 0, vap: 0, xyl: 0, br: 0, suc: 0, ph: 0, ins: 0, li: 0}, cum: {o2: 0, h2o: 0},
+  luong: [
+    {ten: 'Toàn cảnh 3 luồng', ngan: 'Toàn cảnh', mo: 'Ba luồng chạy cùng lúc'},
+    {ten: 'Luồng 1 · Khí khổng và thoát hơi nước', ngan: 'Luồng 1 · Khí khổng', mo: 'K⁺, nước, đóng mở, lực kéo'},
+    {ten: 'Luồng 2 · Quang hợp trong lục lạp', ngan: 'Luồng 2 · Quang hợp', mo: 'CO₂ + H₂O + ánh sáng'},
+    {ten: 'Luồng 3 · Xuất sucrose và thải O₂', ngan: 'Luồng 3 · Sucrose, O₂', mo: 'Mạch rây, khí khổng'}]};
+const FLOW3 = new THREE.Group(); FLOW3.visible = false; CH2.group.add(FLOW3);
+const F3 = {};
+{
+  const r = rng(23), J = (a) => (r() - .5) * 2 * a;
+  const palNear = (x, z) => { let best = PAL[0], d = 1e9; for (const c of PAL) { const e = (c.x - x) ** 2 + (c.z - z) ** 2; if (e < d) { d = e; best = c; } } return best; };
+  const co2 = [], o2 = [], vap = [], xyl = [], br = [], suc = [], ph = [];
+  STOMA.forEach(([sx, sz]) => {
+    for (let j = 0; j < 2; j++) {
+      const c = palNear(sx + J(1.8), sz + J(1.3));
+      co2.push({curve: path([[sx + J(.8), -6.4, sz + J(.6)], [sx, -4.4, sz], [sx, YL.le - .1, sz], [sx + J(.6), -2.3, sz + J(.5)], [lerp(sx, c.x, .5) + J(.5), -1.0, lerp(sz, c.z, .5) + J(.4)], [c.x, .15, c.z], [c.x, 1.2 + r() * 1.2, c.z]]), n: 5, speed: .9, color: CC.co2, size: 1, phase: r()});
+      const c2 = palNear(sx + J(1.8), sz + J(1.3));
+      o2.push({curve: path([[c2.x, 1.5 + r(), c2.z], [c2.x, .15, c2.z], [lerp(sx, c2.x, .5) + J(.5), -1.1, lerp(sz, c2.z, .5) + J(.4)], [sx + J(.5), -2.3, sz + J(.4)], [sx, YL.le - .1, sz], [sx, -4.4, sz], [sx + J(1), -6.6, sz + J(.8)]]), n: 5, speed: .9, color: CC.o2, size: 1, phase: r()});
+      vap.push({curve: path([[sx + J(1.2), -1.5 + J(.5), sz + J(.9)], [sx + J(.3), -2.4, sz + J(.3)], [sx, YL.le - .1, sz], [sx, -4.6, sz], [sx + J(1.3), -6.2, sz + J(1)]]), n: 4, speed: .8, color: CC.h2o, size: .72, phase: r()});
+    }
+  });
+  XV.forEach(([x, y]) => xyl.push({curve: path([[x, y, BZ + .9], [x, y, 0], [x, y, -BZ - .2]]), n: 7, speed: 1.1, color: CC.h2o, size: .8, fadeEnds: false, phase: r()}));
+  for (let k = 0; k < 10; k++) {
+    const zk = -2.6 + k * .58, v = XV[k % 3], c = palNear(J(3), zk + J(.3));
+    br.push({curve: path([[v[0], v[1], zk + .5], [v[0] + J(.15), v[1] + .25, zk], [v[0] * 1.6 + J(.3), .1, zk], [c.x, .7, c.z], [c.x, 1.4 + r(), c.z]]), n: 3, speed: .75, color: CC.h2o, size: .7, phase: r()});
+  }
+  for (let k = 0; k < 8; k++) {
+    const c = palNear(J(3.6), -2.6 + k * .7), pv = PV[k % 3];
+    suc.push({curve: path([[c.x, 1.6, c.z], [c.x, .35, c.z], [lerp(c.x, pv[0], .6), -.55, c.z], [pv[0], pv[1], c.z], [pv[0], pv[1], c.z + 1.2], [pv[0], pv[1], BZ + 1.1]]), n: 4, speed: .7, color: CC.duong, size: .9, phase: r()});
+  }
+  PV.forEach(([x, y]) => ph.push({curve: path([[x, y, -BZ - .2], [x, y, 0], [x, y, BZ + 1.2]]), n: 6, speed: .7, color: CC.duong, size: .85, fadeEnds: false, phase: r()}));
+  // quanh lục lạp phóng to
+  const ic = INS_C;
+  const iCo2 = [0, 1, 2].map((k) => ({curve: path([[7.3, 3.5 - k * .3, 1.0 - k * .3], [8.9, 2.95 - k * .15, .55], [10.0, 2.45, .2], [ic.x, ic.y, 0]]), n: 3, speed: .8, color: CC.co2, size: 1.1, phase: k * .3}));
+  const iH2o = [0, 1].map((k) => ({curve: path([[7.6, .8 + k * .3, .8 - k * .4], [9.0, 1.5, .5], [10.1, 2.05, .2], [ic.x, ic.y - .05, 0]]), n: 3, speed: .8, color: CC.h2o, size: 1.1, phase: k * .4}));
+  const iO2 = [0, 1, 2].map((k) => ({curve: path([[ic.x + .1, ic.y + .05, 0], [11.6, 2.9 + k * .1, .4 - k * .2], [12.6, 3.6, .7 - k * .3], [13.6, 4.2 - k * .2, .9]]), n: 3, speed: .8, color: CC.o2, size: 1.1, phase: k * .3}));
+  const iGlu = [0, 1].map((k) => ({curve: path([[ic.x, ic.y - .1, 0], [11.4, 1.5, .3 - k * .3], [12.2, .8, .5], [12.8, .2 - k * .3, .6]]), n: 3, speed: .65, color: CC.duong, size: 1.2, phase: k * .45}));
+  // ánh sáng: các vệt photon rơi xuống mặt trên
+  const lightT = [];
+  for (let k = 0; k < 10; k++) {
+    const x = -5 + k * 1.1 + J(.2), z = J(2.6), a = new V3(x + 1.2, 9.5, z + .6), b = new V3(x, YL.cut + .1, z);
+    lightT.push({curve: path([a, b]), n: 3, speed: 4.5, color: CC.light, size: 1, phase: r(), rot: new THREE.Quaternion().setFromUnitVectors(YA, a.clone().sub(b).normalize())});
+  }
+  for (let k = 0; k < 2; k++) { const a = new V3(9.6 + k * .9, 8.2, .3), b = new V3(ic.x - .2 + k * .5, ic.y + .9, .1); lightT.push({curve: path([a, b]), n: 3, speed: 4.5, color: CC.light, size: 1.2, phase: k * .5, rot: new THREE.Quaternion().setFromUnitVectors(YA, a.clone().sub(b).normalize())}); }
+  const mk = (geo, tr) => new Flow(FLOW3, geo, flowMat(), tr);
+  Object.assign(F3, {co2: mk(MOL.co2, co2), o2: mk(MOL.o2, o2), vap: mk(MOL.h2o, vap), xyl: mk(MOL.h2o, xyl), br: mk(MOL.h2o, br), suc: mk(MOL.duong, suc), ph: mk(MOL.duong, ph),
+    iCo2: mk(MOL.co2, iCo2), iH2o: mk(MOL.h2o, iH2o), iO2: mk(MOL.o2, iO2), iGlu: mk(MOL.duong, iGlu), light: mk(MOL.photon, lightT)});
+  // chùm sáng mờ
+  const bm = new THREE.MeshBasicMaterial({color: '#f6e6a8', transparent: true, opacity: .2, depthWrite: false}); bm.userData.noClip = true;
+  F3.beamMat = bm; const bg = [];
+  for (let k = 0; k < 6; k++) { const x = -4.6 + k * 1.9, a = new V3(x + 1.2, 9.5, .3), b = new V3(x, YL.cut + .1, 0), L = a.distanceTo(b); const g = new THREE.CylinderGeometry(.22, .3, L, 12, 1, true); g.applyQuaternion(_q.setFromUnitVectors(YA, a.clone().sub(b).normalize())); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); bg.push(g); }
+  { const a = new V3(10.1, 8.2, .3), b = new V3(ic.x, ic.y + 1, 0), L = a.distanceTo(b); const g = new THREE.CylinderGeometry(.3, .45, L, 12, 1, true); g.applyQuaternion(_q.setFromUnitVectors(YA, a.clone().sub(b).normalize())); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); bg.push(g); }
+  const beams = new THREE.Mesh(mergeG(bg), bm); beams.userData.noPick = true; FLOW3.add(beams);
+}
+// nhãn các dòng chất (không gắn bộ phận)
+const L3 = {};
+for (const [key, pos, text] of [
+  ['light', [-2.6, 7.6, .2], 'Ánh sáng'], ['co2', [-4.05, -6.0, -1.35], 'CO₂ vào qua khí khổng'], ['o2', [2.25, -6.3, -1.35], 'O₂ thoát ra'],
+  ['hoi', [4.95, -6.0, .45], 'Hơi nước thoát ra'], ['xyl', [-.45, -.6, BZ + .9], 'H₂O từ rễ, thân (mạch gỗ)'], ['suc', [0, -1.6, BZ + 1.1], 'Sucrose → cuống lá, thân, rễ'],
+  ['k', [INS_S.x + 1.9, INS_S.y + .8, .6], 'K⁺, H₂O vào tế bào hạt đậu'], ['co2In', [7.3, 3.5, 1.0], 'CO₂'], ['h2oIn', [7.6, .8, .8], 'H₂O'],
+  ['o2In', [13.6, 4.2, .9], 'O₂'], ['gluOut', [12.8, .1, .6], 'Glucose → sucrose']]) {
+  L3[key] = makeLabel(FLOW3, pos, text, {ch: 2, key, pri: 1});
+}
+CH3.run = function (dt, playing, speed) {
+  const k = playing ? dt * speed : 0;
+  this.rt += dt;
+  const Lt = this.day ? this.light : 0;
+  this.Lf += (Lt - this.Lf) * Math.min(1, dt * 1.5); if (Math.abs(Lt - this.Lf) < .002) this.Lf = Lt;
+  const Wt = sstep(clamp((this.water - .15) / .4));
+  this.At = sstep(clamp(this.Lf * 1.6)) * Wt;
+  const a0 = this.A; this.A += (this.At - this.A) * Math.min(1, k * .55);
+  this.dA = k > 0 ? (this.A - a0) / k : 0;
+  this.P = this.Lf * Math.min(1, 1.3 * this.A / (this.A + .3));
+  this.E = this.A * (.45 + .55 * this.Lf) * (.4 + .6 * Wt);
+  this.X = .12 + .88 * this.E;
+  this.Sx = .22 + .78 * this.P;
+  const t = this.tl; this.T += k;
+  t.co2 += k * (.4 + .6 * this.P); t.o2 += k * (.4 + .6 * this.P); t.vap += k * (.4 + .6 * this.E); t.xyl += k * (.3 + .7 * this.X); t.br += k * (.3 + .7 * this.X);
+  t.suc += k * (.4 + .6 * this.Sx); t.ph += k * (.4 + .6 * this.Sx); t.ins += k * (.4 + .6 * this.P); t.li += k;
+  this.cum.o2 += k * this.P * 6; this.cum.h2o += k * this.E * 40;
+  F3.co2.update(t.co2, 1, this.P); F3.o2.update(t.o2, 1, this.P); F3.vap.update(t.vap, 1, this.E);
+  F3.xyl.update(t.xyl, 1, this.X); F3.br.update(t.br, 1, .15 + .85 * this.X); F3.suc.update(t.suc, 1, .1 + .9 * this.P); F3.ph.update(t.ph, 1, this.Sx);
+  for (const f of [F3.iCo2, F3.iH2o, F3.iO2, F3.iGlu]) f.update(t.ins, 1, this.P);
+  F3.light.update(t.li, 1, this.Lf); F3.beamMat.opacity = .2 * this.Lf;
+  setStomaOpen(this.A); updateGuardDots(this.A, this.T);
+  const ks = this.dA > .015 ? 'in' : this.dA < -.015 ? 'out' : this.A > .5 ? 'open' : 'shut';
+  if (ks !== this.kState) {
+    this.kState = ks;
+    L3.k.pl.innerHTML = {in: 'K⁺, H₂O vào → tế bào trương, khe mở', out: 'K⁺, H₂O ra → tế bào xẹp, khe đóng', open: 'Tế bào hạt đậu trương nước (nhiều K⁺)', shut: 'Tế bào hạt đậu xẹp (ít K⁺)'}[ks];
+    L3.k.w = 0;
+  }
+};
+CH3.state = function () { return !this.day || this.Lf < .05 ? 'dem' : this.water < .35 ? 'han' : 'ngay'; };
+const CAM3 = [
+  {tgt: new V3(3.3, -.5, 0), dir: new V3(.32, .3, 1), r: 10.4},
+  {tgt: new V3(7.7, -4.3, 0), dir: new V3(.3, -.18, 1), r: 5.4},
+  {tgt: new V3(8.0, 2.3, 0), dir: new V3(.2, .3, 1), r: 4.7},
+  {tgt: new V3(1.6, -2.1, 1.6), dir: new V3(.55, -.08, 1), r: 6.5}];
+CH3.camFor = function () { return CAM3[this.focus]; };
+const FOC3 = [null, ['khiKhong', 'teBaoHatDau', 'bieuBiDuoi', 'machGo', 'khoangGianBao'], ['moGiau', 'lucLap', 'lucLapPhongTo', 'khoangGianBao', 'machGo', 'khiKhong'],
+  ['machRay', 'baoBoMach', 'khiKhong', 'khoangGianBao', 'lucLapPhongTo', 'moGiau', 'lucLap']];
+CH3.fadeFor = function (p) {
+  const f = FOC3[this.focus]; let v = p.id === 'cutin' || p.id === 'bieuBiTren' ? .75 : 1;
+  if (f && !f.includes(p.id)) v *= .35;
+  return v;
+};
+const LW3 = [['moGiau', 'machGo', 'machRay', 'khiKhong', 'lucLapPhongTo', 'teBaoHatDau'], ['khiKhong', 'teBaoHatDau', 'machGo'], ['moGiau', 'lucLapPhongTo', 'khoangGianBao'], ['machRay', 'khiKhong']];
+const LK3 = [['light', 'co2', 'o2', 'suc'], ['k', 'hoi', 'xyl'], ['light', 'co2In', 'h2oIn', 'o2In', 'gluOut'], ['o2', 'suc', 'gluOut']];
+CH3.labelsWant = function (r) {
+  if (r.key) return LK3[this.focus].includes(r.key) && (!['light', 'co2In', 'h2oIn', 'o2In', 'gluOut', 'co2', 'o2'].includes(r.key) || this.P > .05 || (r.key === 'light' && this.Lf > .1));
+  return !!r.part && !r.sub && LW3[this.focus].includes(r.part.id);
+};
+CH3.subtitle = function () {
+  const st = this.state(), f = this.focus, beat = (n, per = 5) => Math.floor(this.rt / per) % n;
+  if (f === 0) return st === 'dem' ? 'Ban đêm: <em>khí khổng đóng</em>, quang hợp dừng; mạch rây vẫn chuyển ít sucrose từ tinh bột dự trữ'
+    : st === 'han' ? 'Thiếu nước: tế bào hạt đậu mất nước, <em>khí khổng đóng</em> để giữ nước — CO₂ vào ít, quang hợp giảm'
+      : 'Ban ngày: ba luồng chạy đồng thời — <em>khí khổng mở</em>, <em>quang hợp</em> trong lục lạp, <em>sucrose</em> vào mạch rây';
+  if (f === 1) {
+    if (this.dA > .015) return 'Có ánh sáng: tế bào hạt đậu bơm <em>K⁺</em> vào, nước theo vào, tế bào trương và cong ra → <em>khí khổng mở</em>';
+    if (this.dA < -.015) return st === 'han' ? 'Thiếu nước: tế bào hạt đậu mất nước, xẹp lại → <em>khí khổng đóng</em> để giữ nước' : 'Trời tối: K⁺ và nước rời tế bào hạt đậu, tế bào xẹp lại → <em>khí khổng đóng</em> để giữ nước';
+    return this.A > .3 ? 'Thoát hơi nước tạo <em>áp suất âm</em>, kéo cột nước liên tục từ <em>mạch gỗ</em>, qua thân, lên từng tế bào lá' : 'Khí khổng đóng: thoát hơi nước gần như dừng, lá giữ được nước';
+  }
+  if (f === 2) {
+    if (this.P < .05) return 'Không có ánh sáng (hoặc khí khổng đóng): diệp lục không hoạt động, <em>quang hợp dừng</em>';
+    return ['<em>CO₂</em> từ không khí qua khí khổng, khuếch tán qua khoang gian bào lên mô giậu và vào lục lạp',
+      '<em>H₂O</em> từ mạch gỗ thấm sang tế bào mô giậu', '<em>Diệp lục</em> hấp thụ ánh sáng: <em>6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂</em>'][beat(3)];
+  }
+  if (this.P < .05) return 'Ban đêm: không thải O₂ từ quang hợp; tinh bột dự trữ phân giải thành sucrose, mạch rây vẫn chuyển chậm';
+  return ['<em>O₂</em> sinh ra khuếch tán ra khoang gian bào và thoát qua khí khổng',
+    'Glucose chuyển thành <em>sucrose</em>, được nạp chủ động vào <em>mạch rây</em>, chạy xuống cuống lá, thân và rễ'][beat(2, 6)];
+};
+CH3.live = function () {
+  const um = this.A * 10;
+  return {st: this.state(), um, K: 15 + 85 * this.A, E: this.E * 100, psi: -(.3 + 1.3 * this.E), P: this.P * 100, co2: this.P * 20, o2: this.P * 20, S: this.Sx * 100};
+};
+CH3.legendFor = () => [['CO₂', '#b8b2a8'], ['O₂', '#9fc3e0'], ['H₂O', '#6fa9cf'], ['Glucose, sucrose', '#e8c27a'], ['K⁺', '#d79bb8'], ['Ánh sáng', '#f3dc8c']];
+
+// =====================================================================
+// ĐIỀU KHIỂN, GIAO DIỆN, TOUR, VÒNG LẶP
+// =====================================================================
+const CHS = [CH1, CH2, CH3];
+const S = {ci: 0, sel: null, labels: true, rec: false, playing: false, speed: 1, xray: false, cut: false, cutV: .5, iso: null, tour: null, subOverride: null, camManual: false, T: 0};
+APP.S = S; APP.CHS = CHS;
+const el = {lctl: $('#lctl'), cutBox: $('#cutBox'), plist: $('#plist'), chips: $('#chips'), play: $('#bPlay'), prev: $('#bPrev'), next: $('#bNext'), progIn: $('#progIn'), progFill: $('#progFill'), progLbl: $('#progLbl'),
+  chTag: $('#chTag'), chTitle: $('#chTitle'), chSub: $('#chSub'), sub: $('#subTx'), hud: $('#hud'), veil: $('#veil'), mh: $('#mh'), info: $('#info'), live: $('#live'), liveT: $('#liveT'), legend: $('#legend'),
+  spdIn: $('#spdIn'), spdV: $('#spdV'), bXray: $('#bXray'), bLbl: $('#bLbl'), bTour: $('#bTour'), bRec: $('#bRec'), eq: $('#eq'), eqS: $('#eqS')};
+const cur = () => CHS[S.ci];
+const partsOf = () => S.ci === 0 ? CH1.parts : CH2.parts;
+const groupOf = () => S.ci === 0 ? CH1.group : CH2.group;
+const byIdOf = () => S.ci === 0 ? CH1.byId : CH2.byId;
+const stepC = () => S.ci === 0 ? CH1 : CH2;
+const DESC = [
+  'Lá gắn vào mấu thân. Kéo thanh Bóc tách để tách 4 bộ phận dọc trục từ gốc đến ngọn: bẹ lá, cuống lá, phiến lá, hệ thống gân lá. Bấm Chạy để xem lá đung đưa trong gió và dòng nước, đường chạy trong gân.',
+  'Khối cắt ngang phiến lá (phóng to, minh họa). Bóc 5 lớp từ mặt trên xuống mặt dưới; bó mạch trượt ra theo chiều dọc gân, một khí khổng và một lục lạp được phóng to.',
+  'Ba luồng chạy đồng thời khi có ánh sáng. Đổi Ngày/Đêm, kéo Ánh sáng và Nước trong đất để xem khí khổng đóng mở và số liệu thay đổi trực tiếp.'];
+
+// ---------- camera ----------
+function camGo(c, dur = 1.6) { const d = c.dir.clone().normalize(); flyTo(c.tgt.clone().addScaledVector(d, Math.max(fitDist(c.r), cur().minD)), c.tgt, dur); }
+function camJump(c) { const d = c.dir.clone().normalize(); controls.target.copy(c.tgt); camera.position.copy(c.tgt).addScaledVector(d, fitDist(c.r) * 1.15); camGo(c, 1.3); }
+controls.addEventListener('start', () => { S.camManual = true; });
+const stepNow = () => Math.round(stepC().Et * stepC().nSteps);
+
+// ---------- chọn bộ phận ----------
+function partBox(p) { const b = new THREE.Box3(); [p.obj, ...p.extras].forEach((x) => { x.updateWorldMatrix(true, true); b.expandByObject(x); }); return b; }
+function select(p, fly = true) {
+  S.sel = p || null; S.subOverride = null;
+  if (p && fly) {
+    const b = partBox(p); if (!b.isEmpty()) {
+      const s = b.getBoundingSphere(new THREE.Sphere()), dir = camera.position.clone().sub(controls.target).normalize();
+      flyTo(s.center.clone().addScaledVector(dir, Math.max(fitDist(clamp(s.radius * 1.05, 1.2, 12)), cur().minD)), s.center, 1.3); S.camManual = true;
+    }
+  }
+  renderInfo(); syncList();
+}
+APP.select = select;
+
+// ---------- bước bóc tách / luồng ----------
+function goStep(n, cam = true) {
+  if (S.ci === 2) { setFocus(clamp(n, 0, 3)); return; }
+  const C = stepC(); n = clamp(n, 0, C.nSteps); C.Et = n / C.nSteps; S.sel = null; S.subOverride = null; S.camManual = false;
+  if (cam) camGo(C.camFor(n)); renderInfo(); buildLeftSoft(); syncList(); syncModes();
+}
+APP.goStep = goStep;
+function setFocus(f) { if (S.ci !== 2) return; CH3.focus = (f + 4) % 4; CH3.rt = 0; S.sel = null; S.subOverride = null; S.camManual = false; camGo(CH3.camFor()); buildLeftSoft(); renderInfo(); }
+APP.setFocus = setFocus;
+function setDay(on) { CH3.day = on; if (on && CH3.light < .05) CH3.light = .8; document.body.classList.toggle('night', S.ci === 2 && !on); buildLeftSoft(); }
+APP.setDay = setDay;
+
+// ---------- đổi chế độ ----------
+function setChapter(i, instant = false, after) {
+  i = (i + 3) % 3;
+  const go = () => {
+    S.ci = i; S.sel = null; S.subOverride = null; S.camManual = false; S.iso = null;
+    CH1.group.visible = i === 0; CH2.group.visible = i !== 0; FLOW3.visible = i === 2;
+    document.body.classList.toggle('c2', i === 1); document.body.classList.toggle('c3', i === 2); document.body.classList.toggle('night', i === 2 && !CH3.day);
+    controls.minDistance = cur().minD;
+    if (i === 2) { CH2.Et = CH2.E = 0; CH2.insets = 1; CH2.explode(0); S.playing = true; CH3.rt = 0; camJump(CH3.camFor()); }
+    else { CH2.insets = 0; const C = stepC(); C.explode(C.E); camJump(C.camFor(stepNow())); S.playing = false; }
+    [...document.querySelectorAll('#cheDo button')].forEach((b, k) => b.classList.toggle('on', k === i));
+    partsOf().forEach((p) => { p._first = false; });
+    LBL.forEach((r) => { r.w = 0; });
+    buildHeader(); buildLeft(); buildCut(); buildList(); buildChips(); renderInfo(); syncPlay(); syncModes(); buildLegend();
+    if (after) after();
+  };
+  if (instant) go(); else { el.veil.classList.add('on'); setTimeout(() => { go(); requestAnimationFrame(() => el.veil.classList.remove('on')); }, 300); }
+}
+APP.setChapter = setChapter;
+document.querySelectorAll('#cheDo button').forEach((b) => b.onclick = () => { stopTour(); const i = +b.dataset.c; if (i !== S.ci) setChapter(i); });
+
+// ---------- thanh trên: Lắp ráp | Bóc tách | Mặt cắt | Chạy ----------
+function modeAct(m) {
+  stopTour();
+  if (m === 'asm') { if (S.ci === 2) setChapter(1, false, () => goStep(0)); else goStep(0); S.cut = false; buildCut(); }
+  else if (m === 'exp') { if (S.ci === 2) setChapter(1, false, () => goStep(5)); else goStep(stepC().nSteps); }
+  else if (m === 'cut') { S.cut = !S.cut; buildCut(); }
+  else if (m === 'run') togglePlay();
+  syncModes();
+}
+document.querySelectorAll('#modes button').forEach((b) => b.onclick = () => modeAct(b.dataset.m));
+function syncModes() {
+  const C = stepC(), q = (m) => document.querySelector(`#modes button[data-m="${m}"]`);
+  q('asm').classList.toggle('on', S.ci !== 2 && C.Et === 0 && !S.cut); q('exp').classList.toggle('on', S.ci !== 2 && C.Et > 0);
+  q('cut').classList.toggle('on', S.cut); q('run').classList.toggle('on', S.playing || !!(S.tour && S.tour.on));
+}
+
+// ---------- bảng trái ----------
+function buildLeft() {
+  let h = '';
+  if (S.ci !== 2) {
+    const C = stepC(), n = stepNow(), ev = Math.round(C.Et * 100);
+    h += `<div class="sec">${S.ci === 0 ? 'Bóc tách · 4 bộ phận' : 'Bóc tách · 5 lớp'}</div>
+      <div class="row"><button class="btn w" id="sPrev" title="Lắp lại một bước (←)">⏮ Lắp lại</button><button class="btn acc w" id="sNext" title="Tách bước tiếp theo (→)">Tách tiếp ⏭</button></div>
+      <div class="sl">Teardown<input id="eSl" type="range" min="0" max="100" value="${ev}"><b id="eVal">${ev} %</b></div>
+      <div class="lyr" id="lyr">${C.layers.map((ly) => `<div class="ly${n >= ly.n ? ' out' : ''}${n === ly.n ? ' cur' : ''}" data-n="${ly.n}"><div class="n">${ly.n}</div><div class="t"><b>${ly.ten}</b><span>${ly.mo}</span></div></div>`).join('')}</div>`;
+  } else {
+    const lv = Math.round(CH3.light * 100), wv = Math.round(CH3.water * 100);
+    h += `<div class="sec">Điều kiện môi trường</div>
+      <div class="sw2" id="dn"><button data-d="1">☀ Ngày</button><button data-d="0">☾ Đêm</button></div>
+      <div class="sl" id="lSlW">Ánh sáng<input id="lSl" type="range" min="0" max="100" value="${lv}"><b id="lVal">${lv} %</b></div>
+      <div class="sl">Nước trong đất<input id="wSl" type="range" min="0" max="100" value="${wv}"><b id="wVal">${wv} %</b></div>
+      <div class="sec" style="margin-top:14px">Ba luồng vận hành</div>
+      <div class="lyr" id="lyr" style="margin-top:0">${CH3.luong.map((s, i) => `<div class="ly" data-f="${i}"><div class="n">${i || '◎'}</div><div class="t"><b>${s.ten}</b><span>${s.mo}</span></div><span class="st"></span></div>`).join('')}</div>`;
+  }
+  el.lctl.innerHTML = h;
+  const q = (s) => el.lctl.querySelector(s);
+  if (S.ci !== 2) {
+    const C = stepC();
+    q('#sPrev').onclick = () => { stopTour(); goStep(stepNow() - 1); };
+    q('#sNext').onclick = () => { stopTour(); goStep(stepNow() + 1); };
+    el.lctl.querySelectorAll('.ly').forEach((d) => d.onclick = () => { stopTour(); goStep(+d.dataset.n === stepNow() ? +d.dataset.n - 1 : +d.dataset.n); });
+    const sl = q('#eSl');
+    sl.oninput = () => { stopTour(); C.Et = sl.value / 100; q('#eVal').textContent = sl.value + ' %'; syncModes(); };
+  } else {
+    el.lctl.querySelectorAll('#dn button').forEach((b) => b.onclick = () => { stopTour(); setDay(b.dataset.d === '1'); });
+    q('#lSl').oninput = (e) => { stopTour(); CH3.light = e.target.value / 100; q('#lVal').textContent = e.target.value + ' %'; if (CH3.light > 0 && !CH3.day) setDay(true); };
+    q('#wSl').oninput = (e) => { stopTour(); CH3.water = e.target.value / 100; q('#wVal').textContent = e.target.value + ' %'; };
+    el.lctl.querySelectorAll('.ly').forEach((d) => d.onclick = () => { stopTour(); setFocus(+d.dataset.f); });
+  }
+  buildLeftSoft();
+}
+function buildLeftSoft() {
+  if (S.ci !== 2) { const C = stepC(), n = Math.round(C.E * C.nSteps); el.lctl.querySelectorAll('#lyr .ly').forEach((d) => { const k = +d.dataset.n; d.classList.toggle('out', n >= k); d.classList.toggle('cur', n === k); }); }
+  else {
+    el.lctl.querySelectorAll('#lyr .ly').forEach((d) => { const on = +d.dataset.f === CH3.focus; d.classList.toggle('out', on); d.classList.toggle('cur', on); });
+    el.lctl.querySelectorAll('#dn button').forEach((b) => b.classList.toggle('on', (b.dataset.d === '1') === CH3.day));
+    const ls = el.lctl.querySelector('#lSl'); if (ls && document.activeElement !== ls) { ls.value = Math.round(CH3.light * 100); el.lctl.querySelector('#lVal').textContent = Math.round(CH3.light * 100) + ' %'; }
+    const ws = el.lctl.querySelector('#wSl'); if (ws && document.activeElement !== ws) { ws.value = Math.round(CH3.water * 100); el.lctl.querySelector('#wVal').textContent = Math.round(CH3.water * 100) + ' %'; }
+    const lw = el.lctl.querySelector('#lSlW'); if (lw) lw.classList.toggle('dis', !CH3.day);
+  }
+  [...el.chips.children].forEach((b, i) => b.classList.toggle('on', S.ci === 2 ? i === CH3.focus : i + 1 === Math.round(stepC().E * stepC().nSteps)));
+}
+function syncFlowStatus() {
+  if (S.ci !== 2) return;
+  const run = [CH3.P > .05 || CH3.A > .1, CH3.A > .1, CH3.P > .05, CH3.P > .05 || CH3.Sx > .2];
+  const txt = [CH3.state() === 'ngay' ? 'đang chạy' : 'giảm', CH3.dA > .015 ? 'đang mở' : CH3.dA < -.015 ? 'đang đóng' : CH3.A > .5 ? 'mở' : CH3.A > .1 ? 'hé mở' : 'đóng',
+    CH3.P > .05 ? 'đang chạy' : 'dừng', CH3.P > .05 ? 'đang chạy' : 'chậm'];
+  el.lctl.querySelectorAll('#lyr .ly').forEach((d, i) => { const s = d.querySelector('.st'); if (s && s.textContent !== txt[i]) s.textContent = txt[i]; d.classList.toggle('run', run[i] && S.playing); });
+}
+function buildCut() {
+  const v = Math.round(S.cutV * 100);
+  el.cutBox.innerHTML = `<div class="sec">Mặt cắt</div><div class="row"><button class="btn w${S.cut ? ' on' : ''}" id="cOn">${S.cut ? '✓ Đang cắt' : 'Bật mặt cắt'}</button></div>
+    <div class="sl${S.cut ? '' : ' dis'}">Độ sâu<input id="cSl" type="range" min="0" max="100" value="${v}"><b id="cVal">${v} %</b></div>`;
+  $('#cOn').onclick = () => { stopTour(); S.cut = !S.cut; buildCut(); syncModes(); };
+  const sl = $('#cSl'); sl.oninput = () => { S.cutV = sl.value / 100; $('#cVal').textContent = sl.value + ' %'; if (!S.cut) { S.cut = true; buildCut(); syncModes(); } };
+}
+function buildList() {
+  const parts = partsOf(), gs = {}; parts.forEach((p) => { (gs[p.def.nhom] ||= []).push(p); });
+  const order = Object.keys(gs).sort((a, b) => NH_ORDER.indexOf(a) - NH_ORDER.indexOf(b));
+  el.plist.innerHTML = `<div class="row" style="margin-bottom:4px"><button class="btn w" id="showAll">Hiện tất cả</button></div>` + order.map((g, gi) => `<div class="pg" data-g="${gi}"><i></i><span class="nm">${g}</span><button class="iso" title="Cô lập nhóm">◎</button><button class="eye" title="Ẩn / hiện nhóm"></button></div>` +
+    gs[g].map((p) => `<div class="pi${p.hidden ? ' off' : ''}" data-id="${p.id}"><span class="sw" style="background:${p.sw || '#ccc'}"></span><span class="nm">${p.def.ten}</span><button class="iso" title="Cô lập bộ phận">◎</button><button class="eye" title="Ẩn / hiện"></button></div>`).join('')).join('');
+  const byId = byIdOf();
+  el.plist.querySelectorAll('.pi').forEach((d) => {
+    const p = byId[d.dataset.id];
+    d.querySelector('.eye').onclick = (e) => { e.stopPropagation(); p.hidden = !p.hidden; p._first = false; if (p.hidden && S.sel === p) select(null, false); syncList(); };
+    d.querySelector('.iso').onclick = (e) => { e.stopPropagation(); const one = S.iso && S.iso.size === 1 && S.iso.has(p.id); S.iso = one ? null : new Set([p.id]); p.hidden = false; select(one ? null : p, true); syncList(); };
+    d.onclick = () => { stopTour(); if (p.hidden) { p.hidden = false; p._first = false; } select(S.sel === p ? null : p, true); };
+  });
+  el.plist.querySelectorAll('.pg').forEach((d) => {
+    const list = gs[order[+d.dataset.g]];
+    d.querySelector('.eye').onclick = () => { const any = list.some((p) => !p.hidden); list.forEach((p) => { p.hidden = any; p._first = false; }); if (S.sel && S.sel.hidden) select(null, false); syncList(); };
+    d.querySelector('.iso').onclick = () => { const ids = list.map((p) => p.id); const same = S.iso && S.iso.size === ids.length && ids.every((x) => S.iso.has(x)); S.iso = same ? null : new Set(ids); list.forEach((p) => { p.hidden = false; p._first = false; }); syncList(); };
+  });
+  $('#showAll').onclick = () => { parts.forEach((p) => { p.hidden = false; p._first = false; }); S.iso = null; syncList(); };
+  syncList();
+}
+function syncList() {
+  const byId = byIdOf();
+  el.plist.querySelectorAll('.pi').forEach((d) => { const p = byId[d.dataset.id]; d.classList.toggle('sel', S.sel === p); d.classList.toggle('off', p.hidden); d.querySelector('.iso').classList.toggle('on', !!S.iso && S.iso.has(p.id)); });
+  el.plist.querySelectorAll('.pg').forEach((d) => { const mine = []; let n = d.nextElementSibling; while (n && n.classList.contains('pi')) { mine.push(byId[n.dataset.id]); n = n.nextElementSibling; }
+    d.querySelector('.eye').classList.toggle('off', mine.every((p) => p.hidden)); d.querySelector('.iso').classList.toggle('on', !!S.iso && mine.every((p) => S.iso.has(p.id)) && S.iso.size === mine.length); });
+}
+// ---------- thanh dưới ----------
+function buildChips() {
+  const items = S.ci === 2 ? CH3.luong.map((s) => s.ngan) : stepC().layers.map((l) => l.ngan);
+  el.chips.innerHTML = items.map((t, i) => `<button class="chip" title="${t}"><b>${S.ci === 2 ? (i || '◎') : i + 1}</b><span>${t}</span></button>`).join('');
+  [...el.chips.children].forEach((b, i) => b.onclick = () => { stopTour(); if (S.ci === 2) setFocus(i); else goStep(i + 1 === stepNow() ? i : i + 1); });
+  buildLeftSoft();
+}
+function buildHeader() { const C = cur(); el.mh.innerHTML = `<span class="tg">${C.tag}</span><h2>${C.title}</h2><p>${DESC[S.ci]}</p>`; }
+function buildLegend() {
+  const L = S.ci === 2 ? CH3.legendFor() : S.ci === 0 && FLOW1.group.visible ? [['H₂O trong mạch gỗ', '#6fa9cf'], ['Sucrose trong mạch rây', '#e8c27a']]
+    : S.ci === 1 && Math.round(CH2.E * 5) === 5 ? [['K⁺', '#d79bb8'], ['H₂O', '#6fa9cf']] : [];
+  const h = L.map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join(''); if (el.legend.innerHTML !== h) el.legend.innerHTML = h;
+}
+const kvHTML = (o) => `<table class="kv">${Object.entries(o).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
+function renderInfo() {
+  const p = S.sel;
+  if (!p) { el.info.innerHTML = `<div class="hintc">Nhấn vào bộ phận, nhãn hoặc tên trong danh sách để xem chức năng, cơ chế và số liệu.</div>`; return; }
+  const f = p.def;
+  el.info.innerHTML = `<div class="info"><span class="tg">${f.nhom}</span><h4>${f.ten}</h4><div class="en">${f.en}</div>
+    <dl><dt>Chức năng</dt><dd>${f.chucNang}</dd><dt>Cơ chế</dt><dd>${f.coChe}</dd></dl>
+    ${Object.keys(f.soLieu).length ? `<dt style="font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mute);margin:10px 0 3px">Số liệu</dt>${kvHTML(f.soLieu)}` : ''}
+    <div class="row" style="margin-top:10px"><button class="btn" id="iDes">Bỏ chọn</button><button class="btn" id="iIso">${S.iso && S.iso.has(p.id) && S.iso.size === 1 ? 'Thôi cô lập' : 'Cô lập'}</button></div></div>`;
+  $('#iDes').onclick = () => select(null);
+  $('#iIso').onclick = () => { const one = S.iso && S.iso.size === 1 && S.iso.has(p.id); S.iso = one ? null : new Set([p.id]); renderInfo(); syncList(); };
+}
+function syncPlay() { el.play.textContent = S.playing || (S.tour && S.tour.on) ? '❚❚' : '▶'; syncModes(); }
+function togglePlay() {
+  if (S.tour && S.tour.on) { S.tour.on = false; S.tour.paused = true; S.playing = false; syncPlay(); return; }
+  if (S.tour && S.tour.paused) { S.tour.on = true; S.tour.paused = false; S.playing = true; syncPlay(); return; }
+  S.playing = !S.playing; syncPlay();
+}
+el.play.onclick = () => togglePlay();
+el.prev.onclick = () => { if (S.tour) { tour.prev(); return; } S.ci === 2 ? setFocus(CH3.focus - 1) : goStep(stepNow() - 1); };
+el.next.onclick = () => { if (S.tour) { tour.next(); return; } S.ci === 2 ? setFocus(CH3.focus + 1) : goStep(stepNow() + 1); };
+el.progIn.oninput = () => { stopTour(); const v = el.progIn.value / 1000; if (S.ci === 2) { CH3.light = v; if (v > 0 && !CH3.day) setDay(true); buildLeftSoft(); } else { stepC().Et = v; } syncModes(); };
+const spdOf = (v) => { const s = .1 * Math.pow(30, v / 100); return Math.abs(s - 1) < .06 ? 1 : s; };
+function setSpeed(s) { S.speed = s; el.spdV.textContent = (s < 1 ? fmt(s, 2).replace(/0$/, '') : fmt(s, 1).replace(',0', '')) + '×'; }
+el.spdIn.oninput = () => setSpeed(spdOf(+el.spdIn.value));
+el.spdIn.value = 68; setSpeed(1);
+function setLabels(on) { S.labels = on; document.body.classList.toggle('nolbl', !on); el.bLbl.classList.toggle('on', !on); }
+function setRec(on) { S.rec = on; document.body.classList.toggle('rec', on); el.bRec.classList.toggle('on', on); LBL.forEach((r) => { r.w = 0; }); }
+function setXray(on) { S.xray = on; el.bXray.classList.toggle('on', on); }
+el.bLbl.onclick = () => setLabels(!S.labels);
+el.bRec.onclick = () => setRec(!S.rec);
+el.bXray.onclick = () => setXray(!S.xray);
+el.bTour.onclick = () => { if (S.tour) stopTour(); else tour.play(); };
+APP.setRec = setRec; APP.setLabels = setLabels; APP.setXray = setXray;
+
+// ---------- chọn bằng chuột ----------
+const ray = new THREE.Raycaster(), ndc = new V2();
+function pickAt(cx, cy) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObject(groupOf(), true); let shell = null;
+  for (const h of hits) {
+    if (h.object.userData.noPick || h.object.isLine || !effVisible(h.object)) continue;
+    const p = h.object.userData.part; if (!p || p.fade < .15 || p.hidden) continue;
+    if (S.cut && h.point.z > CLIP.constant + .01) continue;
+    if (p.shell || p.outer && S.xray) { shell ||= p; continue; }
+    return p;
+  }
+  return shell;
+}
+let down = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { down = {x: e.clientX, y: e.clientY}; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) { down = null; return; }
+  down = null; const p = pickAt(e.clientX, e.clientY); stopTour(); select(p && p === S.sel ? null : p, true);
+});
+let hovT = 0;
+renderer.domElement.addEventListener('pointermove', (e) => { if (e.buttons || performance.now() - hovT < 80) return; hovT = performance.now(); renderer.domElement.classList.toggle('hov', !!pickAt(e.clientX, e.clientY)); });
+addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b) b.blur(); });
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+  const k = e.key.toLowerCase();
+  if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); el.next.onclick(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); el.prev.onclick(); }
+  else if (k === 'h') setRec(!S.rec);
+  else if (k === 'x') setXray(!S.xray);
+  else if (k === 'l') setLabels(!S.labels);
+  else if (k === 'n') { stopTour(); setDay(!CH3.day); }
+  else if (k === 't') { if (S.tour) stopTour(); else tour.play(); }
+  else if (k === '1' || k === '2' || k === '3') { stopTour(); if (+k - 1 !== S.ci) setChapter(+k - 1); }
+  else if (e.key === 'Escape') { stopTour(); select(null); }
+});
+
+// ---------- TOUR quay video ----------
+// mỗi bước: camera/target (vị trí máy quay), chon (bộ phận chọn), tach (mức tách 0..1), chay (chạy hoạt ảnh), chu (phụ đề; có thể theo thời gian t trong bước)
+const K_CAM = 3.8; // quy đổi khoảng cách máy quay ↔ bán kính khung (khung hình 16:9 khi ẩn bảng)
+const camSpec = (c) => ({target: c.tgt.toArray(), camera: c.tgt.clone().addScaledVector(c.dir.clone().normalize(), c.r * K_CAM).toArray().map((x) => Math.round(x * 100) / 100)});
+const byT = (list) => (t) => { let s = list[0][1]; for (const [t0, x] of list) if (t >= t0) s = x; return s; };
+const P1 = ['', 'beLa', 'cuongLa', 'phienLa', 'ganLa'];
+const TOUR = [
+  {ten: 'Lá toàn cảnh và bốn bộ phận', cheDo: 0, tach: 0, chon: null, chay: true, dur: 18, ...camSpec(CAM1[0]),
+    act(t) { const n = clamp(Math.floor((t - 4) / 3.2) + 1, 0, 4); if (n !== this._n) { this._n = n; CH1.Et = n / 4; S.sel = n ? CH1.byId[P1[n]] : null; renderInfo(); syncList(); camGo(CH1.camFor(n >= 2 ? 4 : 0), 1.8); } },
+    chu: (t) => t < 4 ? CH1.steps[0] : CH1.steps[clamp(Math.floor((t - 4) / 3.2) + 1, 1, 4)]},
+  {ten: 'Bóc tách 5 lớp vi thể', cheDo: 1, tach: 0, chon: null, chay: false, dur: 23, ...camSpec(CAM2[0]),
+    act(t) { const n = t < 2.6 ? 0 : clamp(Math.floor((t - 2.6) / 4) + 1, 0, 5); if (n !== this._n) { this._n = n; CH2.Et = n / 5; camGo(CH2.camFor(n), 1.7); } },
+    chu: (t) => CH2.steps[t < 2.6 ? 0 : clamp(Math.floor((t - 2.6) / 4) + 1, 0, 5)]},
+  {ten: 'Khí khổng đóng mở ngày và đêm', cheDo: 2, luong: 1, ngay: true, anhSang: 1, nuoc: .9, doMo: .12, chon: null, chay: true, dur: 19, ...camSpec(CAM3[1]),
+    act(t) { const night = t >= 8.5 && t < 15; if (night === CH3.day) setDay(!night); },
+    chu: byT([[0, 'Luồng 1 · Có ánh sáng: tế bào hạt đậu bơm <em>K⁺</em> vào, nước theo vào, tế bào trương và cong ra → <em>khí khổng mở</em>'],
+      [4.5, 'Hơi nước thoát qua khí khổng tạo <em>áp suất âm</em>, kéo cột nước liên tục từ <em>mạch gỗ</em>, qua thân, lên từng tế bào lá'],
+      [8.5, 'Ban đêm hoặc thiếu nước: tế bào hạt đậu mất K⁺ và nước, xẹp lại → <em>khí khổng đóng</em> để giữ nước'],
+      [15, 'Trời sáng trở lại: K⁺ đi vào, khí khổng <em>mở dần</em>']])},
+  {ten: 'Quang hợp trong lục lạp', cheDo: 2, luong: 2, ngay: true, anhSang: 1, nuoc: .9, doMo: 1, chon: null, chay: true, dur: 16, ...camSpec(CAM3[2]),
+    chu: byT([[0, 'Luồng 2 · <em>CO₂</em> từ không khí qua khí khổng, khuếch tán qua khoang gian bào, vào mô giậu và lục lạp'],
+      [5, '<em>H₂O</em> từ mạch gỗ thấm sang tế bào mô giậu, tới lục lạp'],
+      [10, '<em>Diệp lục</em> hấp thụ ánh sáng xuyên qua biểu bì trên: <em>6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂</em>']])},
+  {ten: 'Xuất sucrose và thải O₂', cheDo: 2, luong: 3, ngay: true, anhSang: 1, nuoc: .9, doMo: 1, chon: null, chay: true, dur: 15, ...camSpec(CAM3[3]),
+    chu: byT([[0, 'Luồng 3 · <em>O₂</em> sinh ra khuếch tán ra khoang gian bào và thoát qua khí khổng'],
+      [6, 'Glucose chuyển thành <em>sucrose</em>, nạp chủ động vào <em>mạch rây</em>, chạy xuống cuống lá, thân và rễ để dự trữ, nuôi cây']])},
+  {ten: 'Tóm tắt phương trình', cheDo: 2, luong: 0, ngay: true, anhSang: 1, nuoc: .9, doMo: 1, chon: null, chay: true, dur: 13, eqbig: true, ...camSpec(CAM3[0]),
+    chu: byT([[0, 'Tóm tắt: <em>6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂</em> (cần ánh sáng, xúc tác bởi diệp lục)'],
+      [6, 'Lá nhận CO₂ qua khí khổng, nước qua mạch gỗ, ánh sáng qua biểu bì trên — thải O₂ và xuất <em>sucrose</em> nuôi cả cây']])},
+];
+function applyTourStep(st) {
+  const doIt = () => {
+    st._n = -1; S.sel = null; S.iso = null; S.camManual = false; setSpeed(1); el.spdIn.value = 68;
+    document.body.classList.toggle('eqbig', !!st.eqbig);
+    if (st.cheDo === 2) {
+      CH3.light = st.anhSang ?? 1; CH3.water = st.nuoc ?? .9; setDay(st.ngay !== false); CH3.Lf = CH3.day ? CH3.light : 0;
+      if (st.doMo !== undefined) CH3.A = st.doMo;
+      CH3.focus = st.luong || 0; CH3.rt = 0;
+    } else {
+      const C = stepC(); C.Et = st.tach; if (st.tuTach !== undefined) { C.E = st.tuTach; C.explode(C.E); }
+    }
+    if (st.chon) S.sel = byIdOf()[st.chon];
+    const tg = v3(st.target), cp = v3(st.camera);
+    camGo({tgt: tg, dir: cp.clone().sub(tg), r: cp.distanceTo(tg) / K_CAM}, 1.8);
+    S.playing = !!st.chay; renderInfo(); buildLeft(); buildCut(); syncList(); syncPlay();
+  };
+  if (st.cheDo !== S.ci) setChapter(st.cheDo, false, doIt); else doIt();
+}
+const tour = window.tour = {
+  steps: TOUR,
+  go(i) { i = clamp(i, 0, TOUR.length - 1); if (!S.tour) { S.tour = {on: false, i: 0, t: 0}; setRec(true); } S.tour.i = i; S.tour.t = 0; applyTourStep(TOUR[i]); return i; },
+  next() { return this.go((S.tour ? S.tour.i : -1) + 1); },
+  prev() { return this.go((S.tour ? S.tour.i : 1) - 1); },
+  play(ms) { S.tour = {on: true, i: 0, t: 0, ms: ms || null}; setRec(true); applyTourStep(TOUR[0]); syncPlay(); },
+  stop() { stopTour(); },
+};
+function stopTour() { if (S.tour) { S.tour = null; S.subOverride = null; document.body.classList.remove('eqbig'); setRec(false); syncPlay(); } }
+APP.tour = tour;
+
+// ---------- vòng lặp ----------
+const clock = new THREE.Clock();
+let uiT = 0, frameN = 0, lastN = -1;
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); labelRenderer.setSize(w, h); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(stage); resize();
+function updateObstacles() {
+  const sr = stage.getBoundingClientRect(); obst = [];
+  for (const id of ['#chip', '#hud', '#legend', '#eq']) {
+    const n = $(id); if (!n || n.offsetParent === null || !n.childElementCount) continue; const cs = getComputedStyle(n); if (cs.display === 'none' || cs.opacity === '0') continue;
+    const r = n.getBoundingClientRect(); if (!r.width) continue; obst.push({x0: r.left - sr.left - 6, x1: r.right - sr.left + 6, y0: r.top - sr.top - 6, y1: r.bottom - sr.top + 6});
+  }
+}
+function targetFade(p) {
+  let f = S.ci === 2 ? CH3.fadeFor(p) : 1;
+  if (S.xray && p !== S.sel && p.outer) f *= .3;
+  if (S.sel && p !== S.sel) f *= S.ci === 2 ? .5 : p.shell ? .12 : p.outer ? .16 : .26;
+  if (S.iso && !S.iso.has(p.id)) f = 0;
+  return f * (p.efade ?? 1);
+}
+const BCOL = {'Độ mở khí khổng': '#d9717b', 'Thoát hơi nước': '#6fa9cf', 'Quang hợp': '#6fb68a', 'Xuất sucrose': '#e8c27a'};
+const bars = (o) => `<div class="bars">${Object.entries(o).map(([k, v]) => `<div class="br"><span>${k}</span><div class="tr"><i style="width:${clamp(v, 0, 100).toFixed(0)}%;background:${BCOL[k] || '#ccc'}"></i></div><em>${Math.round(v)} %</em></div>`).join('')}</div>`;
+const STN = {ngay: 'Ban ngày', dem: 'Ban đêm', han: 'Thiếu nước'};
+function updateLive() {
+  let h = '';
+  if (S.ci === 2) {
+    const L = CH3.live();
+    el.liveT.textContent = 'Số liệu trực tiếp · minh họa';
+    h = `<div class="live"><span>Trạng thái</span><b>${STN[L.st]}${S.playing ? '' : ' · tạm dừng'}</b><span>Ánh sáng</span><b>${Math.round(CH3.Lf * 100)} %</b><span>Nước trong đất</span><b>${Math.round(CH3.water * 100)} %</b>
+      <span>Độ mở khí khổng</span><b>${fmt(L.um, 1)} µm</b><span>K⁺ trong tế bào hạt đậu</span><b>${Math.round(L.K)} %</b>
+      <span>Thế nước mạch gỗ</span><b>${fmt(L.psi, 2)} MPa</b><div class="sub">áp suất âm càng lớn, lực kéo cột nước càng mạnh</div>
+      <span>CO₂ hấp thụ</span><b>${fmt(L.co2, 1)} µmol/m²/s</b><span>O₂ thải ra</span><b>${fmt(L.o2, 1)} µmol/m²/s</b>
+      <span>O₂ đã thải (mô phỏng)</span><b>${Math.floor(CH3.cum.o2)} đơn vị</b><span>Nước đã thoát (mô phỏng)</span><b>${Math.floor(CH3.cum.h2o)} đơn vị</b></div>
+      <div class="sec" style="margin-top:12px">Tốc độ tương đối</div>${bars({'Độ mở khí khổng': CH3.A * 100, 'Thoát hơi nước': L.E, 'Quang hợp': L.P, 'Xuất sucrose': L.S})}`;
+    const hud = `<div class="ph">${STN[L.st]} · ánh sáng ${Math.round(CH3.Lf * 100)} %</div><div class="r"><span>Độ mở khí khổng</span><b>${fmt(L.um, 1)} µm</b></div><div class="r"><span>Thoát hơi nước (tương đối)</span><b>${Math.round(L.E)} %</b></div><div class="r"><span>Quang hợp (tương đối)</span><b>${Math.round(L.P)} %</b></div><div class="r"><span>O₂ thải ra (minh họa)</span><b>${fmt(L.o2, 1)} µmol/m²/s</b></div>`;
+    if (S.rec && el.hud.innerHTML !== hud) el.hud.innerHTML = hud;
+    const on = CH3.P > .05; el.eq.classList.toggle('off', !on);
+    const es = on ? `Đang diễn ra · tốc độ ${Math.round(CH3.P * 100)} %` : CH3.Lf < .05 ? 'Đang dừng — không có ánh sáng' : 'Rất chậm — khí khổng đóng, thiếu CO₂';
+    if (el.eqS.textContent !== es) el.eqS.textContent = es;
+    syncFlowStatus();
+  } else if (S.ci === 1) {
+    el.liveT.textContent = 'Số liệu · mặt cắt phiến lá';
+    const n = Math.round(CH2.E * 5);
+    h = `<div class="live"><span>Lớp đang tách</span><b>${n ? n + '/5 · ' + CH2.layers[n - 1].ngan : 'lắp ráp'}</b><span>Độ mở khí khổng</span><b>${fmt(CH2.A * 10, 1)} µm</b>
+      <span>Hoạt ảnh</span><b>${S.playing ? 'khí khổng đóng mở' : 'tạm dừng'}</b></div>
+      <div class="sec" style="margin-top:12px">Độ dày các lớp (khoảng, tùy loài)</div>
+      <div class="live"><span>Cutin</span><b>0,1–10 µm</b><span>Biểu bì trên</span><b>10–30 µm</b><span>Mô giậu</span><b>50–150 µm</b><span>Mô khuyết</span><b>50–150 µm</b><span>Biểu bì dưới</span><b>10–20 µm</b><span>Cả phiến lá</span><b>0,1–0,5 mm</b><div class="sub">mô hình minh họa, không đúng tỷ lệ</div></div>`;
+  } else {
+    el.liveT.textContent = 'Số liệu · hình thái lá';
+    const n = Math.round(CH1.E * 4);
+    h = `<div class="live"><span>Bộ phận đang tách</span><b>${n ? n + '/4 · ' + CH1.layers[n - 1].ngan : 'lắp ráp'}</b><span>Góc uốn cuống lá</span><b>${fmt(CH1.sway * 180 / Math.PI, 1)}°</b>
+      <span>Dòng trong gân</span><b>${FLOW1.group.visible ? 'H₂O vào, sucrose ra' : S.playing ? 'tách rời — không chảy' : 'tạm dừng'}</b></div>
+      <div class="sec" style="margin-top:12px">Kích thước (mô hình, khoảng)</div>
+      <div class="live"><span>Phiến lá dài × rộng</span><b>10 × 5,7 cm</b><span>Cuống lá</span><b>3 cm</b><span>Gân phụ</span><b>9 cặp</b><span>Dày phiến lá</span><b>0,1–0,5 mm</b><div class="sub">thực tế thay đổi nhiều theo loài</div></div>`;
+  }
+  if (el.live._h !== h) { el.live.innerHTML = h; el.live._h = h; }
+}
+function updateUI() {
+  let prog, plbl, sub;
+  if (S.ci === 2) { prog = CH3.light; plbl = `Ánh sáng ${Math.round(CH3.light * 100)} %${CH3.day ? '' : ' · đêm'}`; sub = CH3.luong[CH3.focus].ten; }
+  else { const C = stepC(), n = C.focusN(); prog = C.E; plbl = `Bước ${n}/${C.nSteps}`; sub = n === 0 ? (S.ci === 0 ? 'Lắp ráp · 4 bộ phận' : 'Lắp ráp · 5 lớp') : `Đã tách ${n}: ${C.layers[n - 1].ten}`; }
+  el.progFill.style.width = (prog * 100).toFixed(1) + '%'; if (document.activeElement !== el.progIn) el.progIn.value = Math.round(prog * 1000); el.progLbl.textContent = plbl;
+  const C = cur(); if (el.chTag.textContent !== C.tag) el.chTag.textContent = C.tag; if (el.chTitle.textContent !== C.title) el.chTitle.textContent = C.title; if (el.chSub.textContent !== sub) el.chSub.textContent = sub;
+  let s;
+  if (S.subOverride) s = S.subOverride;
+  else if (S.sel) s = S.sel.def.ngan.replace(/^([^—]+)—/, '<em>$1</em>—');
+  else if (S.ci === 2) s = CH3.subtitle();
+  else s = stepC().steps[stepC().focusN()];
+  if (el.sub.innerHTML !== s) el.sub.innerHTML = s;
+  const eV = el.lctl.querySelector('#eVal'), eS = el.lctl.querySelector('#eSl');
+  if (eV && document.activeElement !== eS) { const v = Math.round(stepC().E * 100); eS.value = v; eV.textContent = v + ' %'; }
+  const n = S.ci === 2 ? 100 + CH3.focus + (CH3.day ? 10 : 0) : Math.round(stepC().E * stepC().nSteps);
+  if (n !== lastN) { lastN = n; buildLeftSoft(); syncModes(); }
+  updateLive(); buildLegend();
+}
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(.05, clock.getDelta()); frameN++; S.T += dt;
+  const playing = S.playing;
+  // tour
+  if (S.tour) {
+    const st = TOUR[S.tour.i];
+    if (S.tour.on) {
+      S.tour.t += dt; const dur = S.tour.ms ? S.tour.ms / 1000 : st.dur;
+      if (st.act) st.act(S.tour.t);
+      if (S.tour.t > dur) { if (S.tour.i < TOUR.length - 1) tour.go(S.tour.i + 1); else { S.tour.on = false; S.tour.paused = true; S.playing = false; syncPlay(); } }
+    }
+    if (S.tour && S.ci === TOUR[S.tour.i].cheDo) { const c = TOUR[S.tour.i].chu; S.subOverride = typeof c === 'function' ? c(S.tour.t) : c; }
+  }
+  // bóc tách
+  if (S.ci === 2) { CH2.Et = 0; CH2.E = 0; }
+  const C = stepC(), rate = 1 / C.nSteps / 1.2;
+  if (C.E !== C.Et) { const d = C.Et - C.E; C.E += Math.sign(d) * Math.min(Math.abs(d), rate * dt * (Math.abs(d) > .4 ? 2 : 1)); }
+  if (S.ci === 0) CH1.anim(dt, playing, S.speed);
+  else if (S.ci === 1) CH2.anim(dt, playing, S.speed);
+  else CH3.run(dt, playing, S.speed);
+  C.explode(C.E);
+  // mặt cắt
+  const cT = S.cut ? (S.ci === 0 ? lerp(3.0, -2.0, S.cutV) : lerp(3.3, -3.0, S.cutV)) : 1000;
+  if (cT > 999) CLIP.constant = 1000; else { if (CLIP.constant > 999) CLIP.constant = 3.4; CLIP.constant = lerp(CLIP.constant, cT, Math.min(1, dt * 6)); }
+  // độ mờ
+  for (const p of partsOf()) {
+    const t = targetFade(p), ht = S.sel === p ? 1 : 0;
+    const nf = p.fade + (t - p.fade) * Math.min(1, dt * 7), nh = p.hl + (ht - p.hl) * Math.min(1, dt * 7);
+    if (Math.abs(nf - p.fade) > 1e-4 || Math.abs(nh - p.hl) > 1e-4 || p._first !== true) { p.fade = Math.abs(nf - t) < .002 ? t : nf; p.hl = Math.abs(nh - ht) < .002 ? ht : nh; p.apply(); p._first = true; }
+  }
+  stepFly(dt); controls.update();
+  renderer.render(scene, camera);
+  // nhãn
+  const lch = S.ci === 0 ? 0 : 1, n = stepC().focusN();
+  for (const r of LBL) {
+    let want = false;
+    if (S.labels && (r.ch === lch || (S.ci === 2 && r.ch === 2))) {
+      if (S.sel) want = r.part === S.sel;
+      else want = S.ci === 2 ? CH3.labelsWant(r) : S.ci === 1 ? CH2.labelsWant(r, n) : CH1.labelsWant(r, n);
+      if (want && r.part && (r.part.fade < .35 || r.part.hidden) && r.part !== S.sel) want = false;
+      if (want && S.iso && r.part && !S.iso.has(r.part.id)) want = false;
+      if (want && S.cut && r.part) { r.o.getWorldPosition(_v); if (_v.z > CLIP.constant + .05) want = false; }
+    }
+    if (r.o.visible !== want) { r.o.visible = want; if (want) { r.w = 0; r._drawn = false; } }
+  }
+  if (frameN % 4 === 0) updateObstacles();
+  labelRenderer.render(scene, camera);
+  layoutLabels(stage.clientWidth, stage.clientHeight, S.sel);
+  drawLabels();
+  uiT += dt; if (uiT > .1) { uiT = 0; updateUI(); }
+}
+
+// ---------- khởi động ----------
+if (document.fonts) document.fonts.ready.then(() => LBL.forEach((r) => { r.w = 0; }));
+setInterval(() => LBL.forEach((r) => { if (r.o.visible) r.w = 0; }), 1500);
+CH1.explode(0); CH2.explode(0); CH3.run(0, false, 1);
+setChapter(0, true);
+CH1.parts.concat(CH2.parts).forEach((p) => p.apply());
+$('#load').style.display = 'none';
+APP.ready = true;
+loop();
+</script>
+</body>
+</html>
