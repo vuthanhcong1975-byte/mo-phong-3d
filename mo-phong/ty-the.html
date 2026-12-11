@@ -1,0 +1,1664 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280">
+<title>Ty thể: nhà máy năng lượng của tế bào</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.16/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.16/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.16/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.16/800.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.18/600.css">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fbf8f4}
+body{background:radial-gradient(ellipse at 40% 45%,#fffdf9 0%,#fbf8f4 55%,#f3eee6 100%)}
+#app{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;color:#1d2329;font-family:'Inter','Segoe UI',system-ui,sans-serif}
+#gl{position:absolute;left:0;top:0;width:1236px;height:900px;touch-action:none;cursor:grab;display:block;transition:opacity .28s}
+#gl.fade{opacity:0}
+#gl.hov{cursor:pointer}
+#gl:active{cursor:grabbing}
+#lines{position:absolute;left:0;top:0;width:1236px;height:900px;pointer-events:none;overflow:visible}
+#labels{position:absolute;left:0;top:0;width:1236px;height:900px;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;background:rgba(255,255,255,.93);border:1px solid rgba(29,35,41,.12);border-left:4px solid #888;border-radius:6px;padding:3px 8px 3px 7px;font:700 12px/1.25 'Inter',sans-serif;color:#1d2329;box-shadow:0 2px 8px rgba(20,30,50,.08);will-change:transform;transition:opacity .25s}
+.lb small{display:block;font:600 10px/1.2 'Inter',sans-serif;color:#6b747c}
+.lb.sel{background:#fff4ec;border-color:rgba(232,89,12,.45);border-left-color:#e8590c}
+.ui{position:absolute;inset:0;pointer-events:none;transition:opacity .35s}
+.ui.hide{opacity:0}
+.ui.hide *{pointer-events:none!important}
+.pnl{position:absolute;background:rgba(255,255,255,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(29,35,41,.09);border-radius:12px;box-shadow:0 1px 2px rgba(20,30,40,.04),0 10px 30px rgba(20,30,50,.07);pointer-events:auto;box-sizing:border-box}
+.kp{font:700 10.5px/1 'JetBrains Mono',monospace;letter-spacing:1.2px;color:#7b8590;text-transform:uppercase}
+.ttl{position:absolute;left:20px;top:12px}
+.ttl h1{margin:0;font:800 21px/1.1 'Inter',sans-serif;letter-spacing:-.2px}
+.ttl p{margin:4px 0 0;font:500 12px/1.3 'Inter',sans-serif;color:#5c6670}
+.tabs{position:absolute;right:378px;top:12px;pointer-events:auto}
+.tools{position:absolute;right:378px;top:56px;pointer-events:auto}
+.seg{display:flex;background:rgba(255,255,255,.9);border:1px solid rgba(29,35,41,.1);border-radius:10px;padding:3px;gap:2px;box-shadow:0 4px 16px rgba(20,30,50,.06);align-items:center}
+.bt{height:30px;border:1px solid rgba(29,35,41,.14);border-radius:8px;background:#fff;font:650 12.5px 'Inter',sans-serif;color:#1d2329;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;padding:0 10px;transition:background .15s,color .15s}
+.bt:hover{background:#f4f5f6}
+.seg .bt{border:0;background:transparent;height:30px;padding:0 11px}
+.seg .bt:hover{background:rgba(29,35,41,.06)}
+.bt.on,.seg .bt.on{background:#1d2329;color:#fff}
+.bt.acc,.seg .bt.acc{background:#e8590c;color:#fff;border-color:#e8590c}
+.bt.acc:hover{background:#d24f08}
+.tabs .bt b{font:700 10.5px 'JetBrains Mono',monospace;opacity:.6;margin-right:2px}
+.tools .bt{height:26px;font-size:12px;padding:0 9px}
+.tools .lab{font:650 12px 'Inter',sans-serif;color:#4a535b;padding:0 4px 0 8px}
+.tools input{width:96px;accent-color:#e8590c}
+.right{left:1250px;top:14px;width:336px;height:872px;padding:16px 16px 12px;display:flex;flex-direction:column;overflow:hidden}
+.right h2{margin:6px 0 4px;font:800 19px/1.2 'Inter',sans-serif}
+#rIntro{margin:0 0 8px;font:500 12.4px/1.5 'Inter',sans-serif;color:#4a535b}
+.scr{flex:1;overflow-y:auto;overflow-x:hidden;margin:0 -6px;padding:0 6px;scrollbar-width:thin}
+.card{border-radius:10px;padding:10px 12px;margin:2px 0 10px;background:rgba(255,248,240,.92);border:1px solid rgba(232,89,12,.18);transition:background .2s}
+.card.idle{background:rgba(246,247,248,.8);border-color:rgba(29,35,41,.08)}
+.card h3{margin:2px 0 2px;font:800 16px/1.25 'Inter',sans-serif}
+.card .en{font:600 12px/1.3 'Inter',sans-serif;color:#7b8590;font-style:italic}
+.card p{margin:0 0 7px;font:500 12.4px/1.5 'Inter',sans-serif;color:#39424a}
+.card p b{color:#1d2329}
+.card ul{margin:0 0 6px;padding-left:18px}
+.card li{font:500 12.2px/1.45 'Inter',sans-serif;color:#39424a;margin:2px 0}
+.sl2{display:flex;justify-content:space-between;gap:10px;font:600 11.8px 'Inter',sans-serif;color:#4a535b;border-top:1px solid rgba(29,35,41,.07);padding:4px 0 3px}
+.sl2 b{font:700 11.8px 'Inter',sans-serif;color:#1d2329;text-align:right}
+.cbtn{display:flex;gap:6px;margin-top:6px}
+.cbtn .bt{height:26px;font-size:11.5px;padding:0 8px}
+#chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 10px}
+.chip{display:flex;align-items:center;gap:6px;height:24px;padding:0 9px 0 7px;border-radius:12px;border:1px solid rgba(29,35,41,.12);background:#fff;font:600 11.5px 'Inter',sans-serif;cursor:pointer;white-space:nowrap}
+.chip:hover{background:#f4f5f6}
+.chip i{width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.chip.sel{background:rgba(232,89,12,.1);border-color:rgba(232,89,12,.5);color:#b23a06}
+.chip.off{opacity:.45;text-decoration:line-through}
+.ph{display:flex;gap:9px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer;margin:1px 0}
+.ph:hover{background:rgba(29,35,41,.05)}
+.ph i{flex:none;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font:800 11px 'Inter',sans-serif;font-style:normal;background:rgba(29,35,41,.08);color:#4a535b;margin-top:1px}
+.ph div{font:600 12.3px/1.4 'Inter',sans-serif;color:#39424a}
+.ph div small{display:block;font:500 11.5px/1.4 'Inter',sans-serif;color:#6b747c;margin-top:2px}
+.ph.on{background:rgba(232,89,12,.09)}
+.ph.on i{background:#e8590c;color:#fff}
+.ph.on div{color:#1d2329}
+.ph .bar{height:3px;border-radius:2px;background:rgba(29,35,41,.08);margin-top:4px;overflow:hidden;display:none}
+.ph.on .bar{display:block}
+.ph .bar u{display:block;height:100%;background:#e8590c;width:0}
+.livebox{flex:none;border-top:1px solid rgba(29,35,41,.1);padding-top:9px;margin-top:6px}
+.livebox .kp{margin-bottom:5px}
+.rd{display:flex;justify-content:space-between;align-items:baseline;min-height:23px;border-bottom:1px solid rgba(29,35,41,.06);gap:8px}
+.rd:last-child{border:0}
+.rd span{font:600 11.8px 'Inter',sans-serif;color:#4a535b;white-space:nowrap}
+.rd b{font:700 12.5px 'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.rd b.tx{font:700 12px 'Inter',sans-serif}
+.meter{height:6px;border-radius:3px;background:rgba(29,35,41,.08);overflow:hidden;margin:2px 0 4px}
+.meter i{display:block;height:100%;border-radius:3px;transition:width .1s}
+#legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px}
+#legend span{display:flex;align-items:center;gap:6px;font:600 11.3px 'Inter',sans-serif;color:#4a535b}
+#legend i{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.bottom{left:16px;top:782px;width:1206px;height:104px;padding:8px 14px 10px}
+#cap{height:40px;display:flex;align-items:center;justify-content:center;text-align:center;font:700 17px/1.3 'Inter',sans-serif;color:#1d2329;padding:0 30px}
+#cap em{font-style:normal;color:#c2410c}
+.brow{display:flex;align-items:center;gap:10px;margin-top:6px;height:36px}
+.brow .bt{height:32px}
+.ib{width:36px;padding:0!important;font-size:14px!important}
+.prog{position:relative;flex:1;height:36px;display:flex;align-items:center}
+.prog input{width:100%;accent-color:#e8590c;margin:0;position:relative;z-index:2;background:transparent}
+#ticks{position:absolute;left:8px;right:8px;top:4px;height:9px;pointer-events:none}
+#ticks i{position:absolute;top:0;width:2px;height:8px;background:rgba(29,35,41,.25);border-radius:1px}
+#tLab{font:600 12px 'JetBrains Mono',monospace;color:#4a535b;width:104px;text-align:center}
+.spd{display:flex;align-items:center;gap:6px;font:650 12px 'Inter',sans-serif;color:#4a535b}
+.spd input{width:110px;accent-color:#e8590c}
+.spd b{font:700 12px 'JetBrains Mono',monospace;color:#1d2329;width:38px}
+#stepLab{font:650 12px 'Inter',sans-serif;color:#39424a;min-width:190px;max-width:230px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stepLab b{font:700 11px 'JetBrains Mono',monospace;color:#e8590c;margin-right:5px}
+#bEx{min-width:112px}
+#tip{position:absolute;left:0;top:0;max-width:300px;pointer-events:none;background:rgba(29,35,41,.94);color:#fff;border-radius:9px;padding:8px 11px;font:500 12px/1.45 'Inter',sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.18);opacity:0;transition:opacity .12s;z-index:20}
+#tip b{display:block;font:700 13px/1.3 'Inter',sans-serif}
+#tip em{display:block;font:500 11px/1.3 'Inter',sans-serif;color:#f4b48c;font-style:italic;margin-bottom:3px}
+#tip.on{opacity:1}
+#keys{position:absolute;left:20px;top:60px;font:600 10.5px 'JetBrains Mono',monospace;color:#97a0a8}
+#fps{position:absolute;left:1180px;top:762px;font:600 10px 'JetBrains Mono',monospace;color:#a7afb6}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+}}
+</script>
+<style id="site-bg">html,body{background:#dfe6ef !important}</style>
+<script id="site-frame">(function(){function c(){try{if(window.self!==window.top)return;if(matchMedia("(pointer:coarse)").matches&&innerHeight>innerWidth){var f=location.pathname.split("/").pop()||"";location.replace("/khung.html?f="+encodeURIComponent(f));}}catch(e){}}c();addEventListener("orientationchange",function(){setTimeout(c,300)});})();</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <svg id="lines" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div id="labels"></div>
+  <div class="ui" id="ui">
+    <div class="ttl"><h1>Ty thể: nhà máy năng lượng của tế bào</h1><p>Cấu tạo, chuỗi truyền electron và cơ chế tạo ATP · mô hình 3D bóc tách</p></div>
+    <div id="keys">Kéo: xoay · Cuộn: thu phóng · Chuột phải: dời · Phím: 1–4 E X L C H T Space ← →</div>
+    <div class="tabs seg" id="tabs"></div>
+    <div class="tools seg" id="tools">
+      <button class="bt" id="bXr" title="Phím X">Xuyên thấu</button>
+      <button class="bt on" id="bLb" title="Phím L">Nhãn</button>
+      <button class="bt on" id="bCam" title="Phím C">Camera tự động</button>
+      <span class="lab">Mặt cắt</span><input type="range" id="cut" min="0" max="100" value="0">
+    </div>
+    <div class="pnl right">
+      <div class="kp" id="rKicker"></div>
+      <h2 id="rTitle"></h2>
+      <p id="rIntro"></p>
+      <div class="scr">
+        <div class="card idle" id="partCard"></div>
+        <div class="kp">Bộ phận · nhấn để xem</div>
+        <div id="chips"></div>
+        <div id="phaseWrap"><div class="kp" id="phaseKp">Các giai đoạn</div><div id="phases" style="margin-top:5px"></div></div>
+      </div>
+      <div class="livebox"><div class="kp">Số liệu trực tiếp</div><div id="live"></div><div id="legend"></div></div>
+    </div>
+    <div class="pnl bottom">
+      <div id="cap"></div>
+      <div class="brow">
+        <button class="bt ib" id="bPrev" title="Bước trước (←)">⏮</button>
+        <button class="bt ib acc" id="bPlay" title="Chạy / dừng (Space)">⏸</button>
+        <button class="bt ib" id="bNext" title="Bước sau (→)">⏭</button>
+        <div id="stepLab"></div>
+        <div class="prog"><div id="ticks"></div><input type="range" id="prog" min="0" max="1000" value="0"></div>
+        <span id="tLab"></span>
+        <div class="spd">Tốc độ <input id="spd" type="range" min="0.1" max="3" step="0.1" value="1"><b id="spdV">1.0×</b></div>
+        <button class="bt acc" id="bEx" title="Phím E">Bóc tách</button>
+      </div>
+    </div>
+    <div id="fps"></div>
+  </div>
+  <div id="tip"></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {mergeGeometries, mergeVertices as mergeVerts} from 'three/addons/utils/BufferGeometryUtils.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+// ================= TIỆN ÍCH =================
+const $ = (id) => document.getElementById(id);
+const W = 1236, H = 900, TAU = Math.PI * 2, D2R = Math.PI / 180;
+const V3 = THREE.Vector3, Col = THREE.Color;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, u) => a + (b - a) * u;
+const sstep = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const ease = (u) => (u = clamp(u), u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+const win = (t, a, b) => clamp((t - a) / (b - a));
+const mod = (n, m) => ((n % m) + m) % m;
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const v3 = (a) => (a.isVector3 ? a.clone() : new V3(a[0], a[1], a[2] || 0));
+const lerpA = (a, b, u) => a.map((x, i) => lerp(x, b[i], u));
+
+// ================= RENDERER, CẢNH, ÁNH SÁNG =================
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true});
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.localClippingEnabled = true;
+const pmrem = new THREE.PMREMGenerator(renderer);
+const scene = new THREE.Scene();
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight('#ffffff', '#c9c2bb', 0.9));
+const key = new THREE.DirectionalLight('#ffffff', 1.7); key.position.set(1.5, 2.5, 2.5); scene.add(key);
+const rim = new THREE.DirectionalLight('#dfe8ff', 0.8); rim.position.set(-2, 1, -2); scene.add(rim);
+const camera = new THREE.PerspectiveCamera(35, W / H, 0.05, 200);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 1.2; controls.maxDistance = 45;
+
+function fit() {
+  const s = Math.min(innerWidth / 1600, innerHeight / 900);
+  $('app').style.transform = `translate(${(innerWidth - 1600 * s) / 2}px,${(innerHeight - 900 * s) / 2}px) scale(${s})`;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * Math.max(s, 0.6));
+  renderer.setSize(W, H, false);
+}
+addEventListener('resize', fit); fit();
+
+const cutPlane = new THREE.Plane(new V3(0, 0, -1), 1e3);
+
+// ================= VẬT LIỆU (đăng ký theo chế độ + bộ phận) =================
+const BUILD = {mode: 0, pid: null};
+const REG = [{}, {}, {}, {}];
+function reg(m, pid) {
+  pid = pid === undefined ? BUILD.pid : pid;
+  m.userData.pid = pid;
+  m.clippingPlanes = [cutPlane];
+  if (m.emissive) { m.userData.em0 = m.emissive.clone(); m.userData.ei0 = m.emissiveIntensity; }
+  if (pid) (REG[BUILD.mode][pid] ||= []).push(m);
+  return m;
+}
+const std = (c, o = {}, pid) => {
+  const m = new THREE.MeshStandardMaterial({color: c, roughness: 0.55, metalness: 0, envMapIntensity: 0.6, ...o});
+  m.userData.op = m.transparent ? m.opacity : 1; m.userData.tr0 = m.transparent; m.userData.dw0 = m.depthWrite;
+  return reg(m, pid);
+};
+const tra = (c, op, o = {}, pid) => std(c, {transparent: true, opacity: op, depthWrite: false, ...o}, pid);
+function ghostMat(col, a, pid, o = {}) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: {uCol: {value: new Col(col)}, uA: {value: a}},
+    vertexShader: `#include <clipping_planes_pars_vertex>
+      varying vec3 vN; varying vec3 vV;
+      void main(){ vec4 mvPosition = modelViewMatrix*vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mvPosition.xyz); gl_Position = projectionMatrix*mvPosition;
+      #include <clipping_planes_vertex>
+      }`,
+    fragmentShader: `#include <clipping_planes_pars_fragment>
+      uniform vec3 uCol; uniform float uA; varying vec3 vN; varying vec3 vV;
+      void main(){
+      #include <clipping_planes_fragment>
+      float f = pow(clamp(1.0-abs(dot(normalize(vN),normalize(vV))),0.0,1.0),2.2); gl_FragColor = vec4(uCol, uA*(0.035+0.75*f));
+      #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false, clipping: true, ...o});
+  m.userData.op = a; m.userData.col0 = new Col(col);
+  return reg(m, pid);
+}
+// vật liệu hạt chuyển động (không tham gia làm mờ theo bộ phận)
+const pmat = (c, o = {}) => new THREE.MeshStandardMaterial({color: c, roughness: 0.4, metalness: 0, envMapIntensity: 0.6, emissive: c, emissiveIntensity: 0.18, ...o});
+
+const ACC = new Col('#e8590c');
+function applyOp(m, f) {
+  if (m.isShaderMaterial) { m.uniforms.uA.value = m.userData.op * f; m.visible = f > 0.004; return; }
+  const o = m.userData.op * f;
+  m.opacity = o;
+  const tr = m.userData.tr0 || f < 0.995;
+  if (tr !== m.transparent) { m.transparent = tr; m.depthWrite = tr ? false : m.userData.dw0; m.needsUpdate = true; }
+  m.visible = o > 0.004;
+}
+function applyHi(m, h) {
+  if (m.isShaderMaterial) { m.uniforms.uCol.value.copy(m.userData.col0).lerp(ACC, h * 0.85); return; }
+  if (!m.emissive) return;
+  m.emissive.copy(m.userData.em0).lerp(ACC, h); m.emissiveIntensity = lerp(m.userData.ei0, 0.42, h);
+}
+
+// ================= HÌNH HỌC DÙNG CHUNG =================
+const UP = new V3(0, 1, 0);
+const G_S1 = new THREE.SphereGeometry(1, 20, 14);
+const G_S2 = new THREE.SphereGeometry(1, 32, 22);
+const G_CYL = new THREE.CylinderGeometry(1, 1, 1, 12);
+function capsule(R, L, cs = 16, rs = 48) { const g = new THREE.CapsuleGeometry(R, L, cs, rs); g.rotateZ(Math.PI / 2); return g; }
+function mk(geo, mat) { const o = new THREE.Mesh(geo, mat); o.userData.pid = mat.userData.pid || null; return o; }
+function mkI(geo, mat, n) { const o = new THREE.InstancedMesh(geo, mat, n); o.userData.pid = mat.userData.pid || null; return o; }
+function placeInst(im, list) {
+  const q = new THREE.Quaternion(), m = new THREE.Matrix4(), s = new V3();
+  list.forEach((o, i) => {
+    q.setFromUnitVectors(UP, o.n || UP);
+    if (o.s && o.s.isVector3) s.copy(o.s); else s.setScalar(o.s || 1);
+    m.compose(o.p, q, s); im.setMatrixAt(i, m);
+  });
+  im.instanceMatrix.needsUpdate = true;
+}
+function bondBetween(a, b, r, mat) {
+  const d = b.clone().sub(a), L = d.length();
+  const m = mk(G_CYL, mat); m.position.copy(a).addScaledVector(d, 0.5);
+  m.quaternion.setFromUnitVectors(UP, d.normalize()); m.scale.set(r, L, r);
+  return m;
+}
+function blobFn(seed, amp = 0.08, freq = 2.2) {
+  const R = rng(seed); const ph = [R() * 6, R() * 6, R() * 6, R() * 6];
+  return (n) => 1 + amp * (Math.sin(n.x * freq * 2 + ph[0]) * Math.sin(n.y * freq * 1.7 + ph[1]) * 0.6 + Math.sin(n.z * freq * 2.6 + ph[2] + n.x * 2) * 0.4 + Math.sin((n.x + n.y - n.z) * freq * 3.1 + ph[3]) * 0.25);
+}
+function blobGeo(r, seed, amp = 0.08, det = 4, freq = 2.2) {
+  const g = new THREE.IcosahedronGeometry(r, det), f = blobFn(seed, amp, freq);
+  const p = g.attributes.position, v = new V3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = v.clone().normalize(); v.copy(n).multiplyScalar(r * f(n)); p.setXYZ(i, v.x, v.y, v.z); }
+  g.deleteAttribute('normal'); g.deleteAttribute('uv'); const g2 = mergeVerts(g); g2.computeVertexNormals();
+  return g2;
+}
+function anchor(parent, p) { const o = new THREE.Object3D(); o.position.copy(v3(p)); parent.add(o); return o; }
+// điểm ngẫu nhiên trên mặt viên nang trục x (bán kính R, thân dài L), phân bố theo diện tích
+function capPt(R, L, r) {
+  const aCyl = TAU * R * L, aCap = 4 * Math.PI * R * R;
+  if (r() < aCyl / (aCyl + aCap)) { const x = (r() - 0.5) * L, a = r() * TAU; const n = new V3(0, Math.cos(a), Math.sin(a)); return {p: new V3(x, 0, 0).addScaledVector(n, R), n}; }
+  for (;;) { const n = new V3(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1); const l = n.lengthSq(); if (l > 1 || l < 1e-3) continue; n.normalize(); if (Math.abs(n.x) < 0.02) continue; return {p: new V3(Math.sign(n.x) * L / 2, 0, 0).addScaledVector(n, R), n}; }
+}
+// phân tử hoạt hình: gộp nhiều khối cầu [x,y,z,r]
+function molGeo(spec) { return mergeGeometries(spec.map(([x, y, z, r]) => { const g = new THREE.SphereGeometry(r, 14, 10); g.translate(x, y, z); return g; })); }
+const crv = (pts) => new THREE.CatmullRomCurve3(pts.map(v3), false, 'centripetal');
+// bể hạt dùng InstancedMesh
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _sc = new V3(), _e = new THREE.Euler();
+function pool(geo, mat, max, parent) { const im = new THREE.InstancedMesh(geo, mat, max); im.count = 0; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.userData.n = 0; im.userData.max = max; parent.add(im); return im; }
+function put(p, pos, s = 1, ry = 0, rz = 0) {
+  const n = p.userData.n; if (n >= p.userData.max || s < 1e-3) return;
+  _e.set(0, ry, rz); _q.setFromEuler(_e); _sc.setScalar(s); _m.compose(pos, _q, _sc); p.setMatrixAt(n, _m); p.userData.n = n + 1;
+}
+const begin = (ps) => ps.forEach((p) => { p.userData.n = 0; });
+const end = (ps) => ps.forEach((p) => { p.count = p.userData.n; p.instanceMatrix.needsUpdate = true; });
+// lặp mọi bản sao đang hoạt động của một dòng hạt: chu kỳ P, lệch off, thời gian sống D
+function each(t, P, off, D, fn) { const n0 = Math.ceil((t - off - D) / P), n1 = Math.floor((t - off) / P); for (let n = n0; n <= n1; n++) { const tau = t - (n * P + off); if (tau >= 0 && tau < D) fn(tau, n); } }
+const fio = (u) => sstep(0, 0.1, u) * (1 - sstep(0.88, 1, u));
+
+// ---- ty thể thu nhỏ (dùng trong cảnh tế bào) ----
+function mitoMats(pid) { return {o: tra('#6fa9cf', 0.36, {roughness: 0.4}, pid), i: tra('#e9a3a9', 0.5, {roughness: 0.5}, pid), c: std('#d9717b', {roughness: 0.5}, pid)}; }
+function miniMito(len, r, mm) {
+  const g = new THREE.Group();
+  const o = mk(capsule(r, len, 6, 24), mm.o); o.renderOrder = 3; g.add(o);
+  const i = mk(capsule(r * 0.8, len * 0.97, 6, 24), mm.i); i.renderOrder = 2; g.add(i);
+  const n = Math.max(3, Math.round(len / 0.15));
+  for (let k = 0; k < n; k++) { const c = mk(G_S1, mm.c); c.scale.set(0.022, r * 0.55, r * 0.62); c.position.set(-len / 2 + (k + 0.5) * len / n, (k % 2 ? 1 : -1) * r * 0.24, 0); g.add(c); }
+  return g;
+}
+
+// =====================================================================
+// CHẾ ĐỘ 1 · TY THỂ TRONG TẾ BÀO
+// =====================================================================
+function buildM1() {
+  BUILD.mode = 0;
+  const M = {
+    key: 'cell', kind: 'teardown', dur: 12, t: 0,
+    tab: 'Ty thể trong tế bào',
+    kicker: 'Chế độ 1 · Ty thể nằm ở đâu?',
+    title: 'Tế bào và các ty thể',
+    intro: 'Ty thể có trong hầu hết tế bào nhân thực. Tế bào càng cần nhiều năng lượng (cơ tim, gan, tế bào thần kinh) thì càng nhiều ty thể. Bóc từng lớp để tìm chúng.',
+    group: new THREE.Group(), labels: [], pick: [],
+    outer: {membrane: 0.3, cyto: 0.4, er: 0.5, nucleus: 0.6, golgi: 0.6},
+    selDist: 9,
+  };
+  const G = M.group;
+  const Lmem = new THREE.Group(), Lcyt = new THREE.Group(), Lnuc = new THREE.Group(), Lgol = new THREE.Group(), Lmit = new THREE.Group();
+  G.add(Lmem, Lcyt, Lnuc, Lgol, Lmit);
+  const SY = 0.78;
+  // màng tế bào
+  BUILD.pid = 'membrane';
+  const cg = blobGeo(4.2, 3, 0.05, 5); cg.scale(1, SY, 1); cg.computeVertexNormals();
+  const memF = mk(cg, tra('#a9cdd5', 0.16, {roughness: 0.4})); memF.renderOrder = 6;
+  const memG = mk(cg, ghostMat('#6f9fb2', 0.95)); memG.renderOrder = 7;
+  Lmem.add(memF, memG);
+  // tế bào chất
+  BUILD.pid = 'cyto';
+  const cg2 = blobGeo(4.05, 3, 0.05, 4); cg2.scale(1, SY, 1); cg2.computeVertexNormals();
+  Lcyt.add(mk(cg2, tra('#f1e6cf', 0.2, {side: THREE.BackSide})));
+  // nhân
+  const NC = new V3(-1.1, 0.15, -0.4);
+  BUILD.pid = 'nucleus';
+  const nuc = mk(blobGeo(1.3, 9, 0.05, 4), tra('#b9a0c9', 0.82, {roughness: 0.55})); nuc.position.copy(NC); Lnuc.add(nuc);
+  const nucl = mk(G_S1, std('#957aa8')); nucl.scale.setScalar(0.42); nucl.position.copy(NC).add(new V3(0.3, 0.25, 0.55)); Lnuc.add(nucl);
+  // lưới nội chất
+  BUILD.pid = 'er';
+  const erM = tra('#e7b9a0', 0.8, {roughness: 0.55});
+  for (let k = 0; k < 7; k++) {
+    const rr = 1.6 + k * 0.13, a0 = 1.2 + k * 0.35, pts = [];
+    for (let j = 0; j <= 16; j++) { const a = a0 + j / 16 * 2.4; pts.push([NC.x + rr * Math.cos(a), NC.y + rr * 0.78 * Math.sin(a) + 0.12 * Math.sin(5 * a), NC.z + 0.55 * Math.sin(3 * a + k)]); }
+    Lnuc.add(mk(new THREE.TubeGeometry(crv(pts), 64, 0.07, 8, false), erM));
+  }
+  // bộ máy Golgi
+  const GC = new V3(1.9, 1.05, 0.4);
+  BUILD.pid = 'golgi';
+  const gM = std('#9fd1b0', {roughness: 0.5});
+  for (let k = 0; k < 5; k++) {
+    const t = mk(new THREE.TorusGeometry(0.5 + k * 0.17, 0.065, 8, 40, 2.0), gM);
+    t.position.copy(GC); t.rotation.z = 0.55; t.scale.z = 3.2; Lgol.add(t);
+  }
+  const vesM = std('#bfe3cb');
+  [[0.9, 0.95, 0.3], [1.15, 0.2, -0.2], [-0.2, 1.5, 0.4], [1.3, 1.1, -0.5]].forEach((p) => { const v = mk(G_S1, vesM); v.scale.setScalar(0.11); v.position.copy(GC).add(v3(p)); Lgol.add(v); });
+  // lysosome
+  BUILD.pid = 'lyso';
+  const lyM = std('#d7b2c7', {roughness: 0.5});
+  const LY = [[2.6, -0.2, -1.4], [0.6, 2.0, 1.3], [-0.3, -1.8, 1.9], [2.9, 0.9, 1.6]].map((p) => { const s = mk(G_S1, lyM); s.scale.setScalar(0.26); s.position.copy(v3(p)); Lgol.add(s); return s; });
+  // ty thể
+  const mm = mitoMats('mito'), mf = mitoMats('mitoFeat');
+  const FEAT = new V3(2.2, -0.45, 2.2), FIS = new V3(0.6, -1.85, 1.45);
+  const rM = rng(5), mitos = [];
+  let tries = 0;
+  while (mitos.length < 16 && tries++ < 8000) {
+    const p = new V3((rM() * 2 - 1) * 3.5, (rM() * 2 - 1) * 2.6, (rM() * 2 - 1) * 3.5);
+    if ((p.x / 3.5) ** 2 + (p.y / 2.6) ** 2 + (p.z / 3.5) ** 2 > 1) continue;
+    if (p.distanceTo(NC) < 2.0 || p.distanceTo(GC) < 1.2 || p.distanceTo(FEAT) < 1.1 || p.distanceTo(FIS) < 1.2) continue;
+    if (mitos.some((m) => m.userData.home.distanceTo(p) < 1.0)) continue;
+    if (LY.some((l) => l.position.distanceTo(p) < 0.7)) continue;
+    const g = miniMito(0.55 + rM() * 0.45, 0.2, mm);
+    g.position.copy(p); g.rotation.set(rM() * 3, rM() * 3, rM() * 3);
+    g.userData = {home: p.clone(), rot: g.rotation.clone(), ph: rM() * TAU, k: 1 + Math.floor(rM() * 2)};
+    Lmit.add(g); mitos.push(g);
+  }
+  // ty thể đang phân đôi
+  const fis = new THREE.Group(); fis.position.copy(FIS); fis.rotation.set(0.3, 0.9, 0.2); Lmit.add(fis);
+  const fA = miniMito(0.42, 0.2, mm), fB = miniMito(0.42, 0.2, mm); fis.add(fA, fB);
+  // ty thể được phóng to
+  const feat = miniMito(0.9, 0.2, mf); feat.position.copy(FEAT); Lmit.add(feat);
+  const qF0 = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.4, 0.9, 0.5)), qF1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.25, -0.3, 0.06));
+  const FEAT_T = new V3(0.3, 0.5, 4.4);
+
+  M.parts = {
+    membrane: {ten: 'Màng tế bào', en: 'Plasma membrane', mau: '#a9cdd5', nhom: 'Lớp 1 · Vỏ tế bào',
+      chucNang: 'Lớp lipid kép bao quanh tế bào, chọn lọc chất ra vào.',
+      coChe: 'Glucose và O₂ (nguyên liệu của ty thể) đi qua màng này vào tế bào; CO₂ đi theo chiều ngược lại.',
+      soLieu: {'Độ dày': '≈ 7–10 nm', 'Đường kính tế bào (mô hình)': '≈ 20 µm'}},
+    cyto: {ten: 'Tế bào chất', en: 'Cytoplasm', mau: '#f1e6cf', nhom: 'Lớp 2 · Bên trong tế bào',
+      chucNang: 'Dung dịch keo chứa các bào quan.',
+      coChe: 'Tại đây diễn ra <b>đường phân</b>: 1 glucose → 2 pyruvate + 2 ATP + 2 NADH. Pyruvate sau đó đi vào ty thể để được “đốt” tiếp.',
+      soLieu: {'ATP từ đường phân': '2 / glucose', 'Cần O₂?': 'Không'}},
+    nucleus: {ten: 'Nhân tế bào', en: 'Nucleus', mau: '#b9a0c9', nhom: 'Lớp 2 · Bên trong tế bào',
+      chucNang: 'Chứa phần lớn DNA của tế bào.',
+      coChe: 'Phần lớn protein của ty thể (≈ 99 %) do gen trong nhân mã hóa, được tổng hợp ở tế bào chất rồi nhập vào ty thể.',
+      soLieu: {'Đường kính': '≈ 6 µm'}},
+    er: {ten: 'Lưới nội chất', en: 'Endoplasmic reticulum', mau: '#e7b9a0', nhom: 'Lớp 2 · Bên trong tế bào',
+      chucNang: 'Mạng ống và túi dẹt nối với màng nhân; tổng hợp protein và lipid.',
+      coChe: 'Tiếp xúc với ty thể qua các “điểm nối” để trao đổi Ca²⁺ và lipid.'},
+    golgi: {ten: 'Bộ máy Golgi', en: 'Golgi apparatus', mau: '#9fd1b0', nhom: 'Lớp 2 · Bên trong tế bào',
+      chucNang: 'Chồng túi dẹt hoàn thiện, đóng gói và phân phối protein.'},
+    lyso: {ten: 'Lysosome', en: 'Lysosome', mau: '#d7b2c7', nhom: 'Lớp 2 · Bên trong tế bào',
+      chucNang: 'Túi chứa enzyme tiêu hóa, phân hủy cả ty thể già hỏng (mitophagy).'},
+    mito: {ten: 'Ty thể', en: 'Mitochondria', mau: '#d9717b', nhom: 'Lớp 3 · Nhà máy năng lượng',
+      chucNang: 'Bào quan có <b>hai lớp màng</b>, nơi tạo ra phần lớn ATP của tế bào bằng hô hấp hiếu khí (cần O₂).',
+      list: ['Số lượng tùy loại tế bào: vài trăm đến vài nghìn; hồng cầu trưởng thành không có.', 'Liên tục di chuyển, phân đôi và dung hợp với nhau.', 'Có DNA riêng, được cho là hậu duệ của vi khuẩn sống cộng sinh (thuyết nội cộng sinh).'],
+      soLieu: {'Tế bào gan': '≈ 1 000–2 000 ty thể', 'Cơ tim': '≈ 30–40 % thể tích tế bào', 'ATP do ty thể tạo': '≈ 90 % tổng ATP'}},
+    mitoFeat: {ten: 'Một ty thể (phóng to)', en: 'A single mitochondrion', mau: '#e8590c', nhom: 'Lớp 3 · Nhà máy năng lượng',
+      chucNang: 'Hình hạt đậu, rộng ≈ 0,5–1 µm, dài ≈ 1–2 µm (có thể tới 10 µm).',
+      coChe: 'Nhìn xuyên lớp vỏ xanh (màng ngoài) thấy lớp hồng (màng trong) gấp nếp. Chuyển sang <b>chế độ 2</b> để bóc tách chi tiết.',
+      soLieu: {'Rộng': '≈ 0,5–1 µm', 'Dài': '≈ 1–2 µm'}},
+  };
+  M.chipOrder = ['membrane', 'cyto', 'nucleus', 'er', 'golgi', 'lyso', 'mito', 'mitoFeat'];
+  M.exGroups = [
+    {key: 'mem', ten: 'Bóc màng tế bào', sel: 'membrane'},
+    {key: 'nuc', ten: 'Đưa nhân, lưới nội chất ra', sel: 'nucleus'},
+    {key: 'gol', ten: 'Đưa Golgi, lysosome ra', sel: 'mito'},
+    {key: 'mito', ten: 'Phóng to một ty thể', sel: 'mitoFeat'},
+  ];
+  M.phases = [
+    {t0: 0, t1: 4, ten: 'Ty thể di chuyển', mo: 'Trượt dọc các vi ống của khung xương tế bào.'},
+    {t0: 4, t1: 8, ten: 'Phân đôi (phân hạch)', mo: 'Ty thể thắt lại ở giữa rồi tách làm hai, giống vi khuẩn.'},
+    {t0: 8, t1: 12, ten: 'Dung hợp', mo: 'Hai ty thể nhập lại, trộn chất nền và DNA.'},
+  ];
+  M.caps = [
+    'Một tế bào động vật: bên trong có <em>hàng trăm đến hàng nghìn ty thể</em>.',
+    'Bóc <em>màng tế bào</em>: lộ ra tế bào chất và các bào quan.',
+    'Đưa <em>nhân và lưới nội chất</em> sang bên: ty thể nằm rải khắp tế bào chất.',
+    'Đưa <em>Golgi và lysosome</em> ra: chỉ còn các <em>ty thể</em> (vỏ xanh, lõi hồng).',
+    'Phóng to <em>một ty thể</em>: hai lớp màng, dài ≈ 1–2 µm. Nhấn phím 2 để bóc tách.',
+  ];
+  const ex = (k) => M.ex[k] || 0;
+  M.labels = [
+    {pid: 'membrane', obj: anchor(Lmem, [-2.9, 2.0, 1.6]), off: [-60, -40]},
+    {pid: 'cyto', obj: anchor(Lcyt, [2.7, -1.7, 1.9]), off: [70, 40], show: () => ex('mem') > 0.5},
+    {pid: 'nucleus', obj: anchor(Lnuc, [NC.x, NC.y + 1.15, NC.z + 0.5]), off: [-40, -60]},
+    {pid: 'er', obj: anchor(Lnuc, [NC.x - 1.8, NC.y - 0.9, NC.z + 0.4]), off: [-70, 30]},
+    {pid: 'golgi', obj: anchor(Lgol, [GC.x + 0.4, GC.y + 0.75, GC.z]), off: [60, -50]},
+    {pid: 'lyso', obj: LY[1], off: [0, -54], center: true},
+    {pid: 'mito', obj: anchor(mitos[2] || fis, [0, 0.2, 0]), off: [-70, 46]},
+    {pid: 'mitoFeat', obj: anchor(feat, [0, 0.22, 0]), off: [60, -64]},
+  ];
+  M.fission = 0;
+  const tv = new V3();
+  M.update = (t) => {
+    const e1 = ex('mem'), e2 = ex('nuc'), e3 = ex('gol'), e4 = ex('mito');
+    Lmem.position.y = 5.2 * e1;
+    Lnuc.position.set(-5.6 * e2, 0.4 * e2, 0);
+    Lgol.position.set(5.2 * e3, 0.3 * e3, 0);
+    const k = 1 - 0.55 * e4;
+    M.alpha.nucleus = M.alpha.er = M.alpha.golgi = M.alpha.lyso = M.alpha.cyto = k;
+    M.alpha.mito = 1 - 0.5 * e4;
+    for (const g of mitos) {
+      const u = g.userData, w = TAU * u.k / 12;
+      g.position.copy(u.home).add(tv.set(Math.sin(t * w + u.ph) * 0.18, Math.sin(t * w + u.ph * 1.7) * 0.12, Math.cos(t * w + u.ph) * 0.18));
+      g.rotation.set(u.rot.x + 0.25 * Math.sin(t * w + u.ph), u.rot.y + 0.3 * Math.sin(t * w + u.ph * 0.5), u.rot.z);
+    }
+    const s = t < 4 ? 0 : t < 8 ? ease(win(t, 4.4, 7.4)) : 1 - ease(win(t, 8.4, 11.4));
+    M.fission = s;
+    fA.position.x = -(0.21 + s * 0.45); fB.position.x = 0.21 + s * 0.45;
+    fA.rotation.z = s * 0.25; fB.rotation.z = -s * 0.2;
+    // ty thể phóng to
+    feat.position.copy(FEAT).lerp(FEAT_T, e4);
+    feat.position.y += 0.06 * Math.sin(t * TAU / 6);
+    feat.scale.setScalar(lerp(1, 3.6, e4));
+    feat.quaternion.copy(qF0).slerp(qF1, e4);
+  };
+  M.live = (t) => {
+    const i = M.phases.findIndex((p) => t >= p.t0 && t < p.t1);
+    return [
+      ['Hoạt động', M.phases[Math.max(0, i)].ten, 'tx'],
+      ['Tiến trình phân đôi', Math.round(M.fission * 100) + ' %', '', M.fission, '#d9717b'],
+      ['Ty thể trong mô hình', String(mitos.length + 3), ''],
+      ['Ty thể / tế bào gan', '≈ 1 000–2 000', 'tx'],
+      ['Hồng cầu trưởng thành', '0 ty thể', 'tx'],
+      ['Lớp đang mở', M.exStep + ' / 4', ''],
+    ];
+  };
+  M.legend = [['#a9cdd5', 'Màng tế bào'], ['#b9a0c9', 'Nhân'], ['#e7b9a0', 'Lưới nội chất'], ['#9fd1b0', 'Golgi'], ['#d7b2c7', 'Lysosome'], ['#6fa9cf', 'Màng ngoài ty thể'], ['#d9717b', 'Màng trong ty thể']];
+  M.camAt = () => {
+    const e = Math.max(ex('mem'), ex('nuc'), ex('gol')), z = ex('mito');
+    const p = lerpA([0.6, 3.4, 15.5], [0.6, 5.0, 23.5], e), q = lerpA([0, -0.1, 0], [0, 1.3, 0], e);
+    return {p: lerpA(p, [1.7, 1.9, 12.9], z), q: lerpA(q, [0.3, 0.45, 4.4], z)};
+  };
+  return M;
+}
+
+// =====================================================================
+// CHẾ ĐỘ 2 · CẤU TẠO TY THỂ
+// =====================================================================
+function buildM2() {
+  BUILD.mode = 1;
+  const M = {
+    key: 'mito', kind: 'teardown', dur: 12, t: 0,
+    tab: 'Cấu tạo ty thể',
+    kicker: 'Chế độ 2 · Bóc tách ty thể',
+    title: 'Các bộ phận của ty thể',
+    intro: 'Ty thể có hai lớp màng. Màng trong gấp nếp thành các mào, nơi gắn chuỗi truyền electron và ATP synthase. Bóc từng lớp từ ngoài vào trong để xem từng bộ phận.',
+    group: new THREE.Group(), labels: [], pick: [],
+    outer: {outerMem: 0.3, porin: 0.45, ims: 0.3, hIms: 0.5, innerMem: 0.35, matrix: 0.4},
+    selDist: 5.5,
+  };
+  const root = new THREE.Group(); root.scale.set(1, 1, 0.88); M.group.add(root);
+  const Lb = 5.0;
+  // mỗi lớp màng gồm nửa trên (nhấc lên khi bóc tách) và nửa dưới (giữ nguyên như cái bát)
+  const Lout = new THREE.Group(), Lims = new THREE.Group(), Lin = new THREE.Group(), Lcr = new THREE.Group(), Lmat = new THREE.Group(), Lbot = new THREE.Group();
+  root.add(Lout, Lims, Lin, Lcr, Lmat, Lbot);
+  // nửa viên nang trục x: top = nửa y ≥ 0
+  function halfCap(R, L, top) {
+    const pts = [];
+    for (let i = 0; i <= 14; i++) { const a = -Math.PI / 2 + i / 14 * Math.PI / 2; pts.push(new THREE.Vector2(Math.max(1e-4, R * Math.cos(a)), -L / 2 + R * Math.sin(a))); }
+    for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI / 2; pts.push(new THREE.Vector2(Math.max(1e-4, R * Math.cos(a)), L / 2 + R * Math.sin(a))); }
+    const g = new THREE.LatheGeometry(pts, 40, top ? 0 : Math.PI, Math.PI); g.rotateZ(Math.PI / 2);
+    return g;
+  }
+  const shell = (R, top, fill, ghost, ro) => { const g = halfCap(R, Lb, top); const a = mk(g, fill); a.renderOrder = ro; const b = mk(g, ghost); b.renderOrder = ro + 1; return [a, b]; };
+
+  // màng ngoài + porin
+  BUILD.pid = 'outerMem';
+  const oFill = tra('#6fa9cf', 0.26, {roughness: 0.45, side: THREE.DoubleSide}), oGh = ghostMat('#4f8fbf', 0.9, undefined, {side: THREE.DoubleSide});
+  Lout.add(...shell(1.45, true, oFill, oGh, 8)); Lbot.add(...shell(1.45, false, oFill, oGh, 8));
+  BUILD.pid = 'porin';
+  const porG = new THREE.TorusGeometry(0.05, 0.02, 6, 14); porG.rotateX(Math.PI / 2);
+  const porMat = std('#4f8fbf', {roughness: 0.45});
+  const rP = rng(11), porT = [], porB = [];
+  for (let i = 0; i < 170; i++) { const c = capPt(1.455, Lb, rP); (c.p.y >= 0 ? porT : porB).push({p: c.p, n: c.n}); }
+  const porI = mkI(porG, porMat, porT.length); placeInst(porI, porT); Lout.add(porI);
+  const porI2 = mkI(porG, porMat, porB.length); placeInst(porI2, porB); Lbot.add(porI2);
+
+  // khoảng gian màng + H⁺
+  BUILD.pid = 'ims';
+  const iFill = tra('#9fc3e0', 0.16, {side: THREE.DoubleSide}), iGh = ghostMat('#7fb0d8', 0.5, undefined, {side: THREE.DoubleSide});
+  Lims.add(...shell(1.38, true, iFill, iGh, 6)); Lbot.add(...shell(1.38, false, iFill, iGh, 6));
+  BUILD.pid = 'hIms';
+  const rH = rng(12), hT = [], hBt = [];
+  for (let i = 0; i < 260; i++) { const c = capPt(1.34 + rH() * 0.06, Lb, rH); (c.p.y >= 0.03 ? hT : c.p.y <= -0.03 ? hBt : hT).push(c.p); }
+  const hMat = std('#7fb0d8', {roughness: 0.4, emissive: '#9fc3e0', emissiveIntensity: 0.25}), hGeo = new THREE.SphereGeometry(0.035, 8, 6);
+  const hI = mkI(hGeo, hMat, hT.length), hI2 = mkI(hGeo, hMat, hBt.length);
+  [hI, hI2].forEach((m) => m.instanceMatrix.setUsage(THREE.DynamicDrawUsage)); Lims.add(hI); Lbot.add(hI2);
+  const HSETS = [[hI, hT], [hI2, hBt]];
+
+  // màng trong (ranh giới)
+  BUILD.pid = 'innerMem';
+  const nFill = tra('#d9717b', 0.28, {roughness: 0.5, side: THREE.DoubleSide}), nGh = ghostMat('#c4505a', 0.7, undefined, {side: THREE.DoubleSide});
+  Lin.add(...shell(1.3, true, nFill, nGh, 4)); Lbot.add(...shell(1.3, false, nFill, nGh, 4));
+
+  // mào + chuỗi truyền e⁻ + ATP synthase
+  const crMat = tra('#d9717b', 0.88, {roughness: 0.5}, 'cristae');
+  const atpMat = std('#e8c27a', {roughness: 0.45}, 'atpSyn'), stMat = std('#d9b064', {roughness: 0.5}, 'atpSyn');
+  const etcMat = std('#c3a8dc', {roughness: 0.5}, 'etc');
+  const hG = new THREE.SphereGeometry(0.058, 12, 8), sG = new THREE.CylinderGeometry(0.017, 0.017, 0.12, 6), eG = new THREE.IcosahedronGeometry(1, 1);
+  const CR = [];
+  for (let i = 0; i < 9; i++) {
+    const x0 = -2.2 + i * 0.55, side = i % 2 ? -1 : 1;
+    const cg = new THREE.Group(); cg.position.x = x0; Lcr.add(cg);
+    const cm = mk(G_S2, crMat); cm.scale.set(0.09, 0.95, 0.86); cm.position.y = side * 0.38; cm.renderOrder = 3; cg.add(cm);
+    const r = rng(60 + i), heads = [], stalks = [], etcs = [];
+    let k = 0;
+    while (heads.length < 18 && k++ < 600) {
+      const a = r() * TAU, rr = 0.62 + 0.32 * r();
+      const y = side * 0.38 + 0.95 * rr * Math.sin(a), z = 0.86 * rr * Math.cos(a);
+      if (y * y + z * z > 1.17 * 1.17) continue;
+      const f = r() < 0.5 ? 1 : -1, th = 0.09 * Math.sqrt(Math.max(0, 1 - rr * rr));
+      heads.push({p: new V3(f * (th + 0.15), y, z), n: new V3(f, 0, 0)});
+      stalks.push({p: new V3(f * (th + 0.06), y, z), n: new V3(f, 0, 0)});
+    }
+    k = 0;
+    while (etcs.length < 12 && k++ < 400) {
+      const a = r() * TAU, rr = 0.15 + 0.4 * r();
+      const y = side * 0.38 + 0.95 * rr * Math.sin(a), z = 0.86 * rr * Math.cos(a);
+      const f = r() < 0.5 ? 1 : -1, th = 0.09 * Math.sqrt(1 - rr * rr);
+      etcs.push({p: new V3(f * th, y, z), n: new V3(f, 0, 0), s: new V3(0.075 + r() * 0.04, 0.05, 0.08 + r() * 0.05)});
+    }
+    const hm = mkI(hG, atpMat, heads.length); placeInst(hm, heads); cg.add(hm);
+    const sm = mkI(sG, stMat, stalks.length); placeInst(sm, stalks); cg.add(sm);
+    const em = mkI(eG, etcMat, etcs.length); placeInst(em, etcs); cg.add(em);
+    CR.push({g: cg, x0, side, heads, etcs});
+  }
+
+  // chất nền, mtDNA, ribosome
+  BUILD.pid = 'matrix';
+  const mF = mk(capsule(1.24, Lb, 16, 64), tra('#efe4cf', 0.32, {roughness: 0.7})); mF.renderOrder = 1; Lmat.add(mF);
+  BUILD.pid = 'mtdna';
+  const dnaM = std('#e6cdb0', {roughness: 0.45, emissive: '#b08a5e', emissiveIntensity: 0.12});
+  const DNA = [];
+  [[-1.925, 0.25, 0.35], [-0.825, -0.3, -0.3], [0.275, 0.2, -0.35], [1.375, -0.25, 0.3], [3.0, 0.05, 0.1]].forEach(([x, y, z], j) => {
+    const pts = []; for (let a = 0; a < 40; a++) { const u = a / 40 * TAU, rr = 0.2 * (1 + 0.15 * Math.sin(3 * u + j)); pts.push(new V3(0.05 * Math.sin(2 * u + j), rr * Math.sin(u), rr * Math.cos(u))); }
+    const c = new THREE.CatmullRomCurve3(pts, true);
+    const m = mk(new THREE.TubeGeometry(c, 80, 0.026, 6, true), dnaM); m.position.set(x, y, z);
+    if (j === 4) m.rotation.y = Math.PI / 2;
+    Lmat.add(m); DNA.push(m);
+  });
+  BUILD.pid = 'ribo';
+  const riboG = molGeo([[0, 0, 0, 0.05], [0, 0.055, 0, 0.038]]);
+  const rR = rng(13), riboL = [];
+  while (riboL.length < 90) {
+    let x;
+    if (rR() < 0.7) { const i = Math.floor(rR() * 8); x = -2.2 + i * 0.55 + 0.275 + (rR() - 0.5) * 0.14; } else { x = (rR() < 0.5 ? -1 : 1) * (2.55 + rR() * 0.9); }
+    const rmax = Math.abs(x) > 2.5 ? Math.sqrt(Math.max(0, 1.1 ** 2 - (Math.abs(x) - 2.5) ** 2)) : 1.1;
+    const a = rR() * TAU, rr = Math.sqrt(rR()) * rmax;
+    riboL.push({p: new V3(x, rr * Math.sin(a), rr * Math.cos(a)), n: new V3(rR() - 0.5, rR() - 0.5, rR() - 0.5).normalize()});
+  }
+  const ribI = mkI(riboG, std('#e6cdb0', {roughness: 0.5, emissive: '#a07a50', emissiveIntensity: 0.1}), riboL.length); placeInst(ribI, riboL); Lmat.add(ribI);
+
+  // hạt ATP mới tạo (hoạt hình)
+  const P_atp = pool(new THREE.SphereGeometry(1, 10, 8), pmat('#e8c27a', {emissiveIntensity: 0.35}), 60, Lcr);
+
+  M.parts = {
+    outerMem: {ten: 'Màng ngoài', en: 'Outer membrane', mau: '#6fa9cf', nhom: 'Lớp 1 · Vỏ ngoài',
+      chucNang: 'Lớp lipid kép trơn bao bọc toàn bộ ty thể.',
+      list: ['Có nhiều kênh porin nên khá dễ thấm: phân tử nhỏ hơn ≈ 5 kDa đi qua tự do.', 'Có các phức hợp nhập protein (TOM) và enzyme chuyển hóa lipid.', 'Tỉ lệ protein : lipid ≈ 1 : 1.'],
+      soLieu: {'Độ dày': '≈ 6–7 nm', 'Cho đi qua': 'ion, pyruvate, ATP, ADP…'}},
+    porin: {ten: 'Porin (VDAC)', en: 'Voltage-dependent anion channel', mau: '#4f8fbf', nhom: 'Lớp 1 · Vỏ ngoài',
+      chucNang: 'Protein dạng thùng tạo lỗ xuyên màng ngoài.',
+      coChe: 'Là “cổng” cho pyruvate, ADP, ATP, ion nhỏ ra vào khoảng gian màng.',
+      soLieu: {'Đường kính lỗ': '≈ 2,5–3 nm'}},
+    ims: {ten: 'Khoảng gian màng', en: 'Intermembrane space', mau: '#9fc3e0', nhom: 'Lớp 2 · Khoảng gian màng',
+      chucNang: 'Khoảng hẹp giữa màng ngoài và màng trong.',
+      coChe: 'Chuỗi truyền electron bơm H⁺ vào đây, nên H⁺ ở đây đậm đặc hơn trong chất nền. Chênh lệch này là “nước trên đập” để quay ATP synthase. Chứa cả cytochrome c.',
+      soLieu: {'Bề rộng': '≈ 10–20 nm', 'pH': '≈ 7,0–7,2'}},
+    hIms: {ten: 'Ion H⁺ tích lũy', en: 'Proton (H⁺) reservoir', mau: '#9fc3e0', nhom: 'Lớp 2 · Khoảng gian màng',
+      chucNang: 'Các proton được bơm ra từ chất nền.',
+      coChe: 'H⁺ không tự đi qua màng trong được; con đường chủ yếu để trở về là đi qua ATP synthase.',
+      soLieu: {'Chênh lệch pH': '≈ 0,5–0,8 đơn vị', 'Điện thế màng': '≈ 150–180 mV'}},
+    innerMem: {ten: 'Màng trong', en: 'Inner membrane', mau: '#d9717b', nhom: 'Lớp 3 · Màng trong',
+      chucNang: 'Lớp lipid kép gần như không cho ion đi qua, kể cả H⁺.',
+      list: ['Giàu cardiolipin, một lipid đặc trưng của ty thể (và vi khuẩn).', 'Protein chiếm ≈ 75 % khối lượng: chuỗi truyền electron, ATP synthase, các kênh vận chuyển.', 'Giữ được chênh lệch H⁺ giữa hai bên.'],
+      soLieu: {'Độ dày': '≈ 6–8 nm'}},
+    cristae: {ten: 'Mào (cristae)', en: 'Cristae', mau: '#d9717b', nhom: 'Lớp 5 · Mào và bộ máy tạo ATP',
+      chucNang: 'Các nếp gấp của màng trong ăn sâu vào chất nền.',
+      coChe: 'Gấp nếp làm diện tích màng trong lớn gấp nhiều lần màng ngoài, nên chứa được nhiều chuỗi truyền electron và ATP synthase hơn. Tế bào cơ tim có mào dày đặc nhất.',
+      soLieu: {'Diện tích màng trong': '≈ 4–5 × màng ngoài', 'Số mào (mô hình)': '9'}},
+    etc: {ten: 'Chuỗi truyền electron', en: 'Electron transport chain (I–IV)', mau: '#c3a8dc', nhom: 'Lớp 5 · Mào và bộ máy tạo ATP',
+      chucNang: 'Bốn phức hợp protein I, II, III, IV cùng hai chất mang CoQ và cytochrome c, nằm trên mặt phẳng của mào.',
+      coChe: 'Nhận electron từ NADH và FADH₂, chuyền dần tới O₂. Năng lượng giải phóng dọc đường được dùng để bơm H⁺ ra khoảng gian màng. Xem chi tiết ở chế độ 3.',
+      soLieu: {'H⁺ bơm / 1 NADH': '10', 'Chất nhận e⁻ cuối': 'O₂ → H₂O'}},
+    atpSyn: {ten: 'ATP synthase', en: 'ATP synthase (Complex V)', mau: '#e8c27a', nhom: 'Lớp 5 · Mào và bộ máy tạo ATP',
+      chucNang: 'Cỗ máy phân tử hình nấm; đầu F1 nhô vào chất nền, thường xếp thành cặp dọc rìa mào.',
+      coChe: 'H⁺ chảy từ khoảng gian màng về chất nền qua phần F0, làm rôto quay như tua-bin; mỗi vòng quay tạo 3 ATP. Các chấm vàng bay ra là ATP mới.',
+      soLieu: {'Khối lượng': '≈ 600 kDa', 'ATP mỗi vòng': '3', 'Tốc độ quay': 'tới ≈ 100 vòng/giây'}},
+    matrix: {ten: 'Chất nền', en: 'Matrix', mau: '#efe4cf', nhom: 'Lớp 4 · Chất nền',
+      chucNang: 'Dịch đặc bên trong màng trong, rất giàu enzyme.',
+      list: ['Nơi diễn ra <b>chu trình Krebs</b> và β-oxy hóa acid béo, tạo NADH và FADH₂.', 'Chứa DNA ty thể, ribosome, các hạt muối Ca²⁺.'],
+      soLieu: {'pH': '≈ 7,8', 'Protein': '≈ 500 mg/mL'}},
+    mtdna: {ten: 'DNA ty thể (mtDNA)', en: 'Mitochondrial DNA', mau: '#e6cdb0', nhom: 'Lớp 4 · Chất nền',
+      chucNang: 'Phân tử DNA dạng vòng, mỗi ty thể có vài bản sao.',
+      list: ['16 569 cặp base, 37 gen: 13 protein của chuỗi truyền e⁻ và ATP synthase, 22 tRNA, 2 rRNA.', 'Di truyền gần như hoàn toàn theo dòng mẹ.', 'Dạng vòng giống DNA vi khuẩn: một bằng chứng của thuyết nội cộng sinh.'],
+      soLieu: {'Bản sao / ty thể': '≈ 2–10'}},
+    ribo: {ten: 'Ribosome ty thể', en: 'Mitoribosome (55S)', mau: '#e6cdb0', nhom: 'Lớp 4 · Chất nền',
+      chucNang: 'Ribosome riêng của ty thể, loại 55S, khác ribosome 80S của tế bào chất.',
+      coChe: 'Dịch mã 13 protein do mtDNA mã hóa; các protein này gắn ngay vào màng trong.'},
+  };
+  M.chipOrder = ['outerMem', 'porin', 'ims', 'hIms', 'innerMem', 'matrix', 'mtdna', 'ribo', 'cristae', 'etc', 'atpSyn'];
+  M.exGroups = [
+    {key: 'out', ten: 'Màng ngoài & porin', sel: 'outerMem'},
+    {key: 'ims', ten: 'Khoảng gian màng', sel: 'ims'},
+    {key: 'inn', ten: 'Màng trong', sel: 'innerMem'},
+    {key: 'mat', ten: 'Chất nền: DNA, ribosome', sel: 'matrix'},
+    {key: 'cr', ten: 'Mào: chuỗi e⁻, ATP synthase', sel: 'atpSyn'},
+  ];
+  M.phases = [
+    {t0: 0, t1: 6, ten: 'Chuỗi truyền e⁻ bơm H⁺', mo: 'H⁺ dồn vào khoảng gian màng (chấm xanh).'},
+    {t0: 6, t1: 12, ten: 'ATP synthase tạo ATP', mo: 'H⁺ chảy về chất nền, ATP (chấm vàng) được giải phóng.'},
+  ];
+  M.caps = [
+    'Ty thể: bào quan có <em>hai lớp màng</em>, hình hạt đậu dài ≈ 1–2 µm.',
+    'Bóc <em>màng ngoài</em>: trơn, có nhiều kênh <em>porin</em> cho phân tử nhỏ đi qua.',
+    '<em>Khoảng gian màng</em>: nơi H⁺ được bơm vào và dồn lại.',
+    '<em>Màng trong</em> gấp nếp thành các <em>mào</em>, tăng diện tích lên nhiều lần.',
+    '<em>Chất nền</em>: chứa DNA vòng của ty thể, ribosome và enzyme chu trình Krebs.',
+    'Trên mỗi mào: <em>chuỗi truyền electron</em> (tím) và rất nhiều <em>ATP synthase</em> (vàng).',
+  ];
+  const ex = (k) => M.ex[k] || 0;
+  const open = () => ex('out') > 0.5 || S.xray;
+  const c3 = CR[3], c4 = CR[4], c5 = CR[5];
+  M.labels = [
+    {pid: 'outerMem', obj: anchor(Lout, [-2.7, 1.25, 0.6]), off: [-70, -40]},
+    {pid: 'porin', obj: anchor(Lout, [1.6, 1.35, 0.5]), off: [70, -44]},
+    {pid: 'ims', obj: anchor(Lims, [-3.6, 0.7, 0.9]), off: [-80, 0], show: open},
+    {pid: 'hIms', obj: anchor(Lims, [2.9, 1.0, 0.7]), off: [80, -20], show: open},
+    {pid: 'innerMem', obj: anchor(Lin, [-1.3, 1.22, 0.4]), off: [-60, -52], show: () => ex('ims') > 0.5 || S.xray},
+    {pid: 'cristae', obj: anchor(c3.g, [0, c3.side * 0.9, 0.3]), off: [-60, 50], show: () => ex('inn') > 0.5 || S.xray},
+    {pid: 'etc', obj: anchor(c5.g, c5.etcs[0].p.toArray()), off: [70, 56], show: () => ex('inn') > 0.5 || S.xray},
+    {pid: 'atpSyn', obj: anchor(c4.g, c4.heads[0].p.toArray()), off: [80, -40], show: () => ex('inn') > 0.5 || S.xray},
+    {pid: 'matrix', obj: anchor(Lmat, [3.3, -0.6, 0.6]), off: [80, 30], show: () => ex('inn') > 0.5 || S.xray},
+    {pid: 'mtdna', obj: anchor(DNA[1], [0, 0.2, 0]), off: [-70, 60], show: () => ex('inn') > 0.5 || S.xray},
+    {pid: 'ribo', obj: anchor(Lmat, riboL[5].p.toArray()), off: [40, 70], show: () => ex('inn') > 0.5 || S.xray},
+  ];
+  M.atpN = 0;
+  const tv = new V3(), tq = new THREE.Quaternion(), dir = new V3();
+  M.update = (t, dt) => {
+    const e1 = ex('out'), e2 = ex('ims'), e3 = ex('inn'), e4 = ex('mat'), e5 = ex('cr');
+    Lout.position.y = 4.3 * e1;
+    Lims.position.y = 2.95 * e2;
+    Lin.position.y = 1.6 * e3;
+    Lmat.position.y = -3.4 * e4;
+    for (const c of CR) { c.g.position.x = c.x0 * (1 + 1.05 * e5); c.g.position.y = 0.2 * e5; c.g.rotation.y = -0.75 * e5; c.g.updateMatrix(); }
+    // H⁺ dao động trong khoảng gian màng
+    const amp = 0.025, grow = 0.75 + 0.25 * Math.sin(t * TAU / 12);
+    for (const [im, list] of HSETS) {
+      for (let i = 0; i < list.length; i++) {
+        const b = list[i];
+        tv.set(b.x + amp * Math.sin(t * 2.1 + i), b.y + amp * Math.sin(t * 1.7 + i * 2.3), b.z + amp * Math.cos(t * 1.9 + i * 1.1));
+        _sc.setScalar(grow); _m.compose(tv, _q.identity(), _sc); im.setMatrixAt(i, _m);
+      }
+      im.instanceMatrix.needsUpdate = true;
+    }
+    // ATP thoát ra từ đầu F1
+    begin([P_atp]);
+    each(t, 0.12, 0, 1.5, (tau, n) => {
+      const c = CR[mod(n * 4, 9)], h = c.heads[mod(n * 7, c.heads.length)], u = tau / 1.5;
+      dir.copy(h.n);
+      tv.copy(h.p).addScaledVector(dir, 0.06 + 0.5 * u); tv.y += 0.12 * Math.sin(u * 3 + n);
+      tv.applyMatrix4(c.g.matrix);
+      put(P_atp, tv, 0.045 * fio(u));
+    });
+    end([P_atp]);
+    if (S.playing) M.atpN += dt * S.speed / 0.12;
+  };
+  M.live = () => [
+    ['Lớp đang mở', M.exStep + ' / 5', ''],
+    ['ATP tạo ra (mô hình)', Math.floor(M.atpN).toLocaleString('vi-VN'), ''],
+    ['pH chất nền', '≈ 7,8', 'tx'],
+    ['pH khoảng gian màng', '≈ 7,0–7,2', 'tx'],
+    ['Điện thế màng trong', '≈ 150–180 mV', 'tx'],
+    ['Diện tích màng trong', '≈ 4–5 × màng ngoài', 'tx'],
+  ];
+  M.legend = [['#6fa9cf', 'Màng ngoài'], ['#9fc3e0', 'H⁺'], ['#d9717b', 'Màng trong, mào'], ['#c3a8dc', 'Chuỗi truyền e⁻'], ['#e8c27a', 'ATP synthase, ATP'], ['#efe4cf', 'Chất nền'], ['#e6cdb0', 'DNA, ribosome']];
+  M.camAt = () => {
+    const e = Math.max(ex('out'), ex('ims'), ex('inn'), ex('mat'), ex('cr'));
+    return {p: lerpA([1.4, 3.4, 11.8], [1.8, 6.0, 21.5], e), q: [0, lerp(-0.15, 0.75, e), 0]};
+  };
+  return M;
+}
+
+// =====================================================================
+// CHẾ ĐỘ 3 · CƠ CHẾ TẠO ATP (HÔ HẤP TẾ BÀO)
+// =====================================================================
+function buildM3() {
+  BUILD.mode = 2;
+  const M = {
+    key: 'atp', kind: 'anim', dur: 45, t: 0,
+    tab: 'Cơ chế tạo ATP',
+    kicker: 'Chế độ 3 · Hô hấp tế bào (hoạt hình)',
+    title: 'Chuỗi truyền electron và ATP synthase',
+    intro: 'Phóng to một đoạn màng trong. Electron lấy từ thức ăn (qua NADH, FADH₂) chạy qua 4 phức hợp; năng lượng của chúng bơm H⁺ ra khoảng gian màng. Dòng H⁺ chảy ngược làm quay ATP synthase để tạo ATP.',
+    group: new THREE.Group(), labels: [], pick: [], exGroups: [],
+    outer: {memOut: 0.3, porin: 0.4, ims: 0.3, matrix: 0.4, memIn: 0.55},
+    selDist: 6,
+  };
+  const G = M.group;
+  const X0 = -7.2, X1 = 7.2, Z = 2.2, AX = 4.5;
+  // màng ngoài
+  BUILD.pid = 'memOut';
+  const om = mk(new RoundedBoxGeometry(14.4, 0.36, 4.4, 2, 0.12), tra('#6fa9cf', 0.3, {roughness: 0.45})); om.position.y = 3.2; om.renderOrder = 4; G.add(om);
+  BUILD.pid = 'porin';
+  const porM = std('#5d97c2', {side: THREE.DoubleSide, roughness: 0.45});
+  const porG = new THREE.CylinderGeometry(0.32, 0.32, 0.46, 24, 1, true), porR = new THREE.TorusGeometry(0.32, 0.05, 8, 28);
+  [-6.2, 5.8].forEach((x) => { const p = mk(porG, porM); p.position.set(x, 3.2, 0); G.add(p); for (const y of [2.97, 3.43]) { const r = mk(porR, porM); r.rotation.x = Math.PI / 2; r.position.set(x, y, 0); G.add(r); } });
+  // khoảng gian màng, chất nền
+  BUILD.pid = 'ims';
+  const imsM = mk(new THREE.BoxGeometry(14.4, 2.66, 4.4), tra('#9fc3e0', 0.09)); imsM.position.y = 1.68; G.add(imsM);
+  BUILD.pid = 'matrix';
+  const matM = mk(new THREE.BoxGeometry(14.4, 3.9, 4.4), tra('#efe4cf', 0.36)); matM.position.y = -2.25; G.add(matM);
+  // màng trong: lõi kỵ nước + đầu lipid hai mặt
+  BUILD.pid = 'memIn';
+  const core = mk(new THREE.BoxGeometry(14.4, 0.5, 4.4), tra('#f2c7cb', 0.34)); core.renderOrder = 2; G.add(core);
+  const holes = [[-6.4, 0.42], [-5.25, 1.0], [-2.9, 0.42], [-1.0, 0.72], [1.3, 0.66], [AX, 0.62], [AX + 0.72, 0.3], [6.4, 0.42]];
+  const heads = [];
+  for (let x = X0 + 0.12; x < X1; x += 0.24) for (let z = -Z + 0.12; z < Z; z += 0.24) {
+    if (holes.some(([hx, w]) => Math.abs(x - hx) < w && Math.abs(z) < 0.78)) continue;
+    heads.push(new V3(x, 0.3, z), new V3(x, -0.3, z));
+  }
+  const headIm = mkI(new THREE.SphereGeometry(0.078, 10, 8), std('#d9717b', {roughness: 0.5}), heads.length);
+  heads.forEach((p, i) => { _m.makeTranslation(p.x, p.y, p.z); headIm.setMatrixAt(i, _m); }); G.add(headIm);
+  // các phức hợp
+  const blob = (r, seed, s, p, mat) => { const m = mk(blobGeo(r, seed, 0.07, 3), mat); m.scale.set(...s); m.position.set(...p); G.add(m); return m; };
+  BUILD.pid = 'c1'; const m1 = std('#c3a8dc', {roughness: 0.5});
+  const c1a = mk(new RoundedBoxGeometry(1.8, 0.82, 1.0, 3, 0.25), m1); c1a.position.set(-5.25, 0, 0); G.add(c1a);
+  const c1b = mk(new RoundedBoxGeometry(0.8, 1.75, 0.85, 3, 0.3), m1); c1b.position.set(-4.65, -1.05, 0); c1b.rotation.z = -0.1; G.add(c1b);
+  BUILD.pid = 'c2'; const m2 = std('#d4c0e8', {roughness: 0.5});
+  blob(0.42, 21, [1, 1, 1], [-2.9, -0.72, 0], m2);
+  const c2b = mk(new RoundedBoxGeometry(0.55, 0.62, 0.55, 2, 0.15), m2); c2b.position.set(-2.9, -0.05, 0); G.add(c2b);
+  BUILD.pid = 'c3'; const m3 = std('#b39bd0', {roughness: 0.5});
+  blob(0.5, 31, [1, 1.9, 1], [-1.25, 0.25, 0.3], m3); blob(0.5, 37, [1, 1.9, 1], [-0.75, 0.25, -0.3], m3);
+  BUILD.pid = 'c4'; blob(0.58, 41, [1.05, 1.7, 1], [1.3, 0.15, 0], std('#a993c8', {roughness: 0.5}));
+  BUILD.pid = 'q'; const qMesh = mk(G_S1, std('#d8a8c8', {roughness: 0.4})); qMesh.scale.setScalar(0.17); G.add(qMesh);
+  BUILD.pid = 'cytc'; const cytc = mk(G_S1, std('#e8b7a0', {roughness: 0.4})); cytc.scale.setScalar(0.22); G.add(cytc);
+  // ATP synthase
+  BUILD.pid = 'atpF0';
+  const rotor = new THREE.Group(); rotor.position.set(AX, 0, 0); G.add(rotor);
+  const cGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.92, 14), cM = std('#d9b064', {roughness: 0.45}), cM2 = std('#f3dda0', {roughness: 0.45});
+  for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; const c = mk(cGeo, k === 0 ? cM2 : cM); c.position.set(Math.cos(a) * 0.42, 0, Math.sin(a) * 0.42); rotor.add(c); }
+  const gam = mk(new THREE.CylinderGeometry(0.09, 0.12, 1.55, 14), std('#c99f52', {roughness: 0.45})); gam.position.y = -1.0; rotor.add(gam);
+  const eps = mk(G_S1, cM); eps.scale.set(0.2, 0.12, 0.2); eps.position.y = -0.42; rotor.add(eps);
+  BUILD.pid = 'atpF1';
+  const head = new THREE.Group(); head.position.set(AX, -2.05, 0); G.add(head);
+  const mA = std('#f1dcae', {roughness: 0.45}), mB = std('#e8c27a', {roughness: 0.45});
+  for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; const s = mk(G_S2, k % 2 ? mB : mA); s.scale.setScalar(0.36); s.position.set(Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4); head.add(s); }
+  const del = mk(G_S1, mA); del.scale.setScalar(0.2); del.position.y = -0.4; head.add(del);
+  BUILD.pid = 'atpStator';
+  const stM = std('#cfb98d', {roughness: 0.5});
+  const aSub = mk(new RoundedBoxGeometry(0.42, 0.72, 0.62, 2, 0.12), stM); aSub.position.set(AX + 0.74, 0, 0); G.add(aSub);
+  G.add(bondBetween(new V3(AX + 0.82, -0.3, 0), new V3(AX + 0.72, -2.2, 0), 0.06, stM));
+  G.add(bondBetween(new V3(AX + 0.72, -2.2, 0), new V3(AX + 0.15, -2.5, 0), 0.06, stM));
+  // kênh vận chuyển
+  BUILD.pid = 'mpc'; const mpc = mk(new THREE.CylinderGeometry(0.3, 0.3, 0.8, 20), std('#e6cdb0', {roughness: 0.5})); mpc.position.set(-6.4, 0, 0); G.add(mpc);
+  BUILD.pid = 'ant'; const ant = mk(new THREE.CylinderGeometry(0.3, 0.3, 0.8, 20), std('#dcc2a2', {roughness: 0.5})); ant.position.set(6.4, 0, 0); G.add(ant);
+  // chu trình Krebs
+  BUILD.pid = 'krebs';
+  const K = new V3(-2.6, -2.75, 0.4), KR = 0.9;
+  const kPt = (a, out = new V3()) => out.set(K.x + KR * Math.cos(a), K.y + KR * Math.sin(a), K.z);
+  const kM = std('#c9b08a', {roughness: 0.5});
+  const kT = mk(new THREE.TorusGeometry(KR, 0.05, 8, 64), kM); kT.position.copy(K); G.add(kT);
+  const knM = std('#dcc7a2', {roughness: 0.5});
+  for (let k = 0; k < 8; k++) { const n = mk(G_S1, knM); n.scale.setScalar(0.1); n.position.copy(kPt(k / 8 * TAU + 0.2)); G.add(n); }
+  const coneG = new THREE.ConeGeometry(0.09, 0.22, 12);
+  for (let k = 0; k < 4; k++) { const a = (k + 0.5) / 4 * TAU; const c = mk(coneG, kM); c.position.copy(kPt(a)); c.quaternion.setFromUnitVectors(UP, new V3(-Math.sin(a), Math.cos(a), 0)); G.add(c); }
+  const kDot = new THREE.Mesh(G_S1, pmat('#b8935e', {emissiveIntensity: 0.3})); kDot.scale.setScalar(0.14); G.add(kDot);
+
+  // ---- hạt chuyển động ----
+  const TK = new THREE.Group(); G.add(TK);
+  const P_H = pool(G_S1, pmat('#9fc3e0', {emissiveIntensity: 0.3}), 240, TK);
+  const P_e = pool(G_S1, pmat('#4fa3a0', {emissiveIntensity: 0.45}), 40, TK);
+  const P_nadh = pool(molGeo([[-0.09, 0, 0, 0.11], [0.09, 0, 0, 0.11], [0, 0.13, 0, 0.08]]), pmat('#a8c98f'), 12, TK);
+  const P_fadh = pool(molGeo([[-0.09, 0, 0, 0.1], [0.09, 0, 0, 0.1], [0, -0.12, 0, 0.07]]), pmat('#d9a77f'), 6, TK);
+  const P_pyr = pool(molGeo([[-0.12, 0, 0, 0.08], [0, 0.05, 0, 0.08], [0.12, 0, 0, 0.08]]), pmat('#d6a98f'), 4, TK);
+  const P_ac = pool(molGeo([[-0.2, 0, 0, 0.14], [0.02, 0, 0, 0.09], [0.15, 0.04, 0, 0.08]]), pmat('#bfae8a'), 4, TK);
+  const P_co2 = pool(molGeo([[0, 0, 0, 0.09], [-0.15, 0, 0, 0.075], [0.15, 0, 0, 0.075]]), pmat('#a9b1b8'), 10, TK);
+  const P_o2 = pool(molGeo([[-0.075, 0, 0, 0.095], [0.075, 0, 0, 0.095]]), pmat('#a6d8e8'), 4, TK);
+  const P_h2o = pool(molGeo([[0, 0, 0, 0.1], [-0.09, 0.07, 0, 0.055], [0.09, 0.07, 0, 0.055]]), pmat('#bfe0f0'), 8, TK);
+  const P_atp = pool(molGeo([[0, 0, 0, 0.12], [0.17, 0, 0, 0.065], [0.29, 0, 0, 0.065], [0.41, 0, 0, 0.065]]), pmat('#e8c27a', {emissiveIntensity: 0.3}), 8, TK);
+  const P_adp = pool(molGeo([[0, 0, 0, 0.12], [0.17, 0, 0, 0.065], [0.29, 0, 0, 0.065]]), pmat('#efdcae'), 8, TK);
+  const P_pi = pool(new THREE.SphereGeometry(0.07, 10, 8), pmat('#e8d9b0'), 8, TK);
+  const POOLS = [P_H, P_e, P_nadh, P_fadh, P_pyr, P_ac, P_co2, P_o2, P_h2o, P_atp, P_adp, P_pi];
+
+  // ---- quỹ đạo ----
+  const pyrPath = crv([[-6.2, 4.7, 0.4], [-6.2, 3.2, 0], [-6.35, 1.6, 0.1], [-6.4, 0, 0], [-6.1, -1.5, 0.2], [-5.0, -2.45, 0.4]]);
+  const acPath = crv([[-5.0, -2.45, 0.4], [-4.2, -2.85, 0.4], [K.x - KR, K.y, K.z]]);
+  const co2Path = crv([[-5.0, -2.45, 0.4], [-5.6, -3.1, 0.9], [-6.3, -3.7, 1.3]]);
+  const nadhPaths = [crv([kPt(2.2), [-3.9, -1.9, 0.3], [-4.6, -1.95, 0.1]]), crv([kPt(1.4), [-3.3, -1.45, 0.45], [-4.25, -1.85, 0.25], [-4.6, -1.95, 0.1]])];
+  const fadhPath = crv([kPt(0.9), [-2.4, -1.5, 0.35], [-2.9, -1.2, 0.2]]);
+  const eTail = [[-1.5, 0.05, 0.35], [-1.0, 1.0, 0.3], [-0.6, 1.5, 0.2], [0.3, 1.78, 0.1], [1.0, 1.5, 0], [1.3, 0.9, 0.2], [1.3, -0.05, 0.35]];
+  const ePath1 = crv([[-4.62, -1.85, 0.1], [-4.7, -0.9, 0.2], [-4.9, -0.1, 0.3], [-4.1, 0, 0.35], [-2.4, 0, 0.35], ...eTail]);
+  const ePath2 = crv([[-2.9, -1.1, 0.2], [-2.9, -0.3, 0.3], [-2.3, 0, 0.35], ...eTail]);
+  const hUp = (x, z) => crv([[x - 0.2, -1.6, z], [x, -0.7, z], [x, 0, z], [x, 0.7, z], [x - 0.3, 1.7, z * 1.6], [x - 0.6, 2.4, z * 2.4]]);
+  const hI = [hUp(-5.65, 0.28), hUp(-5.65, -0.28)], hIII = [hUp(-1.0, 0.62), hUp(-1.0, -0.62)], hIV = [hUp(1.3, 0.38), hUp(1.3, -0.38)];
+  const hSyn = [-0.3, 0, 0.3].map((dz) => crv([[5.5, 2.2, 0.7 + dz], [5.08, 0.9, 0.35 + dz * 0.5], [4.98, 0.3, 0.15], [4.9, -0.35, 0.0], [5.3, -1.1, -0.4], [5.9, -2.8, -0.8 + dz]]));
+  const o2Path = crv([[2.9, -3.8, 0.8], [2.3, -2.6, 0.6], [1.6, -1.5, 0.3], [1.35, -0.85, 0.2]]);
+  const h2oPaths = [crv([[1.35, -0.9, 0.2], [1.8, -1.7, 0.5], [2.2, -2.7, 0.2], [2.5, -3.8, 0.1]]), crv([[1.35, -0.9, 0.2], [1.6, -1.8, 0.8], [1.7, -2.8, 1.1], [1.9, -3.8, 1.3]])];
+  const cytcPath = crv([[-0.95, 1.35, 0.3], [0.15, 1.8, 0.2], [1.25, 1.35, 0.2]]);
+  const atpTail = [[6.25, -0.8, 0.15], [6.4, 0, 0.05], [6.3, 1.0, 0.15], [5.95, 2.3, 0.2], [5.8, 3.2, 0.05], [5.6, 4.6, 0.4]];
+  const atpHead = [
+    [[4.9, -2.05, 0.69], [5.45, -1.9, 0.6]],
+    [[3.7, -2.05, 0], [4.0, -2.1, 0.95], [5.0, -2.0, 1.15], [5.6, -1.7, 0.6]],
+    [[4.9, -2.05, -0.69], [5.5, -2.0, -0.3], [5.75, -1.6, 0.2]],
+  ];
+  const atpPaths = atpHead.map((h) => crv([...h, ...atpTail]));
+  const adpPaths = atpHead.map((h) => crv([[6.1, 4.6, -0.5], [5.85, 3.2, -0.2], [6.15, 2.1, -0.35], [6.5, 0.9, -0.2], [6.5, 0, -0.15], [6.3, -0.9, -0.3], ...h.slice().reverse().map((p) => [p[0], p[1] - 0.12, p[2] + 0.12])]));
+  const piPaths = atpHead.map((h) => crv([[3.4, -3.9, 1.2], [4.6, -3.1, 1.35], [5.4, -2.5, 0.9], [h[0][0], h[0][1] + 0.12, h[0][2] - 0.1]]));
+  // H⁺ thường trú: dày đặc ở khoảng gian màng, thưa ở chất nền
+  const rr = rng(77), poolIms = [], poolMat = [];
+  for (let i = 0; i < 90; i++) poolIms.push(new V3(lerp(X0 + 0.3, X1 - 0.3, rr()), lerp(0.6, 2.75, rr()), lerp(-Z + 0.3, Z - 0.3, rr())));
+  for (let i = 0; i < 12; i++) poolMat.push(new V3(lerp(X0 + 0.3, X1 - 0.3, rr()), lerp(-0.8, -4.0, rr()), lerp(-Z + 0.3, Z - 0.3, rr())));
+
+  M.parts = {
+    memOut: {ten: 'Màng ngoài', en: 'Outer membrane', mau: '#6fa9cf', nhom: 'Khung cảnh',
+      chucNang: 'Ranh giới giữa tế bào chất (phía trên) và khoảng gian màng.', soLieu: {'Cho đi qua': 'phân tử < ≈ 5 kDa (qua porin)'}},
+    porin: {ten: 'Porin (VDAC)', en: 'Porin channel', mau: '#5d97c2', nhom: 'Khung cảnh',
+      chucNang: 'Lỗ xuyên màng ngoài: pyruvate, ADP đi vào; ATP đi ra.'},
+    ims: {ten: 'Khoảng gian màng', en: 'Intermembrane space', mau: '#9fc3e0', nhom: 'Khung cảnh',
+      chucNang: 'Nơi H⁺ được bơm vào và tích lại (chấm xanh dày đặc).',
+      coChe: 'Nồng độ H⁺ cao hơn và mang điện dương hơn so với chất nền: một “con đập” tích năng lượng gọi là <b>động lực proton</b>.',
+      soLieu: {'pH': '≈ 7,0–7,2', 'Điện thế qua màng trong': '≈ 150–180 mV'}},
+    memIn: {ten: 'Màng trong', en: 'Inner membrane (lipid bilayer)', mau: '#d9717b', nhom: 'Khung cảnh',
+      chucNang: 'Lớp lipid kép không cho H⁺ đi qua; các chấm hồng là đầu ưa nước của phân tử lipid.',
+      coChe: 'Vì H⁺ không tự đi qua được, con đường chính để H⁺ trở về chất nền là đi qua ATP synthase.',
+      soLieu: {'Độ dày': '≈ 6–8 nm'}},
+    matrix: {ten: 'Chất nền', en: 'Matrix', mau: '#efe4cf', nhom: 'Khung cảnh',
+      chucNang: 'Nơi diễn ra chu trình Krebs; ít H⁺ hơn khoảng gian màng.', soLieu: {'pH': '≈ 7,8'}},
+    mpc: {ten: 'Kênh vận chuyển pyruvate', en: 'Mitochondrial pyruvate carrier (MPC)', mau: '#e6cdb0', nhom: 'Bước 1 · Chuẩn bị',
+      chucNang: 'Đưa pyruvate (sản phẩm của đường phân) qua màng trong vào chất nền.'},
+    krebs: {ten: 'Chu trình Krebs', en: 'Citric acid cycle (TCA)', mau: '#c9b08a', nhom: 'Bước 2 · Chu trình Krebs',
+      chucNang: 'Chuỗi 8 phản ứng vòng tròn trong chất nền, “bẻ” acetyl-CoA thành CO₂ và nạp electron vào các chất mang.',
+      list: ['Mỗi vòng (1 acetyl-CoA): <b>3 NADH, 1 FADH₂, 1 ATP (GTP), 2 CO₂</b>.', '1 glucose → 2 pyruvate → 2 acetyl-CoA → chu trình quay 2 vòng.', 'CO₂ ta thở ra chủ yếu sinh ra ở đây và ở bước tạo acetyl-CoA.'],
+      soLieu: {'Số phản ứng': '8', 'Vị trí': 'Chất nền'}},
+    c1: {ten: 'Phức hợp I', en: 'NADH dehydrogenase', mau: '#c3a8dc', nhom: 'Bước 3 · Chuỗi truyền electron',
+      chucNang: 'Hình chữ L: tay ngang nằm trong màng, tay đứng thò vào chất nền để nhận NADH.',
+      coChe: 'Lấy 2 e⁻ từ NADH (NADH → NAD⁺), chuyển cho CoQ; năng lượng giải phóng dùng để <b>bơm 4 H⁺</b> ra khoảng gian màng.',
+      soLieu: {'Tiểu đơn vị': '≈ 45', 'Khối lượng': '≈ 1 MDa', 'H⁺ bơm / 2e⁻': '4'}},
+    c2: {ten: 'Phức hợp II', en: 'Succinate dehydrogenase', mau: '#d4c0e8', nhom: 'Bước 3 · Chuỗi truyền electron',
+      chucNang: 'Vừa là enzyme của chu trình Krebs, vừa là cửa vào của electron từ FADH₂.',
+      coChe: 'Chuyển e⁻ từ FADH₂ cho CoQ nhưng <b>không bơm H⁺</b>, vì vậy FADH₂ cho ít ATP hơn NADH.',
+      soLieu: {'H⁺ bơm': '0', 'ATP / FADH₂': '≈ 1,5'}},
+    q: {ten: 'Coenzyme Q (ubiquinone)', en: 'Ubiquinone, CoQ10', mau: '#d8a8c8', nhom: 'Bước 3 · Chuỗi truyền electron',
+      chucNang: 'Chất mang nhỏ tan trong lipid, bơi trong lòng màng.',
+      coChe: 'Nhận 2 e⁻ (và 2 H⁺) từ phức hợp I hoặc II, chở tới phức hợp III.'},
+    c3: {ten: 'Phức hợp III', en: 'Cytochrome bc₁ complex', mau: '#b39bd0', nhom: 'Bước 3 · Chuỗi truyền electron',
+      chucNang: 'Dạng cặp đôi (dimer), chuyền e⁻ từ CoQ sang cytochrome c.',
+      coChe: 'Qua “chu trình Q”, cứ 2 e⁻ đi qua thì <b>4 H⁺</b> được đưa ra khoảng gian màng.',
+      soLieu: {'H⁺ / 2e⁻': '4'}},
+    cytc: {ten: 'Cytochrome c', en: 'Cytochrome c', mau: '#e8b7a0', nhom: 'Bước 3 · Chuỗi truyền electron',
+      chucNang: 'Protein nhỏ tan trong nước, chạy trên mặt ngoài màng trong.',
+      coChe: 'Mỗi lần chở <b>1 e⁻</b> từ phức hợp III sang phức hợp IV.',
+      soLieu: {'Khối lượng': '≈ 12 kDa'}},
+    c4: {ten: 'Phức hợp IV', en: 'Cytochrome c oxidase', mau: '#a993c8', nhom: 'Bước 4 · O₂ nhận electron',
+      chucNang: 'Trạm cuối của chuỗi: trao electron cho O₂.',
+      coChe: '4 e⁻ + 4 H⁺ + O₂ → 2 H₂O, đồng thời <b>bơm 2 H⁺</b> / 2e⁻. Đây là lý do ta phải thở O₂: thiếu O₂, cả chuỗi tắc lại và ATP ngừng được tạo.',
+      soLieu: {'H⁺ / 2e⁻': '2', 'Chất độc ức chế': 'CN⁻, CO'}},
+    atpF0: {ten: 'ATP synthase · rôto F0', en: 'F₀ rotor (c-ring + γ stalk)', mau: '#d9b064', nhom: 'Bước 5 · ATP synthase',
+      chucNang: 'Vòng 8 tiểu đơn vị c (ở người) nằm trong màng, gắn với trục γ thò vào đầu F1.',
+      coChe: 'Mỗi H⁺ đi qua làm vòng c quay 1/8 vòng. Trục γ quay theo, như trục khuỷu bên trong đầu F1. (Một tiểu đơn vị c tô sáng hơn để thấy chuyển động quay.)',
+      soLieu: {'Tiểu đơn vị c': '8', 'H⁺ / vòng': '8', 'Tốc độ thực': 'tới ≈ 100 vòng/giây'}},
+    atpF1: {ten: 'ATP synthase · đầu F1', en: 'F₁ head (α₃β₃)', mau: '#e8c27a', nhom: 'Bước 5 · ATP synthase',
+      chucNang: 'Ba cặp α (nhạt) và β (đậm) xếp như múi cam, đứng yên trong chất nền.',
+      coChe: 'Trục γ quay lệch tâm ép lần lượt 3 tiểu đơn vị β đổi hình dạng: mở → giữ ADP + Pᵢ → ép thành <b>ATP</b> rồi nhả ra. Mỗi vòng: 3 ATP.',
+      soLieu: {'ATP / vòng': '3', 'H⁺ / ATP': '≈ 2,7 (+1 để vận chuyển)'}},
+    atpStator: {ten: 'Cuống ngoại vi & tiểu đơn vị a', en: 'Stator (a + b subunits)', mau: '#cfb98d', nhom: 'Bước 5 · ATP synthase',
+      chucNang: 'Phần đứng yên giữ đầu F1 không quay theo rôto.',
+      coChe: 'Tiểu đơn vị a tạo hai nửa kênh để H⁺ đi vào, đẩy vòng c rồi thoát ra phía chất nền.'},
+    ant: {ten: 'Kênh trao đổi ADP/ATP', en: 'Adenine nucleotide translocase (ANT)', mau: '#dcc2a2', nhom: 'Bước 6 · Xuất ATP',
+      chucNang: 'Đưa 1 ATP ra khỏi chất nền và đổi lấy 1 ADP đi vào.',
+      soLieu: {'Tỉ lệ': '1 ATP : 1 ADP'}},
+    hplus: {ten: 'Ion H⁺ (proton)', en: 'Proton', mau: '#9fc3e0', nhom: 'Phân tử di chuyển',
+      chucNang: 'Được bơm ra khoảng gian màng ở phức hợp I, III, IV; chảy về qua ATP synthase.',
+      soLieu: {'H⁺ / 1 NADH': '10 (4 + 4 + 2)', 'H⁺ / 1 FADH₂': '6 (0 + 4 + 2)'}},
+    elec: {ten: 'Electron (e⁻)', en: 'Electron pair', mau: '#4fa3a0', nhom: 'Phân tử di chuyển',
+      chucNang: 'Electron năng lượng cao từ thức ăn, đi “xuống dốc” năng lượng qua chuỗi tới O₂.',
+      coChe: 'Mỗi chấm xanh ngọc đại diện cho một cặp electron.'},
+    nadh: {ten: 'NADH', en: 'Nicotinamide adenine dinucleotide (reduced)', mau: '#a8c98f', nhom: 'Phân tử di chuyển',
+      chucNang: 'Chất mang electron chính, sinh ra ở đường phân, bước tạo acetyl-CoA và chu trình Krebs.', soLieu: {'ATP / NADH': '≈ 2,5'}},
+    fadh2: {ten: 'FADH₂', en: 'Flavin adenine dinucleotide (reduced)', mau: '#d9a77f', nhom: 'Phân tử di chuyển',
+      chucNang: 'Chất mang electron sinh ra trong chu trình Krebs, trao e⁻ ở phức hợp II.', soLieu: {'ATP / FADH₂': '≈ 1,5'}},
+    o2: {ten: 'O₂ → H₂O', en: 'Oxygen, final electron acceptor', mau: '#a6d8e8', nhom: 'Phân tử di chuyển',
+      chucNang: 'O₂ khuếch tán vào chất nền, nhận electron ở phức hợp IV và kết hợp H⁺ tạo nước.', soLieu: {'Phương trình': 'O₂ + 4e⁻ + 4H⁺ → 2H₂O'}},
+    atpMol: {ten: 'ATP', en: 'Adenosine triphosphate', mau: '#e8c27a', nhom: 'Phân tử di chuyển',
+      chucNang: 'Sản phẩm cuối: được tạo ở đầu F1 rồi đưa ra tế bào chất qua ANT và porin.', soLieu: {'ATP / glucose': '≈ 30–32'}},
+    adp: {ten: 'ADP + Pᵢ', en: 'ADP and inorganic phosphate', mau: '#efdcae', nhom: 'Phân tử di chuyển',
+      chucNang: 'Nguyên liệu để “sạc” lại thành ATP; đi vào chất nền qua ANT (ADP) và kênh phosphate (Pᵢ).'},
+    pyr: {ten: 'Pyruvate', en: 'Pyruvate', mau: '#d6a98f', nhom: 'Phân tử di chuyển',
+      chucNang: 'Phân tử 3 carbon tạo từ glucose trong đường phân ở tế bào chất.'},
+    acoa: {ten: 'Acetyl-CoA', en: 'Acetyl coenzyme A', mau: '#bfae8a', nhom: 'Phân tử di chuyển',
+      chucNang: 'Pyruvate mất 1 CO₂ và tạo 1 NADH để thành acetyl-CoA, nhiên liệu của chu trình Krebs. Acid béo cũng được cắt thành acetyl-CoA.'},
+    co2: {ten: 'CO₂', en: 'Carbon dioxide', mau: '#a9b1b8', nhom: 'Phân tử di chuyển',
+      chucNang: 'Khí thải: các nguyên tử carbon của glucose rời đi dưới dạng CO₂, theo máu tới phổi rồi được thở ra.'},
+  };
+  M.chipOrder = ['mpc', 'krebs', 'c1', 'c2', 'q', 'c3', 'cytc', 'c4', 'atpF0', 'atpF1', 'atpStator', 'ant', 'memIn', 'ims', 'matrix', 'memOut', 'porin', 'hplus', 'elec', 'nadh', 'fadh2', 'o2', 'atpMol', 'adp', 'pyr', 'acoa', 'co2'];
+  M.phases = [
+    {t0: 0, t1: 5, ten: 'Toàn cảnh màng trong', mo: 'Khoảng gian màng ở trên, chất nền ở dưới.'},
+    {t0: 5, t1: 10, ten: 'Pyruvate → acetyl-CoA', mo: 'Pyruvate vào chất nền, mất 1 CO₂.'},
+    {t0: 10, t1: 15, ten: 'Chu trình Krebs', mo: 'Tạo NADH, FADH₂, thải CO₂.'},
+    {t0: 15, t1: 20, ten: 'NADH, FADH₂ trao electron', mo: 'Tại phức hợp I và II.'},
+    {t0: 20, t1: 26, ten: 'Chuyền e⁻, bơm H⁺', mo: 'CoQ → III → cytochrome c → IV.'},
+    {t0: 26, t1: 31, ten: 'O₂ nhận electron → H₂O', mo: 'Phức hợp IV, chất nhận e⁻ cuối cùng.'},
+    {t0: 31, t1: 40, ten: 'ATP synthase quay', mo: 'H⁺ chảy về, ADP + Pᵢ → ATP.'},
+    {t0: 40, t1: 45, ten: 'ATP rời ty thể', mo: 'Qua kênh ANT, đổi lấy ADP.'},
+  ];
+  M.caps = [
+    'Màng trong ty thể phóng to: <em>khoảng gian màng</em> ở trên, <em>chất nền</em> ở dưới.',
+    'Pyruvate (từ đường phân) vào chất nền → <em>acetyl-CoA</em> + CO₂ + NADH.',
+    '<em>Chu trình Krebs</em>: mỗi vòng tạo 3 NADH, 1 FADH₂, 1 ATP và thải 2 CO₂.',
+    'NADH trao e⁻ cho <em>phức hợp I</em>; FADH₂ trao e⁻ cho <em>phức hợp II</em>.',
+    'e⁻ chạy qua CoQ → III → cytochrome c → IV; năng lượng của e⁻ dùng để <em>bơm H⁺</em> ra ngoài.',
+    'Phức hợp IV: e⁻ + H⁺ + <em>O₂ → H₂O</em>. O₂ là chất nhận electron cuối cùng.',
+    'H⁺ chảy ngược qua <em>ATP synthase</em>, làm rôto quay: ADP + Pᵢ → <em>ATP</em> (3 ATP mỗi vòng).',
+    'ATP ra khỏi ty thể qua <em>kênh ANT</em>, đổi lấy ADP: ≈ 30–32 ATP từ mỗi glucose.',
+  ];
+  M.ph = 0;
+  const inPh = (pid, list) => () => list.includes(M.ph) || S.sel === pid;
+  const L = (pid, p, off, ph, center) => ({pid, obj: Array.isArray(p) ? anchor(G, p) : p, off, center, show: inPh(pid, ph)});
+  M.labels = [
+    L('memOut', [-3.5, 3.38, 1.4], [-60, -26], [0, 7]),
+    L('porin', [5.8, 3.45, 0.2], [70, -26], [7]),
+    L('ims', [-3.4, 2.3, 1.7], [-80, 0], [0]),
+    L('memIn', [-3.9, 0.3, 1.9], [-80, 10], [0]),
+    L('matrix', [-0.6, -3.7, 1.7], [-70, 26], [0, 1]),
+    L('mpc', [-6.4, 0.42, 0.3], [-60, -40], [1]),
+    L('krebs', [K.x, K.y - KR, K.z], [0, 44], [1, 2, 3], true),
+    L('c1', [-5.7, 0.33, 0.45], [-50, -54], [0, 3, 4]),
+    L('c2', [-2.9, -1.1, 0.4], [40, 50], [3, 4]),
+    L('q', anchor(qMesh, [0, 1, 0]), [0, -46], [4], true),
+    L('c3', [-1.0, 1.2, 0.35], [-30, -62], [0, 4]),
+    L('cytc', anchor(cytc, [0, 1, 0]), [0, -44], [4], true),
+    L('c4', [1.3, 1.05, 0.45], [50, -60], [0, 4, 5]),
+    L('atpF0', [AX - 0.5, 0.3, 0.45], [-70, -46], [0, 6]),
+    L('atpF1', [AX - 0.5, -2.15, 0.4], [-80, 24], [6]),
+    L('atpStator', [AX + 0.8, -1.2, 0.2], [70, -34], [6]),
+    L('ant', [6.4, -0.42, 0.3], [60, 34], [7]),
+    L('hplus', [-3.0, 2.0, 1.0], [0, -46], [4, 6], true),
+    L('elec', [-3.2, 0.05, 0.4], [-20, 56], [4], true),
+    L('nadh', [-3.95, -1.85, 0.3], [-40, 50], [2, 3]),
+    L('fadh2', [-2.62, -1.48, 0.35], [50, 40], [3]),
+    L('o2', [2.2, -2.5, 0.55], [60, 20], [5]),
+    L('atpMol', [6.25, -0.9, 0.3], [60, 56], [6, 7]),
+    L('adp', [6.35, 2.1, -0.3], [70, -10], [7]),
+    L('pyr', [-6.3, 1.7, 0.1], [-60, 0], [1]),
+    L('acoa', [-4.2, -2.85, 0.4], [-20, 54], [1, 2]),
+    L('co2', [-5.75, -3.2, 0.95], [-60, 30], [1, 2]),
+  ];
+  const tv = new V3();
+  const pp = (x) => { const u = mod(x, 1); return u < 0.5 ? ease(u * 2) : 1 - ease((u - 0.5) * 2); };
+  const hp = (c, tau, D) => { if (tau >= 0) put(P_H, c.getPointAt(clamp(tau / D), tv), 0.085 * fio(tau / D)); };
+  M.update = (t) => {
+    M.ph = Math.max(0, M.phases.findIndex((p) => t >= p.t0 && t < p.t1));
+    rotor.rotation.y = -TAU * t / 3;
+    qMesh.position.set(lerp(-4.3, -1.7, pp((t - 1.6) / 1.5)), 0, 0.35);
+    cytcPath.getPointAt(pp((t - 2.2) / 1.5), cytc.position);
+    kPt(Math.PI + TAU * (t - 2.4) / 3, kDot.position);
+    begin(POOLS);
+    // pyruvate → acetyl-CoA + CO₂
+    each(t, 3, 0, 3.4, (tau) => {
+      if (tau < 1.6) put(P_pyr, pyrPath.getPointAt(tau / 1.6, tv), sstep(0, 0.1, tau / 1.6), tau * 1.5);
+      else if (tau < 2.4) put(P_ac, acPath.getPointAt((tau - 1.6) / 0.8, tv), 1 - sstep(0.85, 1, (tau - 1.6) / 0.8));
+      if (tau >= 1.6) put(P_co2, co2Path.getPointAt((tau - 1.6) / 1.8, tv), fio((tau - 1.6) / 1.8), tau);
+    });
+    // CO₂ từ chu trình Krebs (2 mỗi vòng)
+    [3.4, 4.4].forEach((off, j) => each(t, 3, off, 1.8, (tau) => {
+      const a = Math.PI + TAU * (j + 1) / 3, u = tau / 1.8;
+      kPt(a, tv); tv.x += Math.cos(a) * 1.2 * u; tv.y += Math.sin(a) * 1.2 * u - 0.5 * u; tv.z += 0.5 * u;
+      put(P_co2, tv, fio(u), tau);
+    }));
+    // NADH → phức hợp I, FADH₂ → phức hợp II
+    each(t, 1.5, 0, 1.2, (tau, n) => put(P_nadh, nadhPaths[mod(n, 2)].getPointAt(tau / 1.2, tv), sstep(0, 0.12, tau / 1.2) * (1 - sstep(0.9, 1, tau / 1.2)), tau));
+    each(t, 3, 0.8, 1.0, (tau) => put(P_fadh, fadhPath.getPointAt(tau, tv), sstep(0, 0.12, tau) * (1 - sstep(0.9, 1, tau)), tau));
+    // electron
+    each(t, 1.5, 1.2, 3.0, (tau) => put(P_e, ePath1.getPointAt(tau / 3, tv), 0.075 * fio(tau / 3)));
+    each(t, 3, 1.8, 2.2, (tau) => put(P_e, ePath2.getPointAt(tau / 2.2, tv), 0.075 * fio(tau / 2.2)));
+    // bơm H⁺ ở I, III, IV
+    each(t, 1.5, 1.7, 1.8, (tau) => { hp(hI[0], tau, 1.6); hp(hI[1], tau - 0.2, 1.6); });
+    each(t, 1.5, 2.8, 1.8, (tau) => { hp(hIII[0], tau, 1.6); hp(hIII[1], tau - 0.2, 1.6); });
+    each(t, 3, 2.7, 1.8, (tau) => { hp(hIII[1], tau, 1.6); hp(hIII[0], tau - 0.2, 1.6); });
+    each(t, 1.5, 4.1, 1.6, (tau) => hp(hIV[0], tau, 1.6));
+    each(t, 3, 3.9, 1.6, (tau) => hp(hIV[1], tau, 1.6));
+    // O₂ → H₂O
+    each(t, 3, 2.5, 1.6, (tau) => put(P_o2, o2Path.getPointAt(tau / 1.6, tv), sstep(0, 0.12, tau / 1.6) * (1 - sstep(0.94, 1, tau / 1.6)), tau * 2));
+    each(t, 3, 4.1, 2.0, (tau) => { const u = tau / 2; put(P_h2o, h2oPaths[0].getPointAt(u, tv), fio(u), tau); put(P_h2o, h2oPaths[1].getPointAt(u, tv), fio(u), -tau); });
+    // H⁺ qua ATP synthase (8 mỗi vòng quay 3 s)
+    each(t, 0.375, 0, 1.6, (tau, n) => hp(hSyn[mod(n, 3)], tau, 1.6));
+    // ATP, ADP, Pᵢ
+    each(t, 1, 0, 3.0, (tau, n) => put(P_atp, atpPaths[mod(n, 3)].getPointAt(tau / 3, tv), sstep(0, 0.08, tau / 3) * (1 - sstep(0.92, 1, tau / 3)), tau));
+    each(t, 1, -2.4, 2.4, (tau, n) => put(P_adp, adpPaths[mod(n, 3)].getPointAt(tau / 2.4, tv), sstep(0, 0.1, tau / 2.4) * (1 - sstep(0.95, 1, tau / 2.4)), tau));
+    each(t, 1, -1.8, 1.8, (tau, n) => put(P_pi, piPaths[mod(n, 3)].getPointAt(tau / 1.8, tv), sstep(0, 0.12, tau / 1.8) * (1 - sstep(0.95, 1, tau / 1.8))));
+    // H⁺ thường trú
+    poolIms.forEach((b, i) => { tv.set(b.x + 0.12 * Math.sin(t * 0.9 + i), b.y + 0.08 * Math.sin(t * 1.3 + i * 2.1), b.z + 0.12 * Math.cos(t * 0.7 + i)); put(P_H, tv, 0.085); });
+    poolMat.forEach((b, i) => { tv.set(b.x + 0.12 * Math.sin(t * 0.8 + i), b.y + 0.08 * Math.sin(t * 1.1 + i), b.z + 0.1 * Math.cos(t * 0.9 + i)); put(P_H, tv, 0.085); });
+    end(POOLS);
+  };
+  M.live = (t) => {
+    const deg = mod(t / 3 * 360, 360);
+    return [
+      ['Giai đoạn', M.phases[M.ph].ten, 'tx'],
+      ['Góc quay rôto F0', Math.round(deg) + '°', '', deg / 360, '#e8c27a'],
+      ['ATP tạo ra (vòng này)', String(Math.floor(t)), ''],
+      ['H⁺ qua ATP synthase', String(Math.floor(t / 0.375)), ''],
+      ['NADH đã dùng', String(Math.max(0, Math.floor((t - 1.2) / 1.5) + 1)), ''],
+      ['O₂ dùng → H₂O tạo', Math.max(0, Math.floor((t - 1.1) / 3) + 1) + ' → ' + 2 * Math.max(0, Math.floor((t - 1.1) / 3) + 1), ''],
+      ['ATP / glucose (thực tế)', '≈ 30–32', 'tx'],
+    ];
+  };
+  M.legend = [['#9fc3e0', 'H⁺'], ['#4fa3a0', 'e⁻'], ['#a8c98f', 'NADH'], ['#d9a77f', 'FADH₂'], ['#d6a98f', 'Pyruvate'], ['#bfae8a', 'Acetyl-CoA'], ['#a9b1b8', 'CO₂'], ['#a6d8e8', 'O₂'], ['#bfe0f0', 'H₂O'], ['#e8c27a', 'ATP'], ['#efdcae', 'ADP + Pᵢ']];
+  const CAM = [
+    {p: [0, 4.2, 19.5], q: [0, -0.3, 0]},
+    {p: [-4.4, 1.6, 10.5], q: [-5.4, -0.5, 0]},
+    {p: [-2.7, 0.2, 9.0], q: [-3.3, -2.2, 0]},
+    {p: [-3.2, 1.2, 9.5], q: [-3.8, -1.0, 0]},
+    {p: [-1.4, 3.4, 14.5], q: [-1.6, 0.5, 0]},
+    {p: [2.6, 1.0, 10.5], q: [1.4, -0.6, 0]},
+    {p: [6.4, 1.2, 12.5], q: [5.0, -0.9, 0]},
+    {p: [5.2, 2.8, 12.5], q: [5.6, 1.0, 0]},
+  ];
+  M.camAt = (t) => {
+    const i = Math.max(0, M.phases.findIndex((p) => t >= p.t0 && t < p.t1)), j = (i + CAM.length - 1) % CAM.length;
+    const u = ease(win(t, M.phases[i].t0, M.phases[i].t0 + 2));
+    return {p: lerpA(CAM[j].p, CAM[i].p, u), q: lerpA(CAM[j].q, CAM[i].q, u)};
+  };
+  return M;
+}
+
+// =====================================================================
+// CHẾ ĐỘ 4 · ATP LÀ GÌ?
+// =====================================================================
+function buildM4() {
+  BUILD.mode = 3;
+  const M = {
+    key: 'atpmol', kind: 'teardown', dur: 16, t: 0,
+    tab: 'ATP là gì?',
+    kicker: 'Chế độ 4 · Phân tử ATP',
+    title: 'ATP: đồng tiền năng lượng của tế bào',
+    intro: 'ATP (adenosine triphosphate) gồm một base adenine, một đường ribose và ba nhóm phosphate. Cắt nhóm phosphate cuối cùng giải phóng năng lượng cho mọi hoạt động sống; ty thể gắn nó trở lại để “sạc” ATP.',
+    group: new THREE.Group(), labels: [], pick: [], outer: {},
+    selDist: 5,
+  };
+  const mol = new THREE.Group(); mol.rotation.x = 0.1; M.group.add(mol);
+  const GR = {adenine: new THREE.Group(), ribose: new THREE.Group(), pA: new THREE.Group(), pB: new THREE.Group(), pG: new THREE.Group()};
+  Object.values(GR).forEach((g) => mol.add(g));
+  const EL = {C: '#9aa2a9', N: '#86a9d6', O: '#e39a8f', P: '#e0b45a'}, ER = {C: 0.17, N: 0.17, O: 0.16, P: 0.23};
+  const cache = {};
+  const am = (pid, el) => (cache[pid + el] ||= std(EL[el], {roughness: 0.4}, pid));
+  const bm = (pid) => (cache[pid + 'b'] ||= std('#c4c9ce', {roughness: 0.5}, pid));
+  const ATOMS = {adenine: [], ribose: [], pA: [], pB: [], pG: []};
+  const atom = (pid, el, p) => { const m = mk(G_S2, am(pid, el)); m.scale.setScalar(ER[el]); m.position.copy(p); GR[pid].add(m); ATOMS[pid].push(p); return p; };
+  const bond = (pid, a, b, r = 0.055) => GR[pid].add(bondBetween(a, b, r, bm(pid)));
+  const P = (x, y, z = 0) => new V3(x, y, z);
+  // adenine: vòng 6 cạnh ghép vòng 5 cạnh
+  const A = P(-3.4, 0.9), hv = (d) => P(A.x + 0.6 * Math.cos(d * D2R), A.y + 0.6 * Math.sin(d * D2R));
+  const C6 = hv(90), N1 = hv(150), C2 = hv(210), N3 = hv(270), C4 = hv(330), C5 = hv(30);
+  const Pc = P(A.x + 0.6 * Math.cos(30 * D2R) + 0.413, A.y), pv = (d) => P(Pc.x + 0.51 * Math.cos(d * D2R), Pc.y + 0.51 * Math.sin(d * D2R));
+  const N7 = pv(72), C8 = pv(0), N9 = pv(288), N6 = P(C6.x, C6.y + 0.6);
+  [[C6, 'C'], [N1, 'N'], [C2, 'C'], [N3, 'N'], [C4, 'C'], [C5, 'C'], [N7, 'N'], [C8, 'C'], [N9, 'N'], [N6, 'N']].forEach(([p, e]) => atom('adenine', e, p));
+  [[C6, N1], [N1, C2], [C2, N3], [N3, C4], [C4, C5], [C5, C6], [C5, N7], [N7, C8], [C8, N9], [N9, C4], [C6, N6]].forEach(([a, b]) => bond('adenine', a, b));
+  // ribose
+  const C1r = N9.clone().add(P(0.3, -0.5));
+  const Rc = C1r.clone().sub(P(0.51 * Math.cos(162 * D2R), 0.51 * Math.sin(162 * D2R)));
+  const rv = (d, z = 0) => P(Rc.x + 0.51 * Math.cos(d * D2R), Rc.y + 0.51 * Math.sin(d * D2R), z);
+  const O4r = rv(90), C4r = rv(18), C3r = rv(-54, 0.15), C2r = rv(-126, -0.12);
+  const O2r = C2r.clone().add(P(-0.15, -0.52, -0.1)), O3r = C3r.clone().add(P(0.15, -0.52, 0.1));
+  const C5r = C4r.clone().add(P(0.42, 0.42, 0)), O5r = C5r.clone().add(P(0.58, 0, 0));
+  [[C1r, 'C'], [O4r, 'O'], [C4r, 'C'], [C3r, 'C'], [C2r, 'C'], [O2r, 'O'], [O3r, 'O'], [C5r, 'C'], [O5r, 'O']].forEach(([p, e]) => atom('ribose', e, p));
+  [[C1r, O4r], [O4r, C4r], [C4r, C3r], [C3r, C2r], [C2r, C1r], [C2r, O2r], [C3r, O3r], [C4r, C5r], [C5r, O5r]].forEach(([a, b]) => bond('ribose', a, b));
+  // ba nhóm phosphate
+  const Pa = O5r.clone().add(P(0.6, 0)), Oab = Pa.clone().add(P(0.55, 0.3)), Pb = Oab.clone().add(P(0.55, -0.3)), Obg = Pb.clone().add(P(0.55, 0.3)), Pg = Obg.clone().add(P(0.55, -0.3));
+  const side = (pid, Pp, extra = []) => {
+    atom(pid, 'P', Pp);
+    [P(0, -0.35, 0.42), P(0, -0.35, -0.42), ...extra].forEach((d) => { const o = atom(pid, 'O', Pp.clone().add(d)); bond(pid, Pp, o); });
+  };
+  side('pA', Pa); atom('pA', 'O', Oab); bond('pA', Pa, Oab);
+  side('pB', Pb); atom('pB', 'O', Obg); bond('pB', Pb, Obg);
+  side('pG', Pg, [P(0.52, 0.2, 0)]);
+  // vỏ mờ đánh dấu từng nhóm
+  const HULL = {adenine: '#9fd1b0', ribose: '#e7a0a6', pA: '#f0d9a6', pB: '#e8c27a', pG: '#dcae5c'};
+  const HC = {};
+  for (const pid in GR) {
+    const b = new THREE.Box3().setFromPoints(ATOMS[pid]), c = b.getCenter(new V3()), s = b.getSize(new V3());
+    const h = mk(G_S2, tra(HULL[pid], 0.2, {roughness: 0.35}, pid)); h.position.copy(c); h.scale.set(s.x / 2 + 0.36, s.y / 2 + 0.36, Math.max(s.z / 2 + 0.3, 0.45)); h.renderOrder = 2;
+    GR[pid].add(h); HC[pid] = c;
+  }
+  // liên kết nối giữa các nhóm (cập nhật mỗi khung hình)
+  const hiMat = std('#e8c27a', {roughness: 0.35, emissive: '#e8c27a', emissiveIntensity: 0.35}, 'bondHi');
+  const dyn = [];
+  const dbond = (ga, pa, gb, pb, mat, r) => { const m = mk(G_CYL, mat); mol.add(m); dyn.push({ga: GR[ga], pa, gb: GR[gb], pb, m, r, L0: pa.distanceTo(pb)}); };
+  dbond('adenine', N9, 'ribose', C1r, bm('ribose'), 0.055);
+  dbond('ribose', O5r, 'pA', Pa, bm('pA'), 0.055);
+  dbond('pA', Oab, 'pB', Pb, hiMat, 0.08);
+  dbond('pB', Obg, 'pG', Pg, hiMat, 0.08);
+  // nước, tia năng lượng
+  const water = new THREE.Mesh(molGeo([[0, 0, 0, 0.17], [-0.15, 0.12, 0, 0.09], [0.15, 0.12, 0, 0.09]]), pmat('#bfe0f0')); mol.add(water);
+  const ringG = new THREE.TorusGeometry(1, 0.035, 8, 64);
+  const rings = [0, 1, 2].map(() => { const m = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({color: '#e8c27a', transparent: true, opacity: 0, depthWrite: false})); mol.add(m); return m; });
+  const spark = new THREE.InstancedMesh(G_S1, new THREE.MeshBasicMaterial({color: '#f0cf85', transparent: true, opacity: 0.9}), 18); spark.frustumCulled = false; mol.add(spark);
+  const rS = rng(9), sDir = Array.from({length: 18}, () => new V3(rS() - 0.5, rS() - 0.5, (rS() - 0.5) * 0.6).normalize());
+  const BMID = Obg.clone().lerp(Pg, 0.5);
+  const hiAnchor = anchor(mol, BMID.toArray());
+
+  M.parts = {
+    adenine: {ten: 'Adenine', en: 'Adenine (nitrogenous base)', mau: '#9fd1b0', nhom: 'Adenosine',
+      chucNang: 'Base nitơ loại purine: vòng 6 cạnh ghép vòng 5 cạnh (C₅H₅N₅).',
+      coChe: 'Giống như “tay cầm” để enzyme nhận ra phân tử. Adenine cũng là chữ <b>A</b> trong DNA và RNA.'},
+    ribose: {ten: 'Đường ribose', en: 'Ribose (pentose sugar)', mau: '#e7a0a6', nhom: 'Adenosine',
+      chucNang: 'Đường 5 carbon, nối adenine với chuỗi phosphate.',
+      coChe: 'Adenine + ribose = <b>adenosine</b>. Cũng là loại đường trong RNA.'},
+    pA: {ten: 'Phosphate α', en: 'Alpha phosphate', mau: '#f0d9a6', nhom: 'Đuôi triphosphate',
+      chucNang: 'Nhóm phosphate thứ nhất, gắn vào ribose bằng liên kết ester.',
+      coChe: 'Adenosine + 1 phosphate = <b>AMP</b> (adenosine monophosphate).'},
+    pB: {ten: 'Phosphate β', en: 'Beta phosphate', mau: '#e8c27a', nhom: 'Đuôi triphosphate',
+      chucNang: 'Nhóm phosphate thứ hai.',
+      coChe: 'Adenosine + 2 phosphate = <b>ADP</b> (adenosine diphosphate): dạng “pin đã xả”.'},
+    pG: {ten: 'Phosphate γ', en: 'Gamma phosphate (→ Pᵢ)', mau: '#dcae5c', nhom: 'Đuôi triphosphate',
+      chucNang: 'Nhóm phosphate ngoài cùng, dễ tách nhất.',
+      coChe: 'Khi ATP thủy phân, nó rời đi thành phosphate vô cơ (Pᵢ), hoặc được gắn sang một protein/phân tử khác (phosphoryl hóa) để “bật công tắc” cho phân tử đó.'},
+    bondHi: {ten: 'Liên kết phosphoanhydride', en: 'Phosphoanhydride bonds', mau: '#e8c27a', nhom: 'Đuôi triphosphate',
+      chucNang: 'Liên kết giữa các nhóm phosphate (tô vàng), thường gọi là “liên kết cao năng”.',
+      coChe: 'Năng lượng không “cất” sẵn trong một sợi liên kết. Nó đến từ việc ADP + Pᵢ bền hơn ATP nhiều: các điện tích âm bớt đẩy nhau và Pᵢ được ổn định nhờ cộng hưởng, nên phản ứng giải phóng nhiều năng lượng tự do.',
+      soLieu: {'ΔG°′ ATP → ADP + Pᵢ': '−30,5 kJ/mol', 'Trong tế bào': '≈ −50 kJ/mol'}},
+  };
+  M.chipOrder = ['adenine', 'ribose', 'pA', 'pB', 'pG', 'bondHi'];
+  const DIRS = {pG: [2.6, 0.2, 0], pB: [1.2, 1.5, 0], pA: [0.2, 2.0, 0], ribose: [-0.3, -1.9, 0], adenine: [-1.8, 0.5, 0]};
+  M.exGroups = [
+    {key: 'pG', ten: 'Tách phosphate γ', sel: 'pG'},
+    {key: 'pB', ten: 'Tách phosphate β', sel: 'pB'},
+    {key: 'pA', ten: 'Tách phosphate α', sel: 'pA'},
+    {key: 'ribose', ten: 'Tách đường ribose', sel: 'ribose'},
+    {key: 'adenine', ten: 'Adenine', sel: 'adenine'},
+  ];
+  M.phases = [
+    {t0: 0, t1: 4, ten: 'ATP: pin đã sạc đầy', mo: 'Ba phosphate mang điện âm đẩy nhau.'},
+    {t0: 4, t1: 7.5, ten: 'Thủy phân ATP → ADP + Pᵢ', mo: 'H₂O cắt liên kết γ, giải phóng năng lượng.'},
+    {t0: 7.5, t1: 11.5, ten: 'Năng lượng được sử dụng', mo: 'Co cơ, bơm ion, tổng hợp protein, dẫn truyền thần kinh.'},
+    {t0: 11.5, t1: 16, ten: 'Sạc lại ở ty thể', mo: 'ATP synthase gắn Pᵢ vào ADP nhờ dòng H⁺.'},
+  ];
+  M.phCaps = [
+    '<em>ATP</em> (adenosine triphosphate): “đồng tiền năng lượng” của mọi tế bào.',
+    'Thủy phân: H₂O cắt liên kết với <em>phosphate γ</em> → ADP + Pᵢ, giải phóng ≈ 30,5 kJ/mol.',
+    'Năng lượng đó chạy <em>co cơ, bơm ion, tổng hợp protein</em>, dẫn truyền thần kinh…',
+    'Trong ty thể, <em>ATP synthase</em> gắn Pᵢ trở lại vào ADP: ATP được “sạc” đầy.',
+  ];
+  M.caps = [
+    M.phCaps[0],
+    'Tách <em>phosphate γ</em>: còn lại <em>ADP</em> (adenosine diphosphate) + Pᵢ.',
+    'Tách <em>phosphate β</em>: còn lại <em>AMP</em> (adenosine monophosphate).',
+    'Tách <em>phosphate α</em>: còn lại <em>adenosine</em> = adenine + ribose.',
+    '<em>Ribose</em>: đường 5 carbon, nối base với chuỗi phosphate.',
+    '<em>Adenine</em>: base nitơ, cũng là chữ A trong DNA và RNA.',
+  ];
+  const ex = (k) => M.ex[k] || 0;
+  M.labels = [
+    {pid: 'adenine', obj: anchor(GR.adenine, [N6.x, N6.y + 0.3, 0]), off: [-40, -50]},
+    {pid: 'ribose', obj: anchor(GR.ribose, [O2r.x, O2r.y - 0.2, 0]), off: [-60, 40]},
+    {pid: 'pA', obj: anchor(GR.pA, [Pa.x, Pa.y + 0.45, 0]), off: [-50, -64]},
+    {pid: 'pB', obj: anchor(GR.pB, [Pb.x, Pb.y + 0.55, 0]), off: [0, -84], center: true},
+    {pid: 'pG', obj: anchor(GR.pG, [Pg.x + 0.3, Pg.y + 0.45, 0]), off: [60, -60]},
+    {pid: 'bondHi', obj: hiAnchor, off: [70, 70], show: () => M.hyd < 0.2 && M.exStep === 0},
+  ];
+  M.hyd = 0;
+  const a = new V3(), b = new V3(), d = new V3(), tv = new V3();
+  M.update = (t) => {
+    let exMax = 0;
+    for (const k in DIRS) { const e = ex(k); exMax = Math.max(exMax, e); GR[k].position.set(DIRS[k][0] * e, DIRS[k][1] * e, DIRS[k][2] * e); }
+    let hyd = t < 5.3 ? 0 : t < 11.5 ? ease(win(t, 5.3, 6.8)) : 1 - ease(win(t, 11.5, 14.5));
+    hyd *= 1 - exMax; M.hyd = hyd;
+    GR.pG.position.add(tv.set(1.2 * hyd, -1.05 * hyd, 0.4 * hyd));
+    mol.rotation.y = 0.28 * Math.sin(TAU * t / 16);
+    for (const B of dyn) {
+      a.copy(B.pa).add(B.ga.position); b.copy(B.pb).add(B.gb.position);
+      d.copy(b).sub(a); const L = d.length();
+      const k = 1 - sstep(B.L0 * 1.05, B.L0 * 1.45, L);
+      B.m.visible = k > 0.02;
+      B.m.position.copy(a).addScaledVector(d, 0.5); B.m.quaternion.setFromUnitVectors(UP, d.normalize()); B.m.scale.set(B.r * k, L, B.r * k);
+    }
+    hiAnchor.position.copy(BMID);
+    // nước tiến tới phosphate γ
+    const wu = win(t, 3.6, 5.3), wOn = t > 3.6 && t < 5.6 && exMax < 0.05;
+    water.visible = wOn;
+    if (wOn) { water.position.set(lerp(4.1, Pg.x + 0.15, ease(wu)), lerp(-1.9, Pg.y - 0.5, ease(wu)), lerp(0.7, 0.05, ease(wu))); water.scale.setScalar(1 - sstep(5.3, 5.6, t)); water.rotation.z = t * 2; }
+    // tia năng lượng khi đứt liên kết, vòng xanh khi sạc lại
+    const bu = win(t, 5.4, 7.6), ru = win(t, 11.3, 13.8);
+    rings.forEach((r, k) => {
+      let s = 0, o = 0;
+      if (bu > 0 && bu < 1) { const u = clamp(bu * 1.3 - k * 0.15); s = 0.3 + 2.4 * u; o = 0.6 * (1 - u) * (u > 0); r.material.color.set('#e8c27a'); }
+      else if (ru > 0 && ru < 1) { const u = clamp(ru * 1.3 - k * 0.15); s = 2.6 - 2.3 * u; o = 0.5 * Math.sin(Math.PI * u); r.material.color.set('#9fc3e0'); }
+      o *= 1 - exMax; r.visible = o > 0.01; r.scale.setScalar(Math.max(s, 0.01)); r.material.opacity = o;
+      r.position.copy(BMID); if (ru > 0 && ru < 1) r.position.lerp(Pg.clone().add(GR.pG.position), 0.4);
+    });
+    const sOn = bu > 0 && bu < 1 && exMax < 0.05;
+    spark.visible = sOn;
+    if (sOn) { sDir.forEach((dd, i) => { tv.copy(BMID).addScaledVector(dd, 2.4 * ease(bu)); _sc.setScalar(0.06 * (1 - bu)); _m.compose(tv, _q.identity(), _sc); spark.setMatrixAt(i, _m); }); spark.instanceMatrix.needsUpdate = true; }
+  };
+  M.live = () => {
+    const h = M.hyd, st = M.exStep > 0 ? ['ATP', 'ADP + Pᵢ', 'AMP', 'Adenosine', 'Adenine + ribose', 'Tách rời'][M.exStep] : h < 0.05 ? 'ATP' : h > 0.95 ? 'ADP + Pᵢ' : 'Đang chuyển…';
+    const charge = 1 - 0.67 * h;
+    return [
+      ['Dạng phân tử', st, 'tx'],
+      ['Mức “sạc” (minh họa)', Math.round(charge * 100) + ' %', '', charge, '#e8c27a'],
+      ['ΔG°′ thủy phân ATP', '−30,5 kJ/mol', 'tx'],
+      ['Trong tế bào thực tế', '≈ −50 kJ/mol', 'tx'],
+      ['ATP có sẵn trong cơ thể', '≈ 250 g', 'tx'],
+      ['ATP tái tạo mỗi ngày', '≈ khối lượng cơ thể', 'tx'],
+      ['Công thức · khối lượng', 'C₁₀H₁₆N₅O₁₃P₃ · 507 g/mol', 'tx'],
+    ];
+  };
+  M.legend = [['#9fd1b0', 'Adenine'], ['#e7a0a6', 'Ribose'], ['#e8c27a', 'Phosphate'], ['#9aa2a9', 'C'], ['#86a9d6', 'N'], ['#e39a8f', 'O'], ['#e0b45a', 'P']];
+  M.camAt = () => {
+    const e = Math.max(...Object.keys(DIRS).map(ex));
+    return {p: lerpA([0.2, 1.8, 13.8], [0.2, 2.6, 18.5], e), q: lerpA([0.1, 0.3, 0], [0.2, 0.2, 0], e)};
+  };
+  return M;
+}
+
+// =====================================================================
+// KHUNG ĐIỀU KHIỂN CHUNG
+// =====================================================================
+const S = {mode: -1, playing: true, speed: 1, sel: null, iso: false, hidden: new Set(), xray: false, labels: true, autoCam: true, cut: 0, hover: null};
+const MODES = [buildM1(), buildM2(), buildM3(), buildM4()];
+MODES.forEach((M, i) => {
+  M.idx = i; M.ex = {}; M.exP = {}; M.alpha = {}; M.exStep = 0; M.fade = {};
+  M.group.visible = false; scene.add(M.group);
+  M.group.traverse((o) => { if ((o.isMesh || o.isLine) && o.userData.pid) M.pick.push(o); });
+  M.fadeOf = (pid) => (M.fade[pid] ? M.fade[pid].cur * (M.alpha[pid] ?? 1) : (M.alpha[pid] ?? 1));
+});
+let CUR = MODES[0];
+
+$('tabs').innerHTML = MODES.map((M, i) => `<button class="bt" data-m="${i}"><b>${i + 1}</b>${M.tab}</button>`).join('');
+$('tabs').onclick = (e) => { const b = e.target.closest('[data-m]'); if (b) setMode(+b.dataset.m); };
+
+function partCardHTML(pid) {
+  const M = CUR;
+  if (!pid) return `<div class="kp" style="margin-bottom:6px">Hướng dẫn</div><p>Di chuột lên mô hình để xem chú thích nhanh; <b>nhấn</b> vào một bộ phận (hoặc nút bên dưới) để xem chi tiết và cô lập nó.</p><p>${M.kind === 'anim' ? 'Dùng ▶/⏸, thanh tiến trình hoặc danh sách giai đoạn để xem từng bước.' : 'Nhấn <b>Bóc tách</b> hoặc ⏭ để tách từng lớp; ⏮ để lắp lại từng lớp.'}</p>`;
+  const P = M.parts[pid]; if (!P) return '';
+  let h = `<div class="kp">${P.nhom || ''}</div><h3>${P.ten}</h3><div class="en">(${P.en})</div>`;
+  if (P.chucNang) h += `<p style="margin-top:8px">${P.chucNang}</p>`;
+  if (P.list) h += `<ul>${P.list.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+  if (P.coChe) h += `<p><b>Cơ chế:</b> ${P.coChe}</p>`;
+  if (P.soLieu) h += Object.entries(P.soLieu).map(([k, v]) => `<div class="sl2"><span>${k}</span><b>${v}</b></div>`).join('');
+  h += `<div class="cbtn"><button class="bt" id="cIso">${S.iso ? 'Hiện tất cả' : 'Cô lập'}</button><button class="bt" id="cHide">${S.hidden.has(pid) ? 'Hiện' : 'Ẩn'} bộ phận</button><button class="bt" id="cClr">Bỏ chọn (Esc)</button></div>`;
+  return h;
+}
+function renderCard() {
+  const c = $('partCard'); c.className = 'card' + (S.sel ? '' : ' idle'); c.innerHTML = partCardHTML(S.sel);
+  if (S.sel && $('cIso')) {
+    $('cIso').onclick = () => { S.iso = !S.iso; renderCard(); };
+    $('cHide').onclick = () => { if (S.hidden.has(S.sel)) S.hidden.delete(S.sel); else S.hidden.add(S.sel); renderCard(); renderChips(); };
+    $('cClr').onclick = () => select(null);
+  }
+}
+function renderChips() {
+  $('chips').innerHTML = CUR.chipOrder.map((k) => { const P = CUR.parts[k]; return `<div class="chip${S.sel === k ? ' sel' : ''}${S.hidden.has(k) ? ' off' : ''}" data-p="${k}" title="${P.en}"><i style="background:${P.mau}"></i>${P.ten}</div>`; }).join('');
+}
+$('chips').onclick = (e) => { const c = e.target.closest('[data-p]'); if (c) select(c.dataset.p === S.sel ? null : c.dataset.p, true); };
+$('chips').ondblclick = (e) => { const c = e.target.closest('[data-p]'); if (!c) return; const k = c.dataset.p; if (S.hidden.has(k)) S.hidden.delete(k); else S.hidden.add(k); renderChips(); };
+function renderPhases() {
+  const M = CUR, list = M.phases || [];
+  $('phaseWrap').style.display = list.length ? '' : 'none';
+  $('phaseKp').textContent = M.kind === 'anim' ? 'Các bước · nhấn để tới' : 'Hoạt ảnh · nhấn để tới';
+  $('phases').innerHTML = list.map((p, i) => `<div class="ph" data-i="${i}"><i>${i + 1}</i><div>${p.ten}<small>${p.mo}</small><div class="bar"><u></u></div></div></div>`).join('');
+  $('ticks').innerHTML = list.slice(1).map((p) => `<i style="left:${p.t0 / M.dur * 100}%"></i>`).join('');
+}
+$('phases').onclick = (e) => { const p = e.target.closest('[data-i]'); if (p) { CUR.t = CUR.phases[+p.dataset.i].t0 + 0.001; S.autoCam = true; syncTools(); } };
+function renderLegend() { $('legend').innerHTML = (CUR.legend || []).map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join(''); }
+function renderAll() {
+  const M = CUR;
+  [...$('tabs').children].forEach((b, i) => b.classList.toggle('acc', i === M.idx));
+  $('rKicker').textContent = M.kicker; $('rTitle').textContent = M.title; $('rIntro').textContent = M.intro;
+  renderCard(); renderChips(); renderPhases(); renderLegend(); buildLabels();
+  lastLive = ''; syncTools();
+}
+function syncTools() {
+  $('bPlay').textContent = S.playing ? '⏸' : '▶';
+  $('bXr').classList.toggle('on', S.xray); $('bLb').classList.toggle('on', S.labels); $('bCam').classList.toggle('on', S.autoCam);
+  const N = CUR.exGroups.length;
+  $('bEx').style.visibility = N ? '' : 'hidden';
+  $('bEx').textContent = CUR.exStep >= N ? 'Lắp lại' : 'Bóc tách';
+}
+
+function setMode(i) {
+  if (i === S.mode) return;
+  const first = S.mode < 0;
+  const go = () => {
+    MODES.forEach((M) => { M.group.visible = false; });
+    S.mode = i; CUR = MODES[i]; CUR.group.visible = true; CUR.cutZ = null;
+    S.sel = null; S.iso = false; S.hidden.clear(); S.hover = null; S.autoCam = true;
+    renderAll(); snapCam(); $('gl').classList.remove('fade');
+  };
+  if (first) go(); else { $('gl').classList.add('fade'); setTimeout(go, 280); }
+}
+
+function setExStep(k, pick = false) {
+  const N = CUR.exGroups.length; CUR.exStep = clamp(k, 0, N);
+  const g = CUR.exGroups[CUR.exStep - 1];
+  if (pick && g && g.sel && CUR.exStep > 0) { S.sel = g.sel; S.iso = false; renderCard(); renderChips(); }
+  if (!pick) { S.sel = null; renderCard(); renderChips(); }
+  S.autoCam = true; syncTools();
+}
+$('bEx').onclick = () => setExStep(CUR.exStep >= CUR.exGroups.length ? 0 : CUR.exGroups.length);
+function stepBy(d) {
+  if (CUR.kind === 'teardown') { setExStep(CUR.exStep + d, CUR.exStep + d > 0); return; }
+  const ph = CUR.phases; let i = Math.max(0, ph.findIndex((p) => CUR.t >= p.t0 && CUR.t < p.t1));
+  if (d < 0 && CUR.t - ph[i].t0 > 1.0) { CUR.t = ph[i].t0 + 0.001; } else { i = (i + d + ph.length) % ph.length; CUR.t = ph[i].t0 + 0.001; }
+  S.autoCam = true; syncTools();
+}
+$('bPrev').onclick = () => stepBy(-1); $('bNext').onclick = () => stepBy(1);
+$('bPlay').onclick = () => { S.playing = !S.playing; syncTools(); };
+$('spd').oninput = (e) => { S.speed = +e.target.value; $('spdV').textContent = S.speed.toFixed(1) + '×'; };
+let scrubbing = false;
+$('prog').addEventListener('pointerdown', () => { scrubbing = true; });
+addEventListener('pointerup', () => { scrubbing = false; });
+$('prog').oninput = (e) => { CUR.t = (+e.target.value / 1000) * CUR.dur * 0.9999; };
+$('bXr').onclick = () => { S.xray = !S.xray; syncTools(); };
+$('bLb').onclick = () => { S.labels = !S.labels; syncTools(); };
+$('bCam').onclick = () => { S.autoCam = !S.autoCam; syncTools(); };
+$('cut').oninput = (e) => { S.cut = +e.target.value; };
+
+// ---------- camera ----------
+const camGoal = {p: new V3(), q: new V3(), on: false};
+function snapCam() { const c = CUR.camAt(CUR.t); camera.position.set(...c.p); controls.target.set(...c.q); controls.update(); }
+controls.addEventListener('start', () => { S.autoCam = false; camGoal.on = false; syncTools(); });
+function flyToPart(pid) {
+  const o = CUR.labels.find((l) => l.pid === pid);
+  let p = null;
+  if (o) p = o.obj.getWorldPosition(new V3());
+  else { const m = CUR.pick.find((x) => x.userData.pid === pid); if (m) { m.geometry.computeBoundingSphere(); p = m.localToWorld(m.geometry.boundingSphere.center.clone()); } }
+  if (!p) return;
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  camGoal.q.copy(p); camGoal.p.copy(p).addScaledVector(dir, CUR.selDist || 6); camGoal.on = true; S.autoCam = false; syncTools();
+}
+
+// ---------- chọn bộ phận ----------
+function select(pid, fly = false) {
+  S.sel = pid; S.iso = false; renderCard(); renderChips();
+  if (pid && fly) flyToPart(pid);
+  if (!pid) { S.autoCam = true; syncTools(); }
+}
+const ray = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+function visibleChain(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
+const cutOn = () => S.cut > 0;
+function pickAt(ev) {
+  const r = canvas.getBoundingClientRect();
+  mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hits = ray.intersectObjects(CUR.pick, false);
+  for (const h of hits) {
+    const o = h.object, pid = o.userData.pid;
+    if (!pid || !CUR.parts[pid] || !visibleChain(o)) continue;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    if (!mats.some((m) => m.visible)) continue;
+    if (CUR.fadeOf(pid) < 0.12) continue;
+    if (cutOn() && h.point.dot(cutPlane.normal) + cutPlane.constant < 0) continue;
+    return pid;
+  }
+  return null;
+}
+const tip = $('tip');
+let downAt = null;
+canvas.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointermove', (e) => {
+  const pid = pickAt(e); S.hover = pid; canvas.classList.toggle('hov', !!pid);
+  if (pid) {
+    const P = CUR.parts[pid]; const app = $('app').getBoundingClientRect(); const sc = app.width / 1600;
+    const short = (P.chucNang || '').replace(/<[^>]+>/g, '');
+    tip.innerHTML = `<b>${P.ten}</b><em>${P.en}</em>${short.length > 150 ? short.slice(0, 147) + '…' : short}`;
+    let x = (e.clientX - app.left) / sc + 16, y = (e.clientY - app.top) / sc + 14;
+    if (x > 1236 - 300) x -= 330; if (y > 760) y -= 110;
+    tip.style.transform = `translate(${x}px,${y}px)`; tip.classList.add('on');
+  } else tip.classList.remove('on');
+});
+canvas.addEventListener('pointerleave', () => { tip.classList.remove('on'); S.hover = null; });
+canvas.addEventListener('pointerup', (e) => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+  const pid = pickAt(e); select(pid === S.sel ? null : pid, !!pid);
+});
+
+// ---------- nhãn ----------
+const labDiv = $('labels'), svg = $('lines');
+let LBL = [];
+function buildLabels() {
+  labDiv.innerHTML = ''; svg.innerHTML = ''; LBL = [];
+  for (const l of CUR.labels) {
+    const P = CUR.parts[l.pid]; if (!P) continue;
+    const d = document.createElement('div'); d.className = 'lb'; d.style.borderLeftColor = P.mau;
+    d.innerHTML = `${P.ten}<small>${P.en}</small>`; labDiv.appendChild(d);
+    const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line'); ln.setAttribute('stroke', 'rgba(29,35,41,.45)'); ln.setAttribute('stroke-width', '1.2'); svg.appendChild(ln);
+    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); dot.setAttribute('r', '2.6'); dot.setAttribute('fill', '#1d2329'); svg.appendChild(dot);
+    LBL.push({l, d, ln, dot, w: 0, h: 0, a: 0});
+  }
+  requestAnimationFrame(() => LBL.forEach((x) => { x.w = x.d.offsetWidth; x.h = x.d.offsetHeight; }));
+}
+const pv = new V3();
+function updateLabels(dt) {
+  for (const x of LBL) {
+    const {l} = x;
+    let show = S.labels && visibleChain(l.obj) && (!l.show || l.show()) && !S.hidden.has(l.pid) && (CUR.parts[l.pid] && !REG[CUR.idx][l.pid] ? true : CUR.fadeOf(l.pid) > 0.2);
+    if (show && S.sel && S.sel !== l.pid && S.iso) show = false;
+    l.obj.getWorldPosition(pv); pv.project(camera);
+    if (pv.z > 1 || pv.x < -1 || pv.x > 1 || pv.y > 0.84 || pv.y < -0.76) show = false;
+    x.a = lerp(x.a, show ? 1 : 0, 1 - Math.exp(-dt * 10));
+    const vis = x.a > 0.02;
+    x.d.style.display = vis ? '' : 'none'; x.ln.style.display = x.dot.style.display = vis ? '' : 'none';
+    if (!vis) continue;
+    if (!x.w) { x.w = x.d.offsetWidth; x.h = x.d.offsetHeight; }
+    const ax = (pv.x + 1) / 2 * W, ay = (1 - pv.y) / 2 * H;
+    const [dx, dy] = l.off;
+    let bx, by = ay + dy - x.h / 2;
+    if (l.center) bx = ax + dx - x.w / 2; else bx = dx < 0 ? ax + dx - x.w : ax + dx;
+    bx = clamp(bx, 6, W - x.w - 6); by = clamp(by, 92, 770 - x.h);
+    x.d.style.transform = `translate(${bx}px,${by}px)`; x.d.style.opacity = x.a;
+    x.d.classList.toggle('sel', S.sel === l.pid);
+    const ex = l.center ? bx + x.w / 2 : (dx < 0 ? bx + x.w : bx), ey = l.center ? (dy < 0 ? by + x.h : by) : by + x.h / 2;
+    x.ln.setAttribute('x1', ax); x.ln.setAttribute('y1', ay); x.ln.setAttribute('x2', ex); x.ln.setAttribute('y2', ey);
+    x.dot.setAttribute('cx', ax); x.dot.setAttribute('cy', ay);
+    x.ln.style.opacity = x.dot.style.opacity = x.a;
+  }
+}
+
+// ---------- làm mờ / tô sáng ----------
+function updateFades(dt) {
+  const M = CUR, k = 1 - Math.exp(-dt * 7);
+  for (const pid in REG[M.idx]) {
+    let f = 1;
+    if (S.hidden.has(pid)) f = 0;
+    else if (S.sel && S.sel !== pid) f = S.iso ? 0 : 0.3;
+    if (S.xray && M.outer[pid] && S.sel !== pid) f *= M.outer[pid];
+    const st = M.fade[pid] ||= {cur: 1, hi: 0, last: -1, lastHi: -1};
+    st.cur = lerp(st.cur, f, k);
+    st.hi = lerp(st.hi, S.sel === pid ? 1 : (S.hover === pid ? 0.35 : 0), k);
+    const a = st.cur * (M.alpha[pid] ?? 1);
+    if (Math.abs(a - st.last) > 1e-3) { st.last = a; for (const m of REG[M.idx][pid]) applyOp(m, a); }
+    if (Math.abs(st.hi - st.lastHi) > 1e-3) { st.lastHi = st.hi; for (const m of REG[M.idx][pid]) applyHi(m, st.hi); }
+  }
+}
+
+// ---------- mặt cắt ----------
+function updateCut() {
+  if (!cutOn()) { cutPlane.constant = 1e3; return; }
+  if (!CUR.cutZ) { const box = new THREE.Box3().setFromObject(CUR.group); CUR.cutZ = [box.min.z, box.max.z]; }
+  const [zMin, zMax] = CUR.cutZ;
+  cutPlane.normal.set(0, 0, -1);
+  cutPlane.constant = lerp(zMax, (zMin + zMax) / 2 - (zMax - zMin) * 0.05, S.cut / 100);
+}
+
+// ---------- vòng lặp ----------
+const clock = new THREE.Clock();
+let lastLive = '', liveTimer = 0, fpsAcc = 0, fpsN = 0;
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const M = CUR;
+  if (S.playing && !scrubbing) M.t = (M.t + dt * S.speed) % M.dur;
+  M.exGroups.forEach((g, i) => {
+    const target = i < M.exStep ? 1 : 0;
+    const p = M.exP[g.key] ?? 0;
+    const np = p + Math.sign(target - p) * Math.min(Math.abs(target - p), dt * 1.15);
+    M.exP[g.key] = np; M.ex[g.key] = ease(np);
+  });
+  M.update(M.t, dt);
+  updateFades(dt);
+  updateCut();
+  if (S.autoCam) { const c = M.camAt(M.t); camGoal.p.set(...c.p); camGoal.q.set(...c.q); camGoal.on = true; }
+  if (camGoal.on) {
+    const k = 1 - Math.exp(-dt * (S.autoCam ? 2.2 : 3.2));
+    camera.position.lerp(camGoal.p, k); controls.target.lerp(camGoal.q, k);
+    if (!S.autoCam && camera.position.distanceTo(camGoal.p) < 0.01) camGoal.on = false;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  updateLabels(dt);
+  if (!scrubbing) $('prog').value = Math.round(M.t / M.dur * 1000);
+  $('tLab').textContent = `${M.t.toFixed(1)} / ${M.dur.toFixed(0)} s`;
+  let cap = '', step = '';
+  const i = Math.max(0, M.phases.findIndex((p) => M.t >= p.t0 && M.t < p.t1));
+  if (M.kind === 'anim') {
+    cap = M.caps[i];
+    step = `<b>${i + 1}/${M.phases.length}</b>${M.phases[i].ten}`;
+  } else {
+    const N = M.exGroups.length;
+    cap = M.exStep === 0 && M.phCaps ? M.phCaps[i] : (M.caps[M.exStep] || M.caps[0]);
+    step = `<b>${M.exStep}/${N}</b>${M.exStep ? M.exGroups[M.exStep - 1].ten : 'Đang lắp ráp'}`;
+  }
+  [...$('phases').children].forEach((el, j) => { el.classList.toggle('on', j === i); if (j === i) el.querySelector('u').style.width = (win(M.t, M.phases[j].t0, M.phases[j].t1) * 100) + '%'; });
+  if (tourCap) cap = tourCap;
+  if ($('cap').dataset.v !== cap) { $('cap').dataset.v = cap; $('cap').innerHTML = `<span>${cap}</span>`; }
+  if ($('stepLab').dataset.v !== step) { $('stepLab').dataset.v = step; $('stepLab').innerHTML = step; }
+  if ((liveTimer -= dt) <= 0) {
+    liveTimer = 0.1;
+    const rows = M.live(M.t);
+    const html = rows.map(([k, v, cls, m, c]) => `<div class="rd"><span>${k}</span><b class="${cls || ''}">${v}</b></div>${m !== undefined ? `<div class="meter"><i style="width:${clamp(m) * 100}%;background:${c}"></i></div>` : ''}`).join('');
+    if (html !== lastLive) { lastLive = html; $('live').innerHTML = html; }
+  }
+  fpsAcc += dt; fpsN++; if (fpsAcc > 1) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' fps'; window.__fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
+}
+
+// ---------- phím tắt ----------
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+  const k = e.key.toLowerCase();
+  if (k >= '1' && k <= '4') setMode(+k - 1);
+  else if (k === ' ') { e.preventDefault(); S.playing = !S.playing; syncTools(); }
+  else if (k === 'arrowright') { e.preventDefault(); if (tour.timer) tour.next(); else stepBy(1); }
+  else if (k === 'arrowleft') { e.preventDefault(); if (tour.timer) tour.prev(); else stepBy(-1); }
+  else if (k === 'e') $('bEx').click();
+  else if (k === 'x') $('bXr').click();
+  else if (k === 'l') $('bLb').click();
+  else if (k === 'c') $('bCam').click();
+  else if (k === 'h') $('ui').classList.toggle('hide');
+  else if (k === 't') { if (tour.timer) tour.stop(); else tour.play(); }
+  else if (k === 'escape') select(null);
+});
+
+// ---------- tour quay video ----------
+let tourCap = '';
+const tour = {
+  steps: [
+    {mode: 0, ex: 0, t: 0, play: true, d: 7000, chu: 'Mỗi tế bào động vật chứa <em>hàng trăm đến hàng nghìn ty thể</em>: nhà máy năng lượng của tế bào.'},
+    {mode: 0, ex: 1, d: 5500},
+    {mode: 0, ex: 2, d: 5500},
+    {mode: 0, ex: 3, d: 5500},
+    {mode: 0, ex: 3, t: 4, play: true, sel: 'mito', d: 8000, chu: 'Ty thể không đứng yên: chúng di chuyển, <em>phân đôi</em> và <em>dung hợp</em> với nhau.'},
+    {mode: 0, ex: 4, sel: 'mitoFeat', d: 7000},
+    {mode: 1, ex: 0, play: true, d: 6500},
+    {mode: 1, ex: 1, d: 6500},
+    {mode: 1, ex: 2, d: 6500},
+    {mode: 1, ex: 3, d: 6500},
+    {mode: 1, ex: 4, d: 6500},
+    {mode: 1, ex: 5, sel: 'atpSyn', d: 8000},
+    {mode: 1, ex: 0, d: 6000, chu: 'Lắp lại: màng ngoài bọc màng trong gấp nếp, bên trong là chất nền.'},
+    {mode: 2, t: 0, play: true, d: 5000},
+    {mode: 2, t: 5, play: true, d: 5000},
+    {mode: 2, t: 10, play: true, d: 5000},
+    {mode: 2, t: 15, play: true, d: 5000},
+    {mode: 2, t: 20, play: true, d: 6000},
+    {mode: 2, t: 26, play: true, d: 5000},
+    {mode: 2, t: 31, play: true, d: 9000},
+    {mode: 2, t: 40, play: true, d: 5000},
+    {mode: 3, ex: 0, t: 0, play: true, d: 4000},
+    {mode: 3, ex: 0, t: 4, play: true, d: 7500},
+    {mode: 3, ex: 0, t: 11.5, play: true, d: 4500},
+    {mode: 3, ex: 1, d: 5000},
+    {mode: 3, ex: 2, d: 5000},
+    {mode: 3, ex: 3, d: 5000},
+    {mode: 3, ex: 4, d: 5000},
+    {mode: 3, ex: 5, d: 5000},
+    {mode: 3, ex: 0, t: 0, play: true, d: 8000, chu: 'Mỗi ngày cơ thể tái tạo lượng ATP gần bằng <em>khối lượng cơ thể</em>, phần lớn trong ty thể.'},
+  ],
+  i: -1, timer: null,
+  go(i) {
+    const n = this.steps.length; this.i = mod(i, n); const s = this.steps[this.i];
+    setMode(s.mode);
+    setTimeout(() => {
+      if (s.t !== undefined) CUR.t = s.t;
+      if (s.play !== undefined) S.playing = s.play;
+      if (s.ex !== undefined) setExStep(s.ex);
+      select(s.sel || null, false);
+      S.autoCam = true; tourCap = s.chu || ''; syncTools();
+    }, s.mode !== S.mode ? 300 : 0);
+  },
+  next() { this.go(this.i + 1); }, prev() { this.go(this.i - 1); },
+  play(ms = 6500) {
+    this.stop(); this.go(0);
+    const tick = () => { this.timer = setTimeout(() => { if (this.i >= this.steps.length - 1) { this.stop(); return; } this.next(); tick(); }, this.steps[this.i].d || ms); };
+    tick();
+  },
+  stop() { clearTimeout(this.timer); this.timer = null; tourCap = ''; },
+};
+window.tour = tour;
+window.app = {S, MODES, setMode, setExStep, select, get cur() { return CUR; }};
+
+setMode(0);
+loop();
+</script>
+</body>
+</html>
