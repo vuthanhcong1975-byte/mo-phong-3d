@@ -275,7 +275,7 @@ sub { font-size: .72em; vertical-align: -0.28em; line-height: 0; }
 #cursor.down { background: var(--accent); }
 
 </style>
-<style id="site-bg">html,body{background:#dfe6ef !important}</style><script id="site-frame">(function(){function c(){try{if(window.self!==window.top)return;if(matchMedia("(pointer:coarse)").matches&&innerHeight>innerWidth){var f=location.pathname.split("/").pop()||"";location.replace("/khung.html?f="+encodeURIComponent(f));}}catch(e){}}c();addEventListener("orientationchange",function(){setTimeout(c,300)});})();</script></head>
+<style id="site-bg">html,body{background:#dfe6ef !important}</style><script id="site-frame">(function(){try{if(window.self!==window.top)return;var f=(location.pathname.split("/").pop()||"").replace(/\.html$/,"");if(f)location.replace("/khung.html?f="+encodeURIComponent(f)+location.hash);}catch(e){}})();</script></head>
 <body>
 <div id="app"></div>
 <script type="module">

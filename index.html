@@ -230,7 +230,7 @@
       function card(it, color) {
         const a = document.createElement('a');
         a.className = 'card';
-        a.href = 'mo-phong/' + encodeURIComponent(it.file);
+        a.href = '/khung.html?f=' + encodeURIComponent(it.file.replace(/\.html$/, ''));
         a.style.setProperty('--c', color);
         const thumbSrc = 'thumbs/' + encodeURIComponent(it.file.replace(/\.html$/, '.jpg'));
         a.innerHTML = `
@@ -264,6 +264,8 @@
       calcPer();
       addEventListener('resize', () => { const old = PER; calcPer(); if (PER !== old) render(q.value.trim().toLowerCase()); });
       let current = 'all';
+      const qg = new URLSearchParams(location.search).get('g');
+      if (qg && data.groups.some(g => g.id === qg)) current = qg;
       const tabs = document.getElementById('tabs');
       function buildTabs() {
         const list = [{id:'all', name:'Tất cả'}].concat(data.groups);
@@ -333,6 +335,7 @@
       }));
       buildTabs();
       render('');
+      if (qg && location.hash === '#kham-pha') setTimeout(() => document.getElementById('kham-pha').scrollIntoView({block:'start'}), 50);
     });
 </script>
 </body>
