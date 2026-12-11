@@ -83,6 +83,60 @@
     s.boxSizing = 'border-box';
   }
 
+
+  // Thanh tiêu đề dạng thẻ ở trên cùng (như mẫu Nguyên tử)
+  var headDone = false;
+  function header() {
+    if (headDone) return;
+    if (/(he-tiet-nieu-than|he-co-xuong-khop|he-tieu-hoa|la-cay-quang-hop|nguyen-tu-3d|tim-nguoi|rang-nguoi)/.test(location.pathname)) { headDone = true; return; }
+    var W = innerWidth, H = innerHeight;
+    var hs = [].slice.call(document.querySelectorAll('h1,h2,.ttl,.title'));
+    var t = null;
+    for (var i = 0; i < hs.length; i++) {
+      var r = hs[i].getBoundingClientRect();
+      if (r.width > 0 && r.top < 90 && r.left < W * 0.4 && r.height < 80 && !hs[i].closest('.ui-card')) { t = hs[i]; break; }
+    }
+    if (!t) { headDone = true; return; }
+    var box = t.closest('.ttl') || t.parentElement;
+    if (!box || box === document.body) box = t;
+    var bt = box.getBoundingClientRect();
+    if (bt.height > 110 || bt.width > W * 0.6) { box = t; bt = t.getBoundingClientRect(); }
+    var bcs = getComputedStyle(box), dx = GAP + 16 - bt.left, dy = GAP + 10 - bt.top;
+    if ((bcs.position === 'absolute' || bcs.position === 'fixed') && px(bcs.left) !== null && px(bcs.top) !== null && dx > 0) {
+      box.style.left = (px(bcs.left) + Math.max(0, dx)) + 'px'; bt = box.getBoundingClientRect();
+    }
+    var top = Math.max(4, Math.min(GAP, bt.top - 8)), bottom = Math.max(bt.bottom + 10, top + 52);
+    // các phần tử nhỏ nằm trong dải trên cùng: gom vào thanh tiêu đề
+    var els = [].slice.call(document.querySelectorAll('body *')).filter(function (e) {
+      if (/^(CANVAS|SCRIPT|STYLE)$/.test(e.tagName) || e.closest('#labels,#lblLayer,.lbls,.l2d,[class*="label"]')) return false;
+      var cs = getComputedStyle(e); if (cs.position !== 'absolute' && cs.position !== 'fixed') return false;
+      if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+      var r = e.getBoundingClientRect(); return r.width >= 40 && r.height >= 16 && r.width * r.height < W * H * 0.4;
+    });
+    els.forEach(function (e) { var bg = rgba(getComputedStyle(e).backgroundColor); if (bg && bg[3] > 0.5 && lum(bg) < 0.5) return; var r = e.getBoundingClientRect(); if (r.top < bottom - 4 && r.top >= 0 && r.height <= 46 && r.bottom + 10 > bottom && r.bottom + 10 < 150) bottom = r.bottom + 10; });
+    var hd = document.createElement('div'); hd.className = 'ui-card ui-head';
+    hd.style.cssText = 'position:fixed;left:' + GAP + 'px;right:' + GAP + 'px;top:' + top + 'px;height:' + (bottom - top) + 'px;z-index:0;pointer-events:none;box-sizing:border-box';
+    var root = box.parentElement || document.body; root.insertBefore(hd, root.firstChild);
+    [box, t].forEach(function (x) { var c = getComputedStyle(x); if (c.position === 'static') x.style.position = 'relative'; if (c.zIndex === 'auto' || +c.zIndex < 1) x.style.zIndex = '2'; });
+    // phần tử lớn chạm vào dải tiêu đề: đẩy xuống dưới
+    els.forEach(function (e) {
+      if (e === box || box.contains(e) || e.contains(box)) return;
+      var p = e.parentElement; if (p && p.closest && els.indexOf(p) >= 0 && p !== document.body) { var pr = p.getBoundingClientRect(); if (pr.top < bottom) return; }
+      var r = e.getBoundingClientRect();
+      if (r.top >= bottom || r.bottom <= top + 2) return;
+      if (r.height <= 46 && r.bottom <= bottom + 1) return;                   // đã nằm gọn trong thanh
+      var cs = getComputedStyle(e), d = bottom + GAP - r.top, T = px(cs.top), B = px(cs.bottom);
+      if (T === null) return;
+      if (e.dataset.uiOrig === undefined) e.dataset.uiOrig = e.getAttribute('style') || '';
+      e.style.top = (T + d) + 'px';
+      var nb = r.bottom + d;
+      if (B === null && nb > H - GAP) { e.style.maxHeight = Math.max(120, r.height - (nb - (H - GAP))) + 'px'; e.style.overflowY = 'auto'; if (/px$/.test(cs.height)) e.style.height = Math.max(120, r.height - (nb - (H - GAP))) + 'px'; }
+    });
+    // chữ tiêu đề theo mẫu: đậm 800
+    t.style.fontWeight = '800';
+    headDone = true;
+  }
+
   function recheck() {
     var W = innerWidth, H = innerHeight;
     document.querySelectorAll('.ui-card').forEach(function (el) {
@@ -91,6 +145,7 @@
     });
   }
   function run() { try { scan(); recheck(); } catch (e) {} }
+  function runHead() { try { header(); } catch (e) {} }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
-  addEventListener('load', function () { run(); setTimeout(run, 600); setTimeout(run, 2000); });
+  addEventListener('load', function () { run(); setTimeout(run, 600); setTimeout(function () { run(); runHead(); }, 2000); });
 })();
