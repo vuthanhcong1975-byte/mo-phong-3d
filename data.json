@@ -21,151 +21,176 @@
       "file": "brain-live.html",
       "title": "Não bộ",
       "group": "sinh-hoc",
-      "desc": "Giải phẫu não người: các lớp màng bảo vệ, các vùng não và mạch máu nuôi não."
+      "desc": "Giải phẫu não người: các lớp màng bảo vệ, các vùng não và mạch máu nuôi não.",
+      "slug": "nao-bo"
     },
     {
       "file": "gan-nguoi.html",
       "title": "Gan người",
       "group": "sinh-hoc",
-      "desc": "Cấu tạo gan, hệ mạch máu và bốn chức năng sinh hóa chính của gan."
+      "desc": "Cấu tạo gan, hệ mạch máu và bốn chức năng sinh hóa chính của gan.",
+      "slug": "gan-nguoi"
     },
     {
       "file": "he-ho-hap.html",
       "title": "Hệ hô hấp",
       "group": "sinh-hoc",
-      "desc": "Đường đi của không khí và nơi oxy được trao đổi với máu."
+      "desc": "Đường đi của không khí và nơi oxy được trao đổi với máu.",
+      "slug": "he-ho-hap"
     },
     {
       "file": "mat-nguoi-3d.html",
       "title": "Mắt người",
       "group": "sinh-hoc",
-      "desc": "Các lớp cấu tạo của mắt và đường đi của ánh sáng đến võng mạc."
+      "desc": "Các lớp cấu tạo của mắt và đường đi của ánh sáng đến võng mạc.",
+      "slug": "mat-nguoi"
     },
     {
       "file": "rang-nguoi.html",
       "title": "Hàm răng người",
       "group": "sinh-hoc",
-      "desc": "Cấu trúc từng chiếc răng, nướu và xương hàm đỡ răng."
+      "desc": "Cấu trúc từng chiếc răng, nướu và xương hàm đỡ răng.",
+      "slug": "ham-rang-nguoi"
     },
     {
       "file": "tai-nguoi-teardown.html",
       "title": "Tai người",
       "group": "sinh-hoc",
-      "desc": "Tai ngoài, tai giữa, tai trong và cách âm thanh được truyền đến não."
+      "desc": "Tai ngoài, tai giữa, tai trong và cách âm thanh được truyền đến não.",
+      "slug": "tai-nguoi"
     },
     {
       "file": "te-bao-thuong-3d.html",
       "title": "Tế bào",
       "group": "sinh-hoc",
-      "desc": "Các bào quan bên trong tế bào và cách chúng phối hợp hoạt động."
+      "desc": "Các bào quan bên trong tế bào và cách chúng phối hợp hoạt động.",
+      "slug": "te-bao"
     },
     {
       "file": "te-bao-ung-thu.html",
       "title": "Tế bào ung thư",
       "group": "sinh-hoc",
-      "desc": "Từ đột biến gen đến di căn, so sánh với tế bào lành."
+      "desc": "Từ đột biến gen đến di căn, so sánh với tế bào lành.",
+      "slug": "te-bao-ung-thu"
     },
     {
       "file": "thu-thai-3d.html",
       "title": "Thụ thai",
       "group": "sinh-hoc",
-      "desc": "Hành trình từ khi trứng gặp tinh trùng đến khi phôi làm tổ."
+      "desc": "Hành trình từ khi trứng gặp tinh trùng đến khi phôi làm tổ.",
+      "slug": "thu-thai"
     },
     {
       "file": "vi-khuan-3d.html",
       "title": "Vi khuẩn",
       "group": "sinh-hoc",
-      "desc": "Cấu tạo tế bào vi khuẩn và cơ chế chúng gây bệnh."
+      "desc": "Cấu tạo tế bào vi khuẩn và cơ chế chúng gây bệnh.",
+      "slug": "vi-khuan"
     },
     {
       "file": "hong-cau-bach-cau.html",
       "title": "Hồng cầu & Bạch cầu",
       "group": "sinh-hoc",
-      "desc": "Hồng cầu và bạch cầu vận hành thế nào trong hệ tuần hoàn."
+      "desc": "Hồng cầu và bạch cầu vận hành thế nào trong hệ tuần hoàn.",
+      "slug": "hong-cau-bach-cau"
     },
     {
       "file": "tim-nguoi.html",
       "title": "Trái tim",
       "group": "sinh-hoc",
-      "desc": "Bốn ngăn tim, van tim và đường đi của máu qua vòng tuần hoàn lớn và nhỏ."
+      "desc": "Bốn ngăn tim, van tim và đường đi của máu qua vòng tuần hoàn lớn và nhỏ.",
+      "slug": "trai-tim"
     },
     {
       "file": "he-co-xuong-khop.html",
       "title": "Hệ cơ – xương – khớp",
       "group": "sinh-hoc",
-      "desc": "Bóc tách khớp gối từng lớp, cấu trúc vi thể cơ vân và cơ chế co cơ kéo khớp khuỷu."
+      "desc": "Bóc tách khớp gối từng lớp, cấu trúc vi thể cơ vân và cơ chế co cơ kéo khớp khuỷu.",
+      "slug": "he-co-xuong-khop"
     },
     {
       "file": "he-tiet-nieu-than.html",
       "title": "Hệ tiết niệu – Thận",
       "group": "sinh-hoc",
-      "desc": "Bóc tách thận, đơn vị lọc nephron và hành trình từ máu đến nước tiểu xuống bàng quang."
+      "desc": "Bóc tách thận, đơn vị lọc nephron và hành trình từ máu đến nước tiểu xuống bàng quang.",
+      "slug": "he-tiet-nieu-than"
     },
     {
       "file": "he-tieu-hoa.html",
       "title": "Hệ tiêu hóa",
       "group": "sinh-hoc",
-      "desc": "Bóc tách 5 lớp cơ quan tiêu hóa, nhung mao ruột non và hành trình 5 giai đoạn của thức ăn."
+      "desc": "Bóc tách 5 lớp cơ quan tiêu hóa, nhung mao ruột non và hành trình 5 giai đoạn của thức ăn.",
+      "slug": "he-tieu-hoa"
     },
     {
       "file": "la-cay-quang-hop.html",
       "title": "Lá cây và quang hợp",
       "group": "sinh-hoc",
-      "desc": "Hình thái lá, mặt cắt phiến lá 5 lớp, khí khổng và quá trình quang hợp, trao đổi khí."
+      "desc": "Hình thái lá, mặt cắt phiến lá 5 lớp, khí khổng và quá trình quang hợp, trao đổi khí.",
+      "slug": "la-cay-va-quang-hop"
     },
     {
       "file": "ty-the.html",
       "title": "Ty thể",
       "group": "sinh-hoc",
-      "desc": "Nhà máy năng lượng của tế bào: màng kép, mào và quá trình tạo ATP."
+      "desc": "Nhà máy năng lượng của tế bào: màng kép, mào và quá trình tạo ATP.",
+      "slug": "ty-the"
     },
     {
       "file": "dong-co-4-ky.html",
       "title": "Động cơ 4 kỳ",
       "group": "co-khi",
-      "desc": "Theo dõi piston, xupap và trục khuỷu qua từng kỳ của chu trình."
+      "desc": "Theo dõi piston, xupap và trục khuỷu qua từng kỳ của chu trình.",
+      "slug": "dong-co-4-ky"
     },
     {
       "file": "dong-ho-co-3d.html",
       "title": "Đồng hồ cơ",
       "group": "co-khi",
-      "desc": "Bộ máy bánh răng, lò xo cót và bộ thoát điều khiển nhịp kim."
+      "desc": "Bộ máy bánh răng, lò xo cót và bộ thoát điều khiển nhịp kim.",
+      "slug": "dong-ho-co"
     },
     {
       "file": "dong-ho-co-de-ban.html",
       "title": "Đồng hồ quả lắc để bàn",
       "group": "co-khi",
-      "desc": "Bộ máy bánh răng, quả lắc và cơ cấu giữ nhịp của một chiếc đồng hồ cơ để bàn."
+      "desc": "Bộ máy bánh răng, quả lắc và cơ cấu giữ nhịp của một chiếc đồng hồ cơ để bàn.",
+      "slug": "dong-ho-qua-lac-de-ban"
     },
     {
       "file": "phone-live.html",
       "title": "Điện thoại",
       "group": "co-khi",
-      "desc": "Bóc tách từng linh kiện bên trong một chiếc điện thoại."
+      "desc": "Bóc tách từng linh kiện bên trong một chiếc điện thoại.",
+      "slug": "dien-thoai"
     },
     {
       "file": "T-34-85.html",
       "title": "Xe tăng T-34",
       "group": "co-khi",
-      "desc": "Bóc tách xe tăng T-34-85 qua động cơ, khung gầm và tháp pháo."
+      "desc": "Bóc tách xe tăng T-34-85 qua động cơ, khung gầm và tháp pháo.",
+      "slug": "xe-tang-t-34"
     },
     {
       "file": "gpu-blackwell.html",
       "title": "GPU NVIDIA Blackwell",
       "group": "co-khi",
-      "desc": "Cấu trúc bên trong GPU Blackwell, từ khối tính toán đến bộ nhớ."
+      "desc": "Cấu trúc bên trong GPU Blackwell, từ khối tính toán đến bộ nhớ.",
+      "slug": "gpu-nvidia-blackwell"
     },
     {
       "file": "bang-tuan-hoan.html",
       "title": "Bảng tuần hoàn",
       "group": "hoa-ly",
-      "desc": "Nhấn vào từng nguyên tố để xem thông tin và vị trí trong bảng."
+      "desc": "Nhấn vào từng nguyên tố để xem thông tin và vị trí trong bảng.",
+      "slug": "bang-tuan-hoan"
     },
     {
       "file": "nguyen-tu-3d.html",
       "title": "Nguyên tử",
       "group": "hoa-ly",
-      "desc": "Hạt nhân, electron và cách các hạt sắp xếp trong nguyên tử."
+      "desc": "Hạt nhân, electron và cách các hạt sắp xếp trong nguyên tử.",
+      "slug": "nguyen-tu"
     }
   ]
 }

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://3dkhampha.pages.dev/sitemap.xml

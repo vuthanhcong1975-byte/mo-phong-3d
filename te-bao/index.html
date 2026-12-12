@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>Tế bào – Mô phỏng 3D | 3D Khám phá</title>
+<meta name="description" content="Các bào quan bên trong tế bào và cách chúng phối hợp hoạt động.">
+<link rel="canonical" href="https://3dkhampha.pages.dev/te-bao/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="3D Khám phá">
+<meta property="og:title" content="Tế bào – Mô phỏng 3D | 3D Khám phá">
+<meta property="og:description" content="Các bào quan bên trong tế bào và cách chúng phối hợp hoạt động.">
+<meta property="og:image" content="https://3dkhampha.pages.dev/thumbs/te-bao-thuong-3d.jpg">
+<meta property="og:url" content="https://3dkhampha.pages.dev/te-bao/">
+<meta name="twitter:card" content="summary_large_image">
+<script>window.SIM_FILE = "te-bao-thuong-3d.html";</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#1f2933; --brand:#38bdf8; --bar:57px; }
+  html,body { margin:0; height:100%; background:var(--bg); font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif; overflow:hidden; }
+  .topbar { position:fixed; left:0; right:0; top:0; height:var(--bar); box-sizing:border-box; z-index:50; background:rgba(31,41,51,.96); border-bottom:1px solid rgba(255,255,255,.07); }
+  .topbar .in { max-width:1120px; height:100%; margin:0 auto; padding:0 1.5rem; display:flex; align-items:center; gap:1.5rem; box-sizing:border-box; }
+  .logo { display:inline-flex; align-items:center; gap:.55rem; color:#f3f5f8; text-decoration:none; font-weight:800; font-size:1.15rem; letter-spacing:-.01em; white-space:nowrap; }
+  .logo svg { width:32px; height:32px; flex:none; }
+  .logo b { color:var(--brand); font-weight:800; }
+  .nav { display:flex; gap:.25rem; margin-left:auto; }
+  .nav a { color:#c3cbd6; text-decoration:none; font-size:.92rem; font-weight:600; padding:.45rem .75rem; border-radius:8px; white-space:nowrap; transition:background .2s,color .2s; }
+  .nav a:hover { background:rgba(255,255,255,.07); color:#fff; }
+  .nav a.on { color:#fff; background:rgba(255,255,255,.08); box-shadow:inset 0 -2px 0 var(--c,var(--brand)); }
+  .nav a.home { display:inline-flex; align-items:center; gap:.4rem; }
+  .nav a.home svg { width:16px; height:16px; }
+  .stage { position:fixed; left:0; right:0; bottom:0; top:var(--bar); overflow:hidden; }
+  .frame { position:absolute; overflow:hidden; background:#fff; }
+  .frame.boxed { border:2px solid #5b6b80; border-radius:14px; box-shadow:0 10px 40px rgba(0,0,0,.45); }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  iframe { position:absolute; left:0; top:0; border:0; display:block; transform-origin:0 0; }
+  @media (max-width: 900px) { .topbar .in { padding:0 1rem; gap:1rem; } .nav a.g { display:none; } }
+  @media (max-width: 440px) { .nav a.ab { display:none; } }
+</style>
+</head>
+<body>
+<div class="topbar"><div class="in">
+  <a class="logo" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 10 52 21.5v21L32 54 12 42.5v-21Z" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linejoin="round"/><path d="M12 21.5 32 33l20-11.5M32 33v21" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linejoin="round"/><path d="M32 10 52 21.5 32 33 12 21.5Z" fill="#38bdf8" fill-opacity=".35"/></svg><span>3D <b>Khám phá</b></span></a>
+  <nav class="nav" aria-label="Điều hướng">
+    <a class="home" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>Trang chủ</a>
+    <a class="g" href="/?g=sinh-hoc#kham-pha" data-g="sinh-hoc">Thế giới quanh ta</a>
+    <a class="g" href="/?g=co-khi#kham-pha" data-g="co-khi">Bên trong vận hành</a>
+    <a class="g" href="/?g=hoa-ly#kham-pha" data-g="hoa-ly">Vật chất và năng lượng</a>
+    <a class="ab" href="/#gioi-thieu">Giới thiệu</a>
+  </nav>
+</div></div>
+<h1 class="sr">Tế bào – mô phỏng 3D tương tác</h1><p class="sr">Các bào quan bên trong tế bào và cách chúng phối hợp hoạt động. Nhóm: Thế giới quanh ta.</p>
+<div class="stage" id="stage"><div class="frame" id="fr"><iframe id="v" title="Tế bào – mô phỏng 3D" allow="fullscreen"></iframe></div></div>
+<script>
+  var f = window.SIM_FILE || new URLSearchParams(location.search).get('f') || '';
+  if (!/^[A-Za-z0-9-]+(\.html)?$/.test(f)) { location.replace('/'); }
+  else {
+    if (!/\.html$/.test(f)) f += '.html';
+    var start = function () { document.getElementById('v').src = '/mo-phong/' + f + location.hash; };
+    if (window.SIM_FILE) start();
+    fetch('/data.json').then(function (r) { return r.json(); }).then(function (d) {
+      var it = d.items.filter(function (x) { return x.file === f; })[0];
+      if (!window.SIM_FILE) {                      // link cũ khung.html?f=... → link mới
+        if (it && it.slug) { location.replace('/' + it.slug + '/' + location.hash); return; }
+        start();
+      }
+      if (!it) return;
+      document.title = it.title + ' – Mô phỏng 3D | 3D Khám phá';
+      var g = d.groups.filter(function (x) { return x.id === it.group; })[0];
+      document.querySelectorAll('.nav a[data-g]').forEach(function (a) {
+        if (a.dataset.g === it.group) { a.classList.add('on'); if (g && g.color) a.style.setProperty('--c', g.color); }
+      });
+    }).catch(function () { if (!window.SIM_FILE) start(); });
+  }
+  function fit() {
+    var st = document.getElementById('stage'), fr = document.getElementById('fr'), v = document.getElementById('v');
+    var aw = st.clientWidth, ah = st.clientHeight;
+    if (ah > aw && aw < 900) {
+      // điện thoại dọc: hiện cả khung 1600x900 vừa chiều ngang
+      var pad = 12, w = aw - pad * 2, k = w / 1600, h = 900 * k;
+      fr.className = 'frame boxed';
+      fr.style.cssText = 'left:' + pad + 'px;top:' + Math.max(pad, (ah - h) / 2) + 'px;width:' + w + 'px;height:' + h + 'px';
+      v.style.width = '1600px'; v.style.height = '900px'; v.style.transform = 'scale(' + k + ')';
+    } else {
+      // màn hình ngang: lấp đầy, tối thiểu 1280 px chiều rộng ảo
+      var W = Math.max(1280, aw), s = aw / W, H = ah / s;
+      fr.className = 'frame';
+      fr.style.cssText = 'left:0;top:0;width:' + aw + 'px;height:' + ah + 'px';
+      v.style.width = W + 'px'; v.style.height = H + 'px'; v.style.transform = s === 1 ? 'none' : 'scale(' + s + ')';
+    }
+  }
+  addEventListener('resize', fit); addEventListener('orientationchange', function () { setTimeout(fit, 300); }); fit();
+</script>
+</body>
+</html>

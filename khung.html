@@ -25,6 +25,7 @@
   .stage { position:fixed; left:0; right:0; bottom:0; top:var(--bar); overflow:hidden; }
   .frame { position:absolute; overflow:hidden; background:#fff; }
   .frame.boxed { border:2px solid #5b6b80; border-radius:14px; box-shadow:0 10px 40px rgba(0,0,0,.45); }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   iframe { position:absolute; left:0; top:0; border:0; display:block; transform-origin:0 0; }
   @media (max-width: 900px) { .topbar .in { padding:0 1rem; gap:1rem; } .nav a.g { display:none; } }
   @media (max-width: 440px) { .nav a.ab { display:none; } }
@@ -41,21 +42,28 @@
     <a class="ab" href="/#gioi-thieu">Giới thiệu</a>
   </nav>
 </div></div>
+<!--SEO-->
 <div class="stage" id="stage"><div class="frame" id="fr"><iframe id="v" title="Mô phỏng 3D" allow="fullscreen"></iframe></div></div>
 <script>
-  var f = new URLSearchParams(location.search).get('f') || '';
+  var f = window.SIM_FILE || new URLSearchParams(location.search).get('f') || '';
   if (!/^[A-Za-z0-9-]+(\.html)?$/.test(f)) { location.replace('/'); }
   else {
     if (!/\.html$/.test(f)) f += '.html';
-    document.getElementById('v').src = '/mo-phong/' + f + location.hash;
+    var start = function () { document.getElementById('v').src = '/mo-phong/' + f + location.hash; };
+    if (window.SIM_FILE) start();
     fetch('/data.json').then(function (r) { return r.json(); }).then(function (d) {
-      var it = d.items.filter(function (x) { return x.file === f; })[0]; if (!it) return;
-      document.title = it.title + ' · 3D Khám phá';
+      var it = d.items.filter(function (x) { return x.file === f; })[0];
+      if (!window.SIM_FILE) {                      // link cũ khung.html?f=... → link mới
+        if (it && it.slug) { location.replace('/' + it.slug + '/' + location.hash); return; }
+        start();
+      }
+      if (!it) return;
+      document.title = it.title + ' – Mô phỏng 3D | 3D Khám phá';
       var g = d.groups.filter(function (x) { return x.id === it.group; })[0];
       document.querySelectorAll('.nav a[data-g]').forEach(function (a) {
         if (a.dataset.g === it.group) { a.classList.add('on'); if (g && g.color) a.style.setProperty('--c', g.color); }
       });
-    }).catch(function () {});
+    }).catch(function () { if (!window.SIM_FILE) start(); });
   }
   function fit() {
     var st = document.getElementById('stage'), fr = document.getElementById('fr'), v = document.getElementById('v');

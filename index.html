@@ -230,7 +230,7 @@
       function card(it, color) {
         const a = document.createElement('a');
         a.className = 'card';
-        a.href = '/khung.html?f=' + encodeURIComponent(it.file.replace(/\.html$/, ''));
+        a.href = it.slug ? '/' + it.slug + '/' : '/khung.html?f=' + encodeURIComponent(it.file.replace(/\.html$/, ''));
         a.style.setProperty('--c', color);
         const thumbSrc = 'thumbs/' + encodeURIComponent(it.file.replace(/\.html$/, '.jpg'));
         a.innerHTML = `
