@@ -1,0 +1,2404 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280">
+<title>Thể thực khuẩn (phage) xâm nhập vi khuẩn – mô hình 3D</title>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+}}
+</script>
+<style>
+:root{--bg:#F5F7FA;--ink:#1F2937;--mute:#6B7280;--line:#E5E7EB;--soft:#F3F4F6;--blue:#2563EB;--acc:#e8590c}
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(165deg,#F5F7FA 0%,#EEF3F9 50%,#DFEAF7 100%)}
+#app{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;color:var(--ink);
+  font-family:'Segoe UI','Be Vietnam Pro',system-ui,-apple-system,Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+#gl{position:absolute;inset:0;width:1600px;height:900px;display:block;touch-action:none;cursor:grab}
+#gl.hov{cursor:pointer}#gl.drag{cursor:grabbing}
+.ui{position:absolute;inset:0;pointer-events:none}
+.ui *{box-sizing:border-box}
+.pan{position:absolute;background:#fff;border:1px solid var(--line);border-radius:14px;pointer-events:auto;
+  box-shadow:0 6px 22px rgba(31,41,55,.07),0 1px 2px rgba(31,41,55,.05);transition:opacity .3s,transform .35s cubic-bezier(.16,1,.3,1)}
+.pan.hid{opacity:0;pointer-events:none}
+#left.hid{transform:translateX(-24px)}#right.hid,#right2.hid{transform:translateX(24px)}#bot.hid{transform:translateY(20px)}#top.hid{transform:translateY(-16px)}
+.hd{font-size:10.5px;font-weight:700;letter-spacing:1.3px;color:var(--mute);text-transform:uppercase;margin:10px 0 5px}
+.hd:first-child{margin-top:0}
+button{font-family:inherit}
+.btn{cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;height:30px;padding:0 10px;font-size:12.5px;font-weight:600;white-space:nowrap;transition:background .15s,border-color .15s}
+.btn:hover{border-color:#CBD5E1;background:#F9FAFB}
+.btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.pri{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn.pri.on{background:#1E40AF;border-color:#1E40AF}
+/* thanh trên */
+#top{left:16px;right:16px;top:12px;height:58px;display:flex;align-items:center;padding:0 250px 0 18px;gap:18px}
+#top .ttl{min-width:270px}
+#top h1{margin:0;font-size:19px;font-weight:800;letter-spacing:.8px;white-space:nowrap}
+#top .ttl p{margin:1px 0 0;font-size:13px;color:var(--mute);white-space:nowrap}
+#top .ttl p b{color:var(--ink)}
+#tabs{display:flex;gap:2px;background:var(--soft);border-radius:10px;padding:3px;margin:0 auto}
+#tabs button{height:34px;padding:0 13px;border:0;background:transparent;border-radius:8px;font-size:13.5px;font-weight:600;color:#4B5563;cursor:pointer;white-space:nowrap}
+#tabs button:hover{color:var(--ink)}
+#tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#tabs button i{font-style:normal;font-size:10.5px;color:#9CA3AF;margin-right:5px}
+#tabs button.on i{color:var(--blue)}
+#pt{position:absolute;right:28px;top:25px;display:flex;gap:3px;pointer-events:auto;z-index:3}
+#pt button{height:30px;min-width:30px;padding:0 8px;border:1px solid var(--line);background:#fff;border-radius:7px;font-size:12px;font-weight:600;color:#4B5563;cursor:pointer}
+#pt button.off{background:var(--soft);color:#9CA3AF;text-decoration:line-through}
+#pt button:hover{border-color:#CBD5E1}
+/* bảng trái */
+#left{left:16px;top:82px;width:256px;bottom:16px;padding:14px 14px 12px;overflow:auto}
+#plist{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#plist button{height:30px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:7px;padding:0 9px;font-size:12.5px;font-weight:600;color:var(--ink);text-align:left;white-space:nowrap}
+#plist button i{width:10px;height:10px;border-radius:50%;flex:none}
+#plist button:hover{border-color:#CBD5E1;background:#F9FAFB}
+#plist button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#tdRow{display:flex;gap:8px;align-items:center}
+#tdBtn{flex:none;height:34px;padding:0 14px;letter-spacing:.8px}
+#tdVal{margin-left:auto;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--blue);pointer-events:auto;cursor:pointer;margin:8px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{cursor:pointer;display:flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 8px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:600;color:#9CA3AF;user-select:none;white-space:nowrap}
+.chip i{width:10px;height:10px;border-radius:50%;background:#D1D5DB;flex:none}
+.chip.on{color:var(--ink);border-color:#CBD5E1;background:#F8FAFC}
+.chip:hover{border-color:#CBD5E1}
+.chip.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+.cams{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.cams .btn{height:28px;font-size:12px}
+.keys{margin-top:9px;font-size:11.5px;line-height:1.55;color:var(--mute)}
+.keys b{display:inline-block;min-width:18px;padding:0 4px;border:1px solid var(--line);border-radius:4px;background:var(--soft);color:var(--ink);font-size:10.5px;text-align:center;margin-right:2px}
+/* bảng phải */
+#right{right:16px;top:82px;width:300px;height:478px;padding:14px 16px;overflow:auto}
+#right2{right:16px;top:570px;width:300px;bottom:16px;padding:11px 16px;overflow:auto}
+.elh{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.sym{width:56px;height:56px;border-radius:10px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;position:relative;flex:none}
+.sym small{position:absolute;left:6px;top:3px;font-size:9.5px;font-weight:600;color:#CBD5E1;letter-spacing:.4px}
+.elh b{display:block;font-size:18px;line-height:1.2}
+.elh span{font-size:12.5px;color:var(--mute)}
+.elh .x{margin-left:auto;align-self:flex-start;border:0;background:var(--soft);border-radius:6px;height:24px;padding:0 9px;font-size:12px;color:var(--mute);cursor:pointer}
+.elh .x:hover{color:var(--ink)}
+#right p,#right2 p{margin:0 0 6px;font-size:12.8px;line-height:1.45;color:#374151}
+.harm{background:#FFF7ED;border:1px solid #FED7AA;border-radius:9px;padding:7px 10px;color:#7C2D12!important}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12.5px}
+.kv span{color:var(--mute)}
+.kv b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.note{font-size:11.5px;color:var(--mute);line-height:1.4;margin-top:8px}
+#right2 .tag{font-size:10.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--blue);margin-bottom:6px;display:flex;align-items:center}
+#right2 .tag span{margin-left:auto;color:var(--ink);font-size:13px;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
+.fbar{display:grid;grid-template-columns:112px 1fr 50px;gap:4px 8px;align-items:center;font-size:12px;margin:5px 0}
+.fbar span{color:var(--mute)}
+.fbar div{height:8px;border-radius:4px;background:#F1F5F9;overflow:hidden}
+.fbar div i{display:block;height:100%;transition:width .2s}
+.fbar b{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.stt{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px}
+.stt span{color:var(--mute)}
+.stt b{padding:2px 9px;border-radius:10px;font-size:12px}
+/* thanh dưới */
+#bot{left:284px;right:328px;bottom:16px;height:100px;padding:9px 14px;display:flex;flex-direction:column;gap:8px}
+.r1{display:flex;align-items:center;gap:6px;height:42px}
+.r1 .sep{width:1px;height:26px;background:var(--line);margin:0 4px}
+.r1 label{font-size:12px;color:var(--mute);white-space:nowrap}
+#play{width:40px;height:34px;font-size:14px;padding:0}
+.r1 .btn.st{width:32px;padding:0;font-size:13px}
+#spd{width:90px;margin:0}
+#spdV{font-size:12.5px;font-weight:700;width:36px;font-variant-numeric:tabular-nums}
+#tt{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;width:86px;text-align:center}
+#prog{flex:1;position:relative;height:30px;display:flex;gap:2px;cursor:pointer}
+#prog .sg{position:relative;height:100%;border-radius:5px;background:var(--soft);overflow:hidden;min-width:0}
+#prog .sg i{position:absolute;left:0;top:0;bottom:0;background:#DBEAFE}
+#prog .sg span{position:relative;display:block;font-size:11px;font-weight:600;color:#4B5563;padding:0 6px;line-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#prog .sg.cur span{color:var(--blue)}
+#prog .ph{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--blue);border-radius:1px;pointer-events:none}
+.r2{display:flex;align-items:center;gap:8px;height:30px}
+.lb2{font-size:11px;color:var(--mute);width:118px;line-height:1.25;flex:none}
+.lb2 b{display:block;color:var(--ink);font-size:12.5px}
+#chart{height:42px;flex:1;min-width:0;border-radius:6px;display:block}
+#tourBtn{flex:none;height:32px;min-width:136px}
+/* phụ đề, ghi chú */
+#cap{position:absolute;left:284px;right:328px;bottom:128px;display:flex;justify-content:center;pointer-events:none;transition:opacity .3s}
+#cap span{max-width:820px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:12px;padding:9px 18px;font-size:16.5px;font-weight:600;line-height:1.4;text-align:center;
+  box-shadow:0 4px 16px rgba(31,41,55,.08);transition:opacity .25s}
+#cap.hid{opacity:0}
+#note{position:absolute;left:292px;top:86px;display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:9px;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;font-size:12px;font-weight:600;transition:opacity .3s}
+#note.off{opacity:0}
+/* nhãn 3D */
+#lead{position:absolute;left:0;top:0;width:1600px;height:900px;pointer-events:none;overflow:visible}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;font-size:12.5px;font-weight:600;color:var(--ink);background:rgba(255,255,255,.93);border:1px solid var(--line);border-radius:6px;padding:2px 8px;
+  box-shadow:0 1px 4px rgba(31,41,55,.08);will-change:transform;pointer-events:auto;cursor:pointer}
+.lb:hover{border-color:#94A3B8}
+.lb.big{font-size:15px;font-weight:800;padding:3px 11px;border-radius:8px}
+.lb.sel{background:var(--acc);color:#fff;border-color:var(--acc)}
+.turn{position:fixed;left:0;right:0;bottom:10px;text-align:center;font:600 13px system-ui;color:#6B7280;display:none}
+@media (orientation:portrait) and (max-width:820px){.turn{display:block}}
+</style>
+<style id="site-bg">html,body{background:#dfe6ef !important}</style>
+<script id="site-frame">(function(){try{if(window.self!==window.top)return;var f=(location.pathname.split("/").pop()||"").replace(/\.html$/,"");if(f)location.replace("/khung.html?f="+encodeURIComponent(f)+location.hash);}catch(e){}})();</script>
+<script id="site-ui" src="/mo-phong/ui.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+// Thể thực khuẩn (phage) T4 xâm nhập và phá hủy vi khuẩn E. coli – mô hình 3D tương tác.
+// Đơn vị dài trong cảnh: 1 = 0,1 µm (100 nm). Tỉ lệ phage / vi khuẩn gần đúng thực tế.
+// Mọi chuyển động là hàm thuần của thời gian kịch bản T (giây), để tua, lặp bước và quay video đều khớp.
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+
+const V3 = THREE.Vector3;
+const W = 1600;
+const H = 900;
+const TAU = Math.PI * 2;
+const UP = new V3(0, 1, 0);
+const ZERO = new V3();
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const sat = (x) => clamp(x, 0, 1);
+const ease = (x) => {
+  const u = sat(x);
+  return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+};
+const lerp = (a, b, k) => a + (b - a) * k;
+const seg = (t, a, b) => sat((t - a) / (b - a));
+const eseg = (t, a, b) => ease(seg(t, a, b));
+const approach = (c, t, k) => c + (t - c) * (1 - Math.exp(-k));
+const nf = (v, d = 0) => v.toLocaleString('vi-VN', {minimumFractionDigits: d, maximumFractionDigits: d});
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function randUnit(r, out = new V3()) {
+  const z = r() * 2 - 1;
+  const a = r() * TAU;
+  const s = Math.sqrt(1 - z * z);
+  return out.set(s * Math.cos(a), z, s * Math.sin(a));
+}
+
+// ================================================================== cảnh, đèn
+const app = document.getElementById('app');
+const canvas = document.createElement('canvas');
+canvas.id = 'gl';
+app.appendChild(canvas);
+
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true, powerPreference: 'high-performance'});
+renderer.setClearColor(0x000000, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.0;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, W / H, 0.05, 2000);
+camera.position.set(16, 10, 34);
+{
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  pm.dispose();
+}
+scene.add(new THREE.HemisphereLight('#ffffff', '#c9c2bb', 0.9));
+const keyL = new THREE.DirectionalLight('#ffffff', 1.7);
+keyL.position.set(1.5, 2.5, 2.5);
+scene.add(keyL);
+const rimL = new THREE.DirectionalLight('#dfe8ff', 0.8);
+rimL.position.set(-2, 1, -2);
+scene.add(rimL);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 1.2;
+controls.maxDistance = 160;
+controls.rotateSpeed = 0.7;
+controls.zoomSpeed = 0.9;
+controls.target.set(0.5, 1.5, 0);
+
+// ================================================================== vật liệu
+const ACC = new THREE.Color('#e8590c');
+const BLACK = new THREE.Color(0);
+function std(c, o = {}) {
+  const m = new THREE.MeshStandardMaterial({color: c, roughness: 0.55, metalness: 0, envMapIntensity: 0.6, ...o});
+  m.userData.op = m.transparent ? m.opacity : 1;
+  m.userData.tr = m.transparent;
+  return m;
+}
+const tra = (c, op, o = {}) => std(c, {transparent: true, opacity: op, depthWrite: false, ...o});
+function ghostMat(col, a) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: {uCol: {value: new THREE.Color(col)}, uA: {value: a}},
+    vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uA; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(clamp(1.0-abs(dot(normalize(vN),normalize(vV))),0.0,1.0),2.2); gl_FragColor = vec4(uCol, uA*(0.035+0.75*f)); }`,
+    transparent: true,
+    depthWrite: false,
+  });
+  m.userData.op = a;
+  m.userData.ghost = true;
+  return m;
+}
+// mọi thay đổi độ trong đi qua đây: nhân với độ trong gốc của vật liệu
+function setOp(m, f) {
+  if (m.userData.ghost) {
+    m.uniforms.uA.value = m.userData.op * f;
+    m.visible = f > 0.002;
+    return;
+  }
+  const v = (m.userData.op ?? 1) * f;
+  m.opacity = v;
+  const tr = v < 0.999 || m.userData.tr;
+  if (m.transparent !== tr) {
+    m.transparent = tr;
+    m.depthWrite = !tr;
+    m.needsUpdate = true;
+  }
+  m.visible = v > 0.002;
+}
+
+// ================================================================== hình học tiện ích
+const _od = new V3();
+// đặt một khối trụ đơn vị (bán kính 1, cao 1) nối từ a tới b
+function orient(m, a, b, r) {
+  _od.subVectors(b, a);
+  const L = _od.length();
+  m.position.addVectors(a, b).multiplyScalar(0.5);
+  m.scale.set(r, Math.max(L, 1e-4), r);
+  if (L > 1e-6) m.quaternion.setFromUnitVectors(UP, _od.multiplyScalar(1 / L));
+}
+// IK hai đoạn (sợi đuôi gập ở "đầu gối"): trả về vị trí khớp gối
+const _ik1 = new V3();
+const _ik2 = new V3();
+function ik2(A, F, L1, L2, hint, out) {
+  const d = _ik1.subVectors(F, A);
+  let D = d.length();
+  if (D < 1e-6) d.set(1, 0, 0), (D = 1e-6);
+  d.multiplyScalar(1 / D);
+  D = clamp(D, Math.abs(L1 - L2) + 1e-3, L1 + L2 - 1e-4);
+  const a = (L1 * L1 - L2 * L2 + D * D) / (2 * D);
+  const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+  const perp = _ik2.copy(hint).addScaledVector(d, -hint.dot(d));
+  if (perp.lengthSq() < 1e-8) perp.set(0, 1, 0);
+  perp.normalize();
+  return out.copy(A).addScaledVector(d, a).addScaledVector(perp, h);
+}
+function colorGeo(g, c) {
+  const cc = new THREE.Color(c);
+  const n = g.attributes.position.count;
+  const arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) (arr[i * 3] = cc.r), (arr[i * 3 + 1] = cc.g), (arr[i * 3 + 2] = cc.b);
+  g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  return g;
+}
+const UNIT_CYL = new THREE.CylinderGeometry(1, 1, 1, 7, 1);
+const UNIT_SPH = new THREE.SphereGeometry(1, 12, 8);
+function cylBetween(a, b, r, radial = 7) {
+  const g = new THREE.CylinderGeometry(1, 1, 1, radial, 1);
+  const m = new THREE.Object3D();
+  orient(m, a, b, r);
+  m.updateMatrix();
+  g.applyMatrix4(m.matrix);
+  return g;
+}
+const _m4 = new THREE.Matrix4();
+const _q4 = new THREE.Quaternion();
+const _s4 = new V3();
+const _p4 = new V3();
+const HIDE_M = new THREE.Matrix4().makeScale(0, 0, 0);
+
+// ================================================================== thể thực khuẩn T4 (toạ độ riêng, đuôi hướng xuống, đơn vị 0,1 µm)
+// Đầu 120 × 86 nm, bao đuôi 98 nm (co còn ~42 nm), sợi đuôi ~145 nm.
+const PH = {
+  headC: 1.25, hl: 0.6, R: 0.43, cap: 0.27,
+  collarY: 0.63, bpTop: -0.325, bpY: -0.36, bpBot: -0.395,
+  tubeR: 0.045, shR0: 0.105, shR1: 0.15, shL0: 0.94, shL1: 0.42, nRing: 16,
+  fL1: 0.72, fL2: 0.74, fR: 0.021,
+};
+const PCOL = {
+  vo: '#9cc0e2', dau: '#5b84ad', dauIn: '#d6e4f1', dna: '#e07384', duoi: '#b79ed8',
+  loi: '#e2b862', tamday: '#7f96b8', soi: '#6a82a5',
+};
+const PHAGE_IDS = new Set(['dau', 'vo', 'dna', 'duoi', 'loi', 'tamday', 'soi']);
+
+const PROF = [new THREE.Vector2(0.002, -PH.hl), new THREE.Vector2(PH.R, -PH.hl + PH.cap), new THREE.Vector2(PH.R, PH.hl - PH.cap), new THREE.Vector2(0.002, PH.hl)];
+const PHI0 = Math.PI / 5;
+const HEAD_GEO = new THREE.LatheGeometry(PROF, 5, PHI0);
+const cornerAt = (k, phi) => new V3(PROF[k].x * Math.sin(phi), PROF[k].y, PROF[k].x * Math.cos(phi));
+
+// các "capsome" – viên protein lục giác lát kín 20 mặt của vỏ đầu
+const TILES = (() => {
+  const out = [];
+  const r = rng(11);
+  for (let j = 0; j < 5; j++) {
+    const p0 = PHI0 + (j * TAU) / 5;
+    const p1 = PHI0 + ((j + 1) * TAU) / 5;
+    for (let b = 0; b < 3; b++) {
+      const A = cornerAt(b, p0), B = cornerAt(b, p1), C = cornerAt(b + 1, p1), D = cornerAt(b + 1, p0);
+      const n = new V3().subVectors(C, A).cross(new V3().subVectors(D, B)).normalize();
+      const cen = new V3().add(A).add(B).add(C).add(D).multiplyScalar(0.25);
+      if (n.dot(cen) < 0) n.negate();
+      const hgt = A.clone().lerp(B, 0.5).distanceTo(D.clone().lerp(C, 0.5));
+      const nv = Math.max(1, Math.round(hgt / 0.094));
+      for (let iv = 0; iv < nv; iv++) {
+        const v = (iv + 0.5) / nv;
+        const L = A.clone().lerp(D, v);
+        const Rr = B.clone().lerp(C, v);
+        const nu = Math.round(L.distanceTo(Rr) / 0.094);
+        for (let iu = 0; iu < nu; iu++) {
+          const u = (iu + 0.5) / nu;
+          const p = L.clone().lerp(Rr, u).addScaledVector(n, 0.01);
+          const fly = randUnit(r).multiplyScalar(0.7).addScaledVector(n, 1.2);
+          out.push({p, n, o: r(), fly});
+        }
+      }
+    }
+  }
+  return out;
+})();
+const TILE_GEO = new THREE.CylinderGeometry(0.046, 0.046, 0.024, 6);
+
+// khung cạnh và đỉnh của khối 20 mặt kéo dài (phần "đầu")
+const FRAME_GEO = (() => {
+  const gs = [];
+  for (let j = 0; j < 5; j++) {
+    const p0 = PHI0 + (j * TAU) / 5;
+    const p1 = PHI0 + ((j + 1) * TAU) / 5;
+    const add = (a, b) => gs.push(cylBetween(a, b, 0.018, 6));
+    add(cornerAt(0, p0), cornerAt(1, p0));
+    add(cornerAt(1, p0), cornerAt(2, p0));
+    add(cornerAt(2, p0), cornerAt(3, p0));
+    add(cornerAt(1, p0), cornerAt(1, p1));
+    add(cornerAt(2, p0), cornerAt(2, p1));
+    for (const k of [1, 2]) {
+      const c = cornerAt(k, p0);
+      gs.push(new THREE.SphereGeometry(0.032, 8, 6).translate(c.x, c.y, c.z));
+    }
+  }
+  for (const y of [-PH.hl, PH.hl]) gs.push(new THREE.SphereGeometry(0.032, 8, 6).translate(0, y, 0));
+  return mergeGeometries(gs);
+})();
+
+// DNA cuộn chặt trong đầu
+const DNA_SEGS = 1200;
+const DNA_RAD = 5;
+function makeDnaCoil() {
+  const pts = [];
+  const N = 460;
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1);
+    const a = t * TAU * 24;
+    const y = 0.44 * Math.sin(t * TAU * 2.5 + 0.6);
+    const lim = 0.335 * (1 - Math.max(0, Math.abs(y) - 0.2) / 0.32);
+    const rad = lim * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * TAU * 7.3 + 1)));
+    pts.push(new V3(rad * Math.sin(a), y, rad * Math.cos(a)));
+  }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), DNA_SEGS, 0.02, DNA_RAD);
+}
+
+const RING_GEO = new THREE.CylinderGeometry(1, 1, 1, 20, 1);
+const TUBE_GEO = new THREE.CylinderGeometry(PH.tubeR, PH.tubeR, 1, 10);
+const BP_GEO = new THREE.CylinderGeometry(0.25, 0.27, 0.07, 6);
+const HUB_GEO = new THREE.CylinderGeometry(0.09, 0.07, 0.05, 10);
+const COLLAR_GEO = new THREE.CylinderGeometry(0.15, 0.175, 0.05, 20);
+
+function fiberTargets(hip, out, s, k, ground, outExt, outStow) {
+  // vị trí mút sợi khi duỗi tìm (ext) và khi xếp sát bao đuôi (stow)
+  const w = Math.sin((s.wig ?? 0) + k * 1.7) * 0.08 * (s.wa ?? 0);
+  outExt.copy(hip).addScaledVector(out, 0.85 + w);
+  outExt.y += -1.0 + w * 0.5;
+  outStow.copy(hip).addScaledVector(out, 0.14);
+  outStow.y += 0.05;
+}
+
+const _ph = {h: new V3(), k: new V3(), f: new V3(), t: new V3(), ext: new V3(), stow: new V3(), hint: new V3(), a: new V3(), b: new V3(), q: new THREE.Quaternion(), m: new THREE.Matrix4(), s: new V3()};
+
+function buildPhage(name) {
+  const M = {
+    vo: tra(PCOL.vo, 0.82, {roughness: 0.5}),
+    dau: std(PCOL.dau, {roughness: 0.45}),
+    dauIn: tra(PCOL.dauIn, 0.3, {flatShading: true, side: THREE.DoubleSide}),
+    dna: std(PCOL.dna, {roughness: 0.5}),
+    duoi: tra(PCOL.duoi, 0.84),
+    loi: std(PCOL.loi, {roughness: 0.45}),
+    tamday: std(PCOL.tamday),
+    soi: std(PCOL.soi, {roughness: 0.5}),
+  };
+  const root = new THREE.Group();
+  root.name = name;
+  const headG = new THREE.Group();
+  root.add(headG);
+  const tiles = new THREE.InstancedMesh(TILE_GEO, M.vo, TILES.length);
+  tiles.frustumCulled = false;
+  headG.add(tiles);
+  const dauG = new THREE.Group();
+  headG.add(dauG);
+  const frame = new THREE.Mesh(FRAME_GEO, M.dau);
+  const inner = new THREE.Mesh(HEAD_GEO, M.dauIn);
+  inner.scale.setScalar(0.95);
+  const collar = new THREE.Mesh(COLLAR_GEO, M.dau);
+  collar.position.y = PH.collarY - PH.headC;
+  dauG.add(frame, inner, collar);
+  const dnaGeo = makeDnaCoil();
+  const dna = new THREE.Mesh(dnaGeo, M.dna);
+  headG.add(dna);
+  const tubeG = new THREE.Group();
+  root.add(tubeG);
+  const tube = new THREE.Mesh(TUBE_GEO, M.loi);
+  tubeG.add(tube);
+  const rings = [];
+  for (let i = 0; i < PH.nRing; i++) {
+    const m = new THREE.Mesh(RING_GEO, M.duoi);
+    root.add(m);
+    rings.push(m);
+  }
+  const bpG = new THREE.Group();
+  root.add(bpG);
+  const bp = new THREE.Mesh(BP_GEO, M.tamday);
+  const hub = new THREE.Mesh(HUB_GEO, M.tamday);
+  hub.position.y = -0.05;
+  bpG.add(bp, hub);
+  const pins = [];
+  for (let k = 0; k < 6; k++) {
+    const m = new THREE.Mesh(UNIT_CYL, M.tamday);
+    root.add(m);
+    pins.push(m);
+  }
+  const fibers = [];
+  for (let k = 0; k < 6; k++) {
+    const a = (k * TAU) / 6 + TAU / 12;
+    const F = {a, out: new V3(Math.cos(a), 0, Math.sin(a)), prox: new THREE.Mesh(UNIT_CYL, M.soi), dist: new THREE.Mesh(UNIT_CYL, M.soi), knee: new THREE.Mesh(UNIT_SPH, M.soi), foot: new THREE.Mesh(UNIT_SPH, M.soi)};
+    root.add(F.prox, F.dist, F.knee, F.foot);
+    fibers.push(F);
+  }
+  const mk = (parent, x, y, z) => {
+    const o = new THREE.Object3D();
+    o.position.set(x, y, z);
+    parent.add(o);
+    return o;
+  };
+  const an = {
+    dau: mk(dauG, 0, PH.hl + 0.02, 0),
+    vo: mk(headG, -PH.R * 0.97, 0.08, 0.14),
+    dna: mk(dna, 0.1, 0.12, 0.2),
+    duoi: mk(root, 0, 0, 0),
+    loi: mk(tubeG, 0, -0.38, 0),
+    tamday: mk(bpG, 0.11, -0.01, 0.2),
+    soi: mk(root, 0, 0, 0),
+    portal: mk(dauG, 0, PH.collarY - PH.headC - 0.03, 0),
+  };
+  const parts = {
+    vo: {objs: [tiles], mats: [M.vo]},
+    dau: {objs: [frame, collar, inner], mats: [M.dau, M.dauIn]},
+    dna: {objs: [dna], mats: [M.dna]},
+    duoi: {objs: rings, mats: [M.duoi]},
+    loi: {objs: [tube], mats: [M.loi]},
+    tamday: {objs: [bp, hub, ...pins], mats: [M.tamday]},
+    soi: {objs: fibers.flatMap((F) => [F.prox, F.dist, F.knee, F.foot]), mats: [M.soi]},
+  };
+  const pickables = [];
+  for (const id in parts) {
+    parts[id].anchor = an[id];
+    for (const o of parts[id].objs) {
+      o.userData.part = id;
+      o.userData.phage = name;
+      if (o !== inner) pickables.push(o);
+    }
+  }
+  const P = {root, parts, M, an, pickables, tilesKey: '', ground: null};
+
+  P.pose = (s) => {
+    const {h, k, f, t, ext, stow, hint, a, b, q, m} = _ph;
+    const c = s.c ?? 0, e = s.e ?? 0, fib = s.fiber ?? 0, tb = s.tailBuild ?? 1, til = s.tiles ?? 1;
+    const fon = s.fibersOn ?? 1, pinK = s.pins ?? 0;
+    const to = s.tailOff || ZERO;
+    const D = c * (PH.shL0 - PH.shL1);
+    headG.position.set(0, PH.headC - D + e * 1.3, 0);
+    dauG.position.set(0, 0, 0);
+    dna.position.set(e * 1.05, e * 0.05, e * 0.2);
+    const dn = sat(s.dna ?? 1);
+    dnaGeo.setDrawRange(0, Math.round(dn * DNA_SEGS) * DNA_RAD * 6);
+    dna.visible = dn > 0.002;
+    // vỏ protein: lắp dần từng capsome, tách lớp thì nở ra theo pháp tuyến
+    const key = til.toFixed(3) + '|' + e.toFixed(3);
+    if (key !== P.tilesKey) {
+      P.tilesKey = key;
+      for (let i = 0; i < TILES.length; i++) {
+        const T0 = TILES[i];
+        const kk = ease(sat((til - T0.o * 0.82) / 0.18));
+        if (kk < 0.001) {
+          tiles.setMatrixAt(i, HIDE_M);
+          continue;
+        }
+        t.copy(T0.p).addScaledVector(T0.n, e * 0.42).addScaledVector(T0.fly, 1 - kk);
+        q.setFromUnitVectors(UP, T0.n);
+        const sc = 0.4 + 0.6 * kk;
+        _ph.s.set(sc, sc, sc);
+        m.compose(t, q, _ph.s);
+        tiles.setMatrixAt(i, m);
+      }
+      tiles.instanceMatrix.needsUpdate = true;
+    }
+    // ống lõi: gắn với đầu, nên khi bao đuôi co lại nó bị đẩy xuyên qua tấm đáy
+    const tg = sat((tb - 0.2) / 0.3);
+    tubeG.position.set(to.x - e * 0.7, -D + e * 0.3 + to.y, to.z);
+    tube.scale.set(1, Math.max(tg, 1e-3) * 1.0, 1);
+    tube.position.y = -0.38 + tg * 0.5;
+    tube.visible = tg > 0.001;
+    // bao đuôi: các vòng protein, co ngắn và phình ra
+    const L = lerp(PH.shL0, PH.shL1, c);
+    const r = lerp(PH.shR0, PH.shR1, c);
+    for (let i = 0; i < PH.nRing; i++) {
+      const si = sat((tb - 0.5) * 2 * PH.nRing - i);
+      const rm = rings[i];
+      rm.visible = si > 0.001;
+      rm.position.set(to.x, PH.bpTop + ((i + 0.5) / PH.nRing) * L + to.y, to.z);
+      rm.scale.set(r * si + 1e-4, (L / PH.nRing) * 0.8, r * si + 1e-4);
+    }
+    an.duoi.position.set(to.x - r, PH.bpTop + L * 0.5 + to.y, to.z);
+    // tấm đáy và gai đuôi ngắn
+    const bs = sat(tb / 0.2);
+    bpG.position.set(to.x, PH.bpY + to.y, to.z);
+    bpG.scale.setScalar(Math.max(bs, 1e-3));
+    bpG.visible = bs > 0.001;
+    for (let j = 0; j < 6; j++) {
+      const an2 = (j * TAU) / 6;
+      const ox = Math.cos(an2), oz = Math.sin(an2);
+      a.set(bpG.position.x + ox * 0.17, bpG.position.y - 0.03, bpG.position.z + oz * 0.17);
+      b.set(a.x + ox * lerp(0.11, 0.05, pinK), a.y - lerp(0.01, 0.14, pinK), a.z + oz * lerp(0.11, 0.05, pinK));
+      orient(pins[j], a, b, 0.013);
+      pins[j].visible = bs > 0.5;
+    }
+    // sợi đuôi dài
+    const yb = bpG.position.y;
+    for (let j = 0; j < 6; j++) {
+      const F = fibers[j];
+      const sk = bs > 0.99 ? sat(fon * 6 - j) : 0;
+      const vis = sk > 0.002;
+      F.prox.visible = F.dist.visible = F.knee.visible = F.foot.visible = vis;
+      if (!vis) continue;
+      h.set(to.x + F.out.x * 0.25, yb + 0.02, to.z + F.out.z * 0.25);
+      fiberTargets(h, F.out, s, j, P.ground, ext, stow);
+      t.lerpVectors(stow, ext, fib);
+      if (P.ground) {
+        const gyE = P.ground(ext.x, ext.z);
+        if (t.y < gyE) {
+          const g = sat((gyE - ext.y) / 0.95);
+          const gR = 0.85 + 0.3 * g;
+          t.set(h.x + F.out.x * gR, 0, h.z + F.out.z * gR);
+          t.y = P.ground(t.x, t.z);
+        }
+      }
+      t.sub(h).multiplyScalar(sk).add(h);
+      hint.set(F.out.x * 0.7, 1, F.out.z * 0.7).normalize();
+      ik2(h, t, PH.fL1 * sk, PH.fL2 * sk, hint, k);
+      f.subVectors(t, k).normalize().multiplyScalar(PH.fL2 * sk).add(k);
+      orient(F.prox, h, k, PH.fR);
+      orient(F.dist, k, f, PH.fR);
+      F.knee.position.copy(k);
+      F.knee.scale.setScalar(0.03);
+      F.foot.position.copy(f);
+      F.foot.scale.setScalar(0.034);
+      if (j === 1) an.soi.position.copy(k);
+    }
+  };
+  // tô sáng bộ phận đang chọn, làm mờ phần còn lại của phage
+  P.look = (sel, fade = 1) => {
+    const dim = sel && PHAGE_IDS.has(sel);
+    for (const id in parts) {
+      const isSel = sel === id;
+      const fo = fade * (dim && !isSel ? 0.3 : 1);
+      for (const mt of parts[id].mats) {
+        setOp(mt, fo);
+        mt.emissive.copy(isSel ? ACC : BLACK);
+        mt.emissiveIntensity = isSel ? 0.5 : 0;
+      }
+    }
+  };
+  P.pose({});
+  return P;
+}
+
+// ================================================================== phage thế hệ mới (instanced – tới 100 con)
+const PROG_N = 100;
+const PROG = (() => {
+  const headGeo = HEAD_GEO.clone().translate(0, PH.headC, 0);
+  const dnaGeo = new THREE.SphereGeometry(0.3, 14, 10).scale(1, 1.45, 1).translate(0, PH.headC, 0);
+  const parts = [];
+  parts.push(colorGeo(new THREE.CylinderGeometry(PH.shR0, PH.shR0, PH.shL0, 16).translate(0, PH.bpTop + PH.shL0 / 2, 0), PCOL.duoi));
+  parts.push(colorGeo(COLLAR_GEO.clone().translate(0, PH.collarY, 0), PCOL.dau));
+  parts.push(colorGeo(BP_GEO.clone().translate(0, PH.bpY, 0), PCOL.tamday));
+  const fparts = [];
+  const h = new V3(), ext = new V3(), stow = new V3(), kn = new V3(), ft = new V3(), hint = new V3();
+  for (let j = 0; j < 6; j++) {
+    const a = (j * TAU) / 6 + TAU / 12;
+    const out = new V3(Math.cos(a), 0, Math.sin(a));
+    h.set(out.x * 0.25, PH.bpY + 0.02, out.z * 0.25);
+    fiberTargets(h, out, {}, j, null, ext, stow);
+    const tt = stow.clone().lerp(ext, 0.75);
+    hint.set(out.x * 0.7, 1, out.z * 0.7).normalize();
+    ik2(h, tt, PH.fL1, PH.fL2, hint, kn);
+    ft.subVectors(tt, kn).normalize().multiplyScalar(PH.fL2).add(kn);
+    fparts.push(colorGeo(cylBetween(h, kn, PH.fR, 5), PCOL.soi));
+    fparts.push(colorGeo(cylBetween(kn, ft, PH.fR, 5), PCOL.soi));
+  }
+  const tailGeo = mergeGeometries(parts);
+  const fibGeo = mergeGeometries(fparts);
+  const mats = {head: tra(PCOL.vo, 0.78, {flatShading: true}), dna: std(PCOL.dna), tail: std('#ffffff', {vertexColors: true}), fib: std('#ffffff', {vertexColors: true})};
+  const mk = (g, m) => {
+    const im = new THREE.InstancedMesh(g, m, PROG_N);
+    im.frustumCulled = false;
+    for (let i = 0; i < PROG_N; i++) im.setMatrixAt(i, HIDE_M);
+    im.userData.part = 'phagemoi';
+    return im;
+  };
+  const head = mk(headGeo, mats.head);
+  const dna = mk(dnaGeo, mats.dna);
+  const tail = mk(tailGeo, mats.tail);
+  const fib = mk(fibGeo, mats.fib);
+  const group = new THREE.Group();
+  group.add(head, dna, tail, fib);
+  return {group, head, dna, tail, fib, mats, list: [head, dna, tail, fib]};
+})();
+
+// ================================================================== vi khuẩn E. coli: dài ~2 µm, đường kính ~0,8 µm
+const CELL = {R: 4.0, len: 12, rPG: 3.88, rIM: 3.74, rCy: 3.66};
+const CCOL = {
+  thanh: '#4f9c98', pg: '#8fbf9a', mang: '#d2a35a', cyto: '#e4efdc', thuthe: '#d6b35a',
+  dnavk: '#5b9bd0', ribo: '#d9b98f', riboS: '#efe0c4', enzyme: '#6fbf95', protein: '#a98fd0',
+  nucleotit: '#86acd3', lysis: '#e0b04a',
+};
+const SITE = new V3(2, 4.455, 0); // nơi phage chính đáp xuống (gốc phage)
+const FEAT = new V3(-4.2, 0.15, 1.3); // nơi lắp ráp minh họa ở bước 4
+const RC = rng(4242);
+
+const cellG = new THREE.Group();
+scene.add(cellG);
+
+// ---------------------------------------------------------------- vỏ tế bào: 3 lớp, mỗi lớp chia thành mảnh để vỡ ra ở bước 5
+function fragShell(r, mat, nT = 9, nX = 8) {
+  const g = new THREE.CapsuleGeometry(r, CELL.len, 12, 44).toNonIndexed();
+  g.rotateZ(Math.PI / 2);
+  const pos = g.attributes.position;
+  const nor = g.attributes.normal;
+  const groups = new Map();
+  const half = CELL.len / 2 + r;
+  for (let t = 0; t < pos.count; t += 3) {
+    const cx = (pos.getX(t) + pos.getX(t + 1) + pos.getX(t + 2)) / 3;
+    const cy = (pos.getY(t) + pos.getY(t + 1) + pos.getY(t + 2)) / 3;
+    const cz = (pos.getZ(t) + pos.getZ(t + 1) + pos.getZ(t + 2)) / 3;
+    const kx = clamp(Math.floor(((cx + half) / (2 * half)) * nX), 0, nX - 1);
+    const th = (Math.atan2(cz, cy) + Math.PI) / TAU;
+    const kt = Math.floor((th * nT + kx * 0.37) % nT);
+    const key = kx * nT + kt;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(t);
+  }
+  const frags = [];
+  const r2 = rng(Math.round(r * 1000));
+  for (const [, tris] of groups) {
+    const n = tris.length * 3;
+    const P = new Float32Array(n * 3);
+    const N = new Float32Array(n * 3);
+    const c = new V3();
+    let w = 0;
+    for (const t of tris) for (let v = 0; v < 3; v++) c.x += pos.getX(t + v), (c.y += pos.getY(t + v)), (c.z += pos.getZ(t + v)), w++;
+    c.multiplyScalar(1 / w);
+    let o = 0;
+    for (const t of tris)
+      for (let v = 0; v < 3; v++, o += 3) {
+        P[o] = pos.getX(t + v) - c.x;
+        P[o + 1] = pos.getY(t + v) - c.y;
+        P[o + 2] = pos.getZ(t + v) - c.z;
+        N[o] = nor.getX(t + v);
+        N[o + 1] = nor.getY(t + v);
+        N[o + 2] = nor.getZ(t + v);
+      }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.copy(c);
+    mesh.renderOrder = 10;
+    const dir = new V3(c.x * 0.25, c.y, c.z).normalize();
+    dir.x += (r2() - 0.5) * 0.3;
+    dir.normalize();
+    frags.push({mesh, c, dir, axis: randUnit(r2), spin: (r2() - 0.5) * 2, crack: r2(), sp: 0.75 + r2() * 0.5});
+    cellG.add(mesh);
+  }
+  return frags;
+}
+const MAT_THANH = ghostMat(CCOL.thanh, 0.95);
+const MAT_PG = ghostMat(CCOL.pg, 0.55);
+const MAT_MANG = ghostMat(CCOL.mang, 0.75);
+const FR_OUT = fragShell(CELL.R, MAT_THANH);
+const FR_PG = fragShell(CELL.rPG, MAT_PG);
+const FR_IM = fragShell(CELL.rIM, MAT_MANG);
+for (const f of FR_OUT) f.mesh.userData.part = 'thanh';
+for (const f of FR_PG) f.mesh.userData.part = 'thanh';
+for (const f of FR_IM) f.mesh.userData.part = 'mang';
+
+const MAT_CYTO = tra(CCOL.cyto, 0.16, {roughness: 0.9});
+const cyto = new THREE.Mesh(new THREE.CapsuleGeometry(CELL.rCy, CELL.len, 10, 36).rotateZ(Math.PI / 2), MAT_CYTO);
+cyto.renderOrder = -1;
+cellG.add(cyto);
+
+// ---------------------------------------------------------------- điểm ngẫu nhiên
+function inCyto(rmax = 2.9, xmax = 7.0, avoid = true) {
+  for (let tries = 0; tries < 60; tries++) {
+    const x = (RC() * 2 - 1) * xmax;
+    const a = RC() * TAU;
+    const rr = rmax * Math.sqrt(RC());
+    const p = new V3(x, rr * Math.cos(a), rr * Math.sin(a));
+    // chừa chỗ trống trước điểm lắp ráp minh họa để camera nhìn rõ
+    if (avoid && p.x > -7 && p.x < -1.6 && p.y > -1.3 && p.y < 2.9 && p.z > -0.2) continue;
+    return p;
+  }
+  return new V3(RC() * 4, -1.5, -1);
+}
+function onCapsule(r, rr) {
+  if (rr() < 0.62) {
+    const x = -CELL.len / 2 + rr() * CELL.len;
+    const a = rr() * TAU;
+    const n = new V3(0, Math.cos(a), Math.sin(a));
+    return {p: new V3(x, n.y * r, n.z * r), n};
+  }
+  const n = randUnit(rr);
+  const s = rr() < 0.5 ? -1 : 1;
+  n.x = Math.abs(n.x) * s;
+  return {p: new V3(s * CELL.len / 2 + n.x * r, n.y * r, n.z * r), n};
+}
+
+// ---------------------------------------------------------------- thụ thể bề mặt (LPS, OmpC)
+const REC = (() => {
+  const list = [];
+  const rr = rng(77);
+  for (let i = 0; i < 420; i++) list.push(onCapsule(CELL.R, rr));
+  // các thụ thể đúng chỗ 6 sợi đuôi của phage chính đặt chân
+  for (let k = 0; k < 6; k++) {
+    const a = (k * TAU) / 6 + TAU / 12;
+    const z = Math.sin(a) * 1.4;
+    const n = new V3(0, Math.sqrt(16 - z * z) / 4, z / 4);
+    list.push({p: new V3(SITE.x + Math.cos(a) * 1.4, n.y * CELL.R, z), n, site: true});
+  }
+  const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.04, 8, 6), std(CCOL.thuthe, {roughness: 0.6}), list.length);
+  im.frustumCulled = false;
+  const q = new THREE.Quaternion();
+  list.forEach((o, i) => {
+    q.setFromUnitVectors(UP, o.n);
+    _m4.compose(o.p.clone().addScaledVector(o.n, 0.03), q, new V3(1, 1.6, 1));
+    im.setMatrixAt(i, _m4);
+  });
+  im.userData.part = 'thuthe';
+  cellG.add(im);
+  return {im, list};
+})();
+
+// ---------------------------------------------------------------- DNA vi khuẩn (vùng nhân) – chia mảnh để enzyme phage cắt
+const NUC_K = 30;
+const NUC = (() => {
+  const pts = [];
+  const N = NUC_K * 30 + 1;
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1);
+    pts.push(new V3(6.0 * Math.sin(TAU * t + 0.3) + 0.6 * Math.sin(TAU * t * 13), 1.9 * Math.sin(TAU * t * 7.3 + 1.1) * Math.cos(TAU * t * 2.1) - 0.3, 1.9 * Math.sin(TAU * t * 5.7 + 0.4) - 0.2));
+  }
+  const mat = std(CCOL.dnavk, {roughness: 0.5});
+  const pieces = [];
+  const order = [...Array(NUC_K).keys()];
+  const rr = rng(99);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rr() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  for (let k = 0; k < NUC_K; k++) {
+    const sub = pts.slice(k * 30, k * 30 + 31);
+    const c = sub.reduce((a, p) => a.add(p), new V3()).multiplyScalar(1 / sub.length);
+    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sub.map((p) => p.clone().sub(c))), 70, 0.07, 6);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.copy(c);
+    mesh.userData.part = 'dnavk';
+    cellG.add(mesh);
+    const rank = order.indexOf(k);
+    pieces.push({mesh, c, rank, tau: 39.5 + (7.5 * rank) / NUC_K, drift: randUnit(rr).multiplyScalar(0.6), axis: randUnit(rr), mid: sub[15].clone()});
+  }
+  const byRank = [...pieces].sort((a, b) => a.rank - b.rank);
+  return {pieces, byRank, mat};
+})();
+
+// ---------------------------------------------------------------- DNA phage đã bơm vào (bản gốc) – mọc dần theo tiến độ bơm
+const STRAND_SEGS = 420;
+const STRAND_C = new V3(1.5, 2.55, 0.9);
+const STRAND = (() => {
+  const pts = [];
+  const N = 120;
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1);
+    if (t < 0.16) {
+      const u = t / 0.16;
+      pts.push(new V3(SITE.x, lerp(3.62, 3.0, u), lerp(0, 0.12, u)));
+    } else {
+      const u = (t - 0.16) / 0.84;
+      const a = u * TAU * 2.3 + 1.2;
+      const rad = 0.62 + 0.18 * Math.sin(u * TAU * 3.1);
+      pts.push(new V3(STRAND_C.x + rad * Math.cos(a) * 1.1 + (1 - u) * 0.4, STRAND_C.y + rad * Math.sin(a) * 0.55 + 0.12 * Math.sin(u * TAU * 5), STRAND_C.z + rad * Math.sin(a) * 0.8 - (1 - u) * 0.6));
+    }
+  }
+  const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), STRAND_SEGS, 0.036, 6);
+  const mesh = new THREE.Mesh(geo, std(PCOL.dna, {roughness: 0.5}));
+  mesh.userData.part = 'dna';
+  cellG.add(mesh);
+  return {mesh, geo, pts};
+})();
+
+// dòng DNA chảy trong ống lõi lúc bơm
+const FLOW_N = 14;
+const FLOW = new THREE.InstancedMesh(new THREE.SphereGeometry(0.03, 8, 6), std(PCOL.dna, {emissive: '#e07384', emissiveIntensity: 0.4}), FLOW_N);
+FLOW.frustumCulled = false;
+cellG.add(FLOW);
+
+// ---------------------------------------------------------------- ribosome (2 tiểu phần)
+const NR = 230;
+const RIBO = (() => {
+  const big = colorGeo(new THREE.SphereGeometry(0.11, 10, 8).scale(1.15, 0.9, 1), CCOL.ribo);
+  const small = colorGeo(new THREE.SphereGeometry(0.075, 8, 6).scale(1.2, 0.8, 1).translate(0, 0.1, 0), CCOL.riboS);
+  const geo = mergeGeometries([big, small]);
+  const mat = std('#ffffff', {vertexColors: true, roughness: 0.6});
+  const im = new THREE.InstancedMesh(geo, mat, NR);
+  im.frustumCulled = false;
+  im.userData.part = 'ribo';
+  const pos = [];
+  const rot = [];
+  for (let i = 0; i < NR; i++) {
+    pos.push(inCyto(3.2, 7.4));
+    rot.push(new THREE.Quaternion().setFromUnitVectors(UP, randUnit(RC)));
+    im.setColorAt(i, new THREE.Color(1, 1, 1));
+  }
+  // vài ribosome gần DNA phage làm việc trước (gen sớm)
+  const near = pos.map((p, i) => [p.distanceTo(STRAND_C), i]).sort((a, b) => a[0] - b[0]).slice(0, 8).map((x) => x[1]);
+  cellG.add(im);
+  return {im, pos, rot, near: new Set(near), mat};
+})();
+
+// ---------------------------------------------------------------- enzyme cắt DNA (nuclease) của phage
+const NE = 15;
+const ENZ = (() => {
+  const geo = new THREE.SphereGeometry(0.17, 18, 12, 0.6, TAU - 1.2);
+  const mat = std(CCOL.enzyme, {side: THREE.DoubleSide, roughness: 0.5});
+  const im = new THREE.InstancedMesh(geo, mat, NE);
+  im.frustumCulled = false;
+  im.userData.part = 'enzyme';
+  const spawn = [];
+  const rr = rng(5);
+  for (let e = 0; e < NE; e++) spawn.push(STRAND_C.clone().add(randUnit(rr).multiplyScalar(0.7)));
+  cellG.add(im);
+  return {im, spawn, mat};
+})();
+
+// ---------------------------------------------------------------- nucleotide (từ DNA vi khuẩn bị phân hủy)
+const NN = 300;
+const NUCL = (() => {
+  const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.045, 6, 4), std(CCOL.nucleotit), NN);
+  im.frustumCulled = false;
+  im.userData.part = 'nucleotit';
+  const rr = rng(8);
+  const list = [];
+  for (let i = 0; i < NN; i++) list.push({k: i % NUC_K, dir: randUnit(rr), dl: 0.25 + rr() * 0.9, b: rr() * 1.4, ph: rr() * TAU});
+  cellG.add(im);
+  return {im, list, mat: im.material};
+})();
+
+// ---------------------------------------------------------------- bản sao DNA phage
+const NC = 111; // chỉ số 0 = bản gốc (STRAND); 1..110 = bản sao
+const COPY = (() => {
+  const pts = [];
+  for (let i = 0; i < 40; i++) {
+    const a = (i / 40) * TAU;
+    pts.push(new V3(0.42 * Math.cos(a) + 0.08 * Math.sin(3 * a), 0.12 * Math.sin(2 * a + 0.5), 0.3 * Math.sin(a) + 0.07 * Math.cos(4 * a)));
+  }
+  const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 90, 0.032, 5, true);
+  const im = new THREE.InstancedMesh(geo, std(PCOL.dna, {roughness: 0.5}), NC);
+  im.frustumCulled = false;
+  im.userData.part = 'dnacopy';
+  const pos = [STRAND_C.clone()];
+  const rot = [new THREE.Quaternion()];
+  const birth = [0];
+  for (let i = 1; i < NC; i++) {
+    pos.push(inCyto(2.7, 6.8));
+    rot.push(new THREE.Quaternion().setFromUnitVectors(UP, randUnit(RC)));
+    // nhân bản theo cấp số nhân: 40 bản sau 10 phút đầu, rồi tăng đều tới 110
+    birth.push(i <= 40 ? 52 + 10 * Math.pow(i / 40, 1 / 1.5) : 62 + 22 * ((i - 40) / 70));
+  }
+  // bản sao 1 nằm ngay cạnh điểm lắp ráp minh họa
+  pos[1].copy(FEAT).add(new V3(1.0, -0.25, 0.1));
+  for (let i = 0; i < NC; i++) im.setMatrixAt(i, HIDE_M);
+  cellG.add(im);
+  return {im, pos, rot, birth, parent: (i) => Math.floor((i - 1) / 2), mat: im.material};
+})();
+
+// ---------------------------------------------------------------- lịch lắp ráp phage mới
+const PROGS = (() => {
+  const list = [];
+  const rr = rng(31);
+  for (let j = 0; j < PROG_N; j++) {
+    const c = j + 1;
+    const alpha = j === 0 ? 85 : Math.min(91.5, Math.max(COPY.birth[c] + 3.5, 74 + 17.5 * (j / (PROG_N - 1))));
+    const q = new THREE.Quaternion().setFromUnitVectors(UP, randUnit(rr));
+    list.push({j, c, alpha, pos: COPY.pos[c].clone(), q, out: new V3(), spin: randUnit(rr), sp: 0.7 + rr() * 0.6, ph: rr() * TAU});
+  }
+  for (const P of list) {
+    const b = P.pos;
+    P.out.set(b.x * 0.45, b.y, b.z).normalize();
+    P.out.x += (rr() - 0.5) * 0.5;
+    P.out.y += (rr() - 0.5) * 0.4;
+    P.out.normalize();
+  }
+  return list;
+})();
+cellG.add(PROG.group);
+
+// ---------------------------------------------------------------- protein phage (do ribosome vi khuẩn tạo ra)
+const NP = 260;
+const PROT = (() => {
+  const im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.075, 0), std(CCOL.protein, {flatShading: true}), NP);
+  im.frustumCulled = false;
+  im.userData.part = 'protein';
+  const rr = rng(13);
+  const list = [];
+  for (let i = 0; i < NP; i++) {
+    const j = i % PROG_N;
+    let beta = 48.5 + 37 * Math.pow(i / NP, 0.8);
+    const use = PROGS[j].alpha - 2.6;
+    list.push({ri: (i * 7) % NR, beta, j, use: beta < use - 0.5 ? use : null, dir: randUnit(rr), ph: rr() * TAU});
+  }
+  cellG.add(im);
+  return {im, list, mat: im.material};
+})();
+
+// ---------------------------------------------------------------- holin & lysozyme (bước 5)
+const NL = 70;
+const LYS = (() => {
+  const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 8, 6), std(CCOL.lysis, {emissive: '#e0b04a', emissiveIntensity: 0.25}), NL);
+  im.frustumCulled = false;
+  im.userData.part = 'lysis';
+  const rr = rng(21);
+  const list = [];
+  for (let i = 0; i < NL; i++) {
+    const s = onCapsule(CELL.rIM - 0.08, rr);
+    list.push({ri: (i * 3 + 1) % NR, born: 86 + (6 * i) / NL, go: 92 + (3 * i) / NL, tgt: s.p, n: s.n, ph: rr() * TAU});
+  }
+  cellG.add(im);
+  return {im, list, mat: im.material};
+})();
+
+// ---------------------------------------------------------------- vi khuẩn khác ở xa (cuối phim)
+const FAR = (() => {
+  const g = new THREE.Group();
+  const mat = ghostMat(CCOL.thanh, 0.9);
+  const fill = tra(CCOL.cyto, 0.22);
+  for (const [x, y, z, ry] of [[-34, 5, -26, 0.5], [32, -6, -22, -0.4], [6, 16, -40, 1.2]]) {
+    const geo = new THREE.CapsuleGeometry(4, 12, 8, 28).rotateZ(Math.PI / 2);
+    const m1 = new THREE.Mesh(geo, mat);
+    const m2 = new THREE.Mesh(geo, fill);
+    m2.scale.setScalar(0.94);
+    const gg = new THREE.Group();
+    gg.add(m2, m1);
+    gg.position.set(x, y, z);
+    gg.rotation.y = ry;
+    g.add(gg);
+  }
+  scene.add(g);
+  return {g, mat, fill};
+})();
+
+// ================================================================== kịch bản: 5 bước, thời gian T tính bằng giây
+const STEPS = [
+  {ten: 'Bám dính', t0: 0, t1: 18, phut: 'trước khi nhiễm · vài giây'},
+  {ten: 'Bơm DNA', t0: 18, t1: 34, phut: '0 – 2 phút sau khi bám'},
+  {ten: 'Chiếm đoạt tế bào', t0: 34, t1: 62, phut: '2 – 12 phút'},
+  {ten: 'Lắp ráp', t0: 62, t1: 92, phut: '12 – 22 phút'},
+  {ten: 'Vỡ tế bào', t0: 92, t1: 112, phut: '22 – 25 phút'},
+];
+const TOTAL = 112;
+const TB = 100; // thời điểm tế bào vỡ
+const MIN_K = [[0, -1], [18, 0], [34, 2], [62, 12], [92, 22], [100, 24.5], [112, 25.5]];
+function minuteAt(T) {
+  for (let i = 1; i < MIN_K.length; i++) if (T <= MIN_K[i][0]) return lerp(MIN_K[i - 1][1], MIN_K[i][1], seg(T, MIN_K[i - 1][0], MIN_K[i][0]));
+  return MIN_K[MIN_K.length - 1][1];
+}
+const stepAt = (T) => {
+  let s = 0;
+  for (let i = 0; i < STEPS.length; i++) if (T >= STEPS[i].t0 - 1e-6) s = i;
+  return s;
+};
+
+const CAPS = [
+  [0, 'Thể thực khuẩn (phage) là virus chỉ lây nhiễm vi khuẩn. Nó không tự bơi được, chỉ trôi theo dòng nước cho tới khi chạm vào tế bào.'],
+  [5, 'Các sợi đuôi dò tìm thụ thể đặc hiệu trên bề mặt vi khuẩn (phân tử LPS, protein OmpC).'],
+  [10, 'Mút sợi đuôi bám vào thụ thể – lúc này phage vẫn còn có thể bung ra.'],
+  [13.5, 'Tấm đáy áp sát màng, gai đuôi ngắn ghim chặt: phage đã bám dính, không thể tách rời.'],
+  [18, 'Tấm đáy đổi hình dạng và phát tín hiệu cho bao đuôi co lại.'],
+  [20, 'Bao đuôi co ngắn còn chưa tới một nửa, đẩy ống lõi xuyên qua vỏ tế bào như mũi kim tiêm.'],
+  [23, 'DNA của phage được bơm qua ống lõi, đi thẳng vào tế bào chất của vi khuẩn.'],
+  [30.5, 'Chỉ có DNA đi vào. Vỏ protein rỗng ở lại bên ngoài tế bào.'],
+  [34, 'Gen của phage được đọc ngay. Những enzyme đầu tiên của phage được tạo ra bằng ribosome của chính vi khuẩn.'],
+  [39, 'Enzyme của phage cắt DNA vi khuẩn thành từng mảnh – vi khuẩn mất "bản hướng dẫn" sống của mình.'],
+  [45, 'DNA vi khuẩn bị phân hủy thành nucleotide – nguyên liệu để phage dùng lại.'],
+  [48.5, 'Mọi ribosome của vi khuẩn bị chiếm đoạt: giờ chúng chỉ tạo protein của phage.'],
+  [53, 'DNA phage được nhân bản thành hàng chục, rồi hàng trăm bản sao từ chính nguyên liệu của vi khuẩn.'],
+  [62, 'Lắp ráp: vỏ đầu và đuôi được lắp ráp riêng rẽ từ các protein vừa tạo.'],
+  [70.5, 'Mô-tơ ở cổ đầu nhồi DNA vào vỏ đầu: sợi dài khoảng 56 µm nén vào chiếc đầu chỉ 0,1 µm.'],
+  [78, 'Đuôi gắn vào đầu đã chứa đầy DNA.'],
+  [82, 'Sợi đuôi gắn vào sau cùng – một phage mới đã hoàn chỉnh.'],
+  [85.5, 'Quá trình lặp lại hàng trăm lần, tế bào chất chật kín phage mới.'],
+  [92, 'Phage tạo protein holin đục lỗ màng sinh chất, để enzyme lysozyme tràn ra cắt thành tế bào.'],
+  [97.5, 'Thành tế bào yếu dần, không còn chịu nổi áp suất bên trong…'],
+  [100, 'Tế bào vỡ tung, giải phóng hàng chục đến hàng trăm phage mới (phage T4: khoảng 100–200).'],
+  [105, 'Mỗi phage mới lại tìm và lây nhiễm một vi khuẩn khác. Cả chu trình chỉ mất khoảng 25–30 phút.'],
+];
+const capAt = (T) => {
+  let c = CAPS[0][1];
+  for (const [t, s] of CAPS) if (T >= t) c = s;
+  return c;
+};
+
+// camera theo thời gian: các khóa nối nhau bằng easing
+const F = (x, y, z) => [FEAT.x + x, FEAT.y + y, FEAT.z + z];
+const CAMK = [
+  [0, [16, 10, 34], [0.5, 1.5, 0]],
+  [3, [16, 10, 34], [0.5, 1.5, 0]],
+  [8.5, [8.6, 7.6, 11], [2.7, 5.5, 0]],
+  [13, [5.4, 5.7, 8.4], [2.0, 4.85, 0]],
+  [18, [5.0, 5.5, 8.6], [2.0, 4.8, 0]],
+  [20, [2.9, 4.4, 10], [2.0, 3.95, 0]],
+  [31.5, [2.9, 4.4, 10], [2.0, 3.95, 0]],
+  [37, [1, 9, 31], [0, 0.6, 0]],
+  [40, [-0.5, 7, 23], [-0.3, 0.4, 0]],
+  [48, [-0.5, 7, 23], [-0.3, 0.4, 0]],
+  [52, [1, 9, 30], [0, 0.6, 0]],
+  [62, [1, 9, 30], [0, 0.6, 0]],
+  [65, F(1.6, 1.7, 8.6), F(-0.4, 0.62, 0)],
+  [84, F(2.6, 2.0, 8.2), F(-0.4, 0.62, 0)],
+  [89, [2, 9, 30], [0, 0.6, 0]],
+  [92, [0, 8, 28], [0, 0.5, 0]],
+  [98, [-1, 6, 24], [0, 0.4, 0]],
+  [100, [-1, 6, 24], [0, 0.4, 0]],
+  [104.5, [0, 11, 50], [0, 0.5, 0]],
+  [112, [8, 14, 56], [0, 0.5, 0]],
+];
+const _cp = new V3();
+const _cq = new V3();
+function camAt(T) {
+  let i = 0;
+  while (i < CAMK.length - 1 && T > CAMK[i + 1][0]) i++;
+  const a = CAMK[i];
+  const b = CAMK[Math.min(i + 1, CAMK.length - 1)];
+  const k = a === b ? 0 : eseg(T, a[0], b[0]);
+  _cp.set(lerp(a[1][0], b[1][0], k), lerp(a[1][1], b[1][1], k), lerp(a[1][2], b[1][2], k));
+  _cq.set(lerp(a[2][0], b[2][0], k), lerp(a[2][1], b[2][1], k), lerp(a[2][2], b[2][2], k));
+  return {p: _cp, q: _cq};
+}
+
+// ================================================================== dữ liệu bộ phận (giao diện sinh ra từ đây)
+const PARTS = [
+  {id: 'dau', ten: 'Đầu', nhom: 'Thể thực khuẩn (phage)', mau: PCOL.dau,
+    chucNang: 'Khoang chứa và bảo vệ bộ gen (DNA) của phage. Ở cổ đầu có một "cổng" – lối DNA đi vào khi lắp ráp và đi ra khi bơm vào vi khuẩn.',
+    coChe: 'Đầu có dạng khối 20 mặt kéo dài. DNA bị nén chặt bên trong tới áp suất hàng chục atm, sẵn sàng phóng ra khi cổng mở.',
+    soLieu: {'Kích thước': 'khoảng 120 × 86 nm', 'Hình dạng': 'khối 20 mặt kéo dài', 'Cổng ở cổ đầu': 'protein gp20'}},
+  {id: 'vo', ten: 'Vỏ protein (capsid)', nhom: 'Thể thực khuẩn (phage)', mau: PCOL.vo,
+    chucNang: 'Lớp áo bằng protein bao quanh DNA, che chở bộ gen khỏi enzyme và tác nhân bên ngoài.',
+    coChe: 'Ghép từ hàng trăm đơn vị protein (capsome) giống nhau, tự lắp ráp theo trật tự hình học. Vỏ không vào tế bào: sau khi bơm DNA, nó ở lại bên ngoài như một chiếc vỏ rỗng.',
+    soLieu: {'Protein chính': 'gp23, khoảng 960 bản', 'Đỉnh ngũ giác': 'gp24', 'Thành phần': 'chỉ có protein'}},
+  {id: 'dna', ten: 'DNA của phage', nhom: 'Thể thực khuẩn (phage)', mau: PCOL.dna,
+    chucNang: 'Bộ gen – bản hướng dẫn để tạo ra phage mới. Đây là phần duy nhất đi vào bên trong vi khuẩn.',
+    coChe: 'Phân tử DNA sợi kép dài khoảng 56 µm cuộn chặt trong chiếc đầu chỉ 0,1 µm. Vào tế bào, gen của phage ra lệnh cho bộ máy của vi khuẩn làm việc cho virus.',
+    soLieu: {'Loại': 'DNA sợi kép', 'Độ dài': '≈ 169 nghìn cặp base', 'Số gen': 'gần 300'}},
+  {id: 'duoi', ten: 'Đuôi (bao đuôi co rút)', nhom: 'Thể thực khuẩn (phage)', mau: PCOL.duoi,
+    chucNang: 'Bộ máy "tiêm": bao đuôi co lại để đẩy ống lõi xuyên qua vỏ vi khuẩn.',
+    coChe: 'Gồm các vòng protein xếp xoắn quanh ống lõi. Khi tấm đáy bám chặt, bao đuôi co ngắn còn chưa tới một nửa và phình to ra, kéo đầu xuống và đâm ống lõi qua thành tế bào.',
+    soLieu: {'Dài khi duỗi': 'khoảng 98 nm', 'Dài khi co': 'khoảng 42 nm', 'Cấu tạo': '23 vòng × 6 protein gp18'}},
+  {id: 'loi', ten: 'Ống lõi đuôi', nhom: 'Thể thực khuẩn (phage)', mau: PCOL.loi,
+    chucNang: 'Ống rỗng như kim tiêm, dẫn DNA từ đầu vào bên trong tế bào vi khuẩn.',
+    coChe: 'Nằm trong bao đuôi và gắn với đầu. Khi bao đuôi co, ống lõi bị đẩy qua tấm đáy, xuyên thủng màng ngoài, thành tế bào và tới màng sinh chất.',
+    soLieu: {'Đường kính ngoài': 'khoảng 9 nm', 'Lòng ống': 'khoảng 4 nm', 'Protein': 'gp19'}},
+  {id: 'tamday', ten: 'Tấm đáy', nhom: 'Thể thực khuẩn (phage)', mau: PCOL.tamday,
+    chucNang: 'Trung tâm điều khiển ở cuối đuôi: nhận tín hiệu khi các sợi đuôi đã bám, rồi kích hoạt bao đuôi co lại.',
+    coChe: 'Hình lục giác, chuyển sang hình ngôi sao khi bám. Các gai đuôi ngắn bung ra ghim chặt vào bề mặt; enzyme ở mũi đuôi đục một lỗ nhỏ trên thành tế bào.',
+    soLieu: {'Hình dạng': 'lục giác, rộng ~52 nm', 'Gai đuôi ngắn': '6 (gp12)', 'Enzyme đục thành': 'gp5'}},
+  {id: 'soi', ten: 'Sợi đuôi', nhom: 'Thể thực khuẩn (phage)', mau: PCOL.soi,
+    chucNang: 'Như những chiếc chân dò đường: nhận ra đúng loài vi khuẩn nhờ bám vào thụ thể đặc hiệu trên bề mặt.',
+    coChe: 'Mỗi sợi gập ở "đầu gối"; mút sợi nhận biết LPS hoặc protein OmpC. Khi đủ vài sợi cùng bám, tấm đáy mới được kích hoạt.',
+    soLieu: {'Số sợi dài': '6', 'Chiều dài': 'khoảng 145 nm', 'Thụ thể': 'LPS, OmpC'}},
+  // ---- trong vi khuẩn
+  {id: 'thanh', ten: 'Vỏ tế bào vi khuẩn', ngan: 'Thành tế bào', nhom: 'Vi khuẩn E. coli', mau: CCOL.thanh,
+    chucNang: 'Gồm màng ngoài và lớp thành peptidoglycan cứng: giữ hình dạng tế bào và chống vỡ do áp suất bên trong.',
+    coChe: 'Ở bước cuối, enzyme lysozyme của phage cắt các liên kết peptidoglycan. Thành yếu đi, tế bào vỡ tung.',
+    soLieu: {'Cấu tạo': 'màng ngoài + peptidoglycan', 'Độ dày cả vỏ': 'khoảng 30–40 nm', 'Tế bào': 'dài ~2 µm, rộng ~0,8 µm'}},
+  {id: 'mang', ten: 'Màng sinh chất', nhom: 'Vi khuẩn E. coli', mau: CCOL.mang,
+    chucNang: 'Màng lipid kép bao lấy tế bào chất, kiểm soát chất ra vào và tạo năng lượng cho tế bào.',
+    coChe: 'Đến lúc cuối, protein holin của phage đục lỗ màng, mở đường cho lysozyme ra tới thành tế bào.',
+    soLieu: {'Cấu tạo': 'lớp kép phospholipid + protein', 'Độ dày': 'khoảng 7–8 nm'}},
+  {id: 'thuthe', ten: 'Thụ thể bề mặt', ngan: 'Thụ thể', nhom: 'Vi khuẩn E. coli', mau: CCOL.thuthe,
+    chucNang: 'Phân tử LPS và protein OmpC trên màng ngoài, vốn dùng cho việc sống của vi khuẩn.',
+    coChe: 'Phage lợi dụng chúng như "ổ khóa": mút sợi đuôi chỉ khớp với đúng loại thụ thể này, nên mỗi loại phage chỉ tấn công vài loài vi khuẩn.',
+    soLieu: {'Ví dụ': 'LPS, porin OmpC'}},
+  {id: 'dnavk', ten: 'DNA vi khuẩn (nhiễm sắc thể)', ngan: 'DNA vi khuẩn', nhom: 'Vi khuẩn E. coli', mau: CCOL.dnavk,
+    chucNang: 'Chứa khoảng 4.300 gen điều khiển mọi hoạt động sống của vi khuẩn.',
+    coChe: 'Bị enzyme của phage cắt nhỏ chỉ vài phút sau khi nhiễm → vi khuẩn mất quyền điều khiển chính mình.',
+    soLieu: {'Kích thước': '4,6 triệu cặp base', 'Duỗi thẳng dài': 'khoảng 1,5 mm', 'Dạng': 'vòng, cuộn trong vùng nhân'}},
+  {id: 'ribo', ten: 'Ribosome', nhom: 'Vi khuẩn E. coli', mau: CCOL.ribo,
+    chucNang: 'Bộ máy dịch mã, đọc thông tin di truyền để tạo protein.',
+    coChe: 'Phage không có ribosome. Nó chiếm ribosome của vi khuẩn để sản xuất protein virus: vỏ đầu, đuôi, sợi đuôi, enzyme.',
+    soLieu: {'Số lượng': 'hàng chục nghìn / tế bào', 'Kích thước': 'khoảng 20 nm'}},
+  {id: 'enzyme', ten: 'Enzyme cắt DNA của phage', ngan: 'Enzyme phage', nhom: 'Do phage tạo ra', mau: CCOL.enzyme,
+    chucNang: 'Cắt DNA vi khuẩn thành mảnh nhỏ, giải phóng nucleotide làm nguyên liệu cho phage.',
+    coChe: 'DNA của phage T4 mang base đã biến đổi (HMC gắn đường) nên không bị chính các enzyme này cắt.',
+    soLieu: {'Loại': 'nuclease (endo & exo)', 'Thời điểm': '~3–6 phút sau nhiễm'}},
+  {id: 'nucleotit', ten: 'Nucleotide', nhom: 'Nguyên liệu', mau: CCOL.nucleotit,
+    chucNang: 'Đơn vị cấu tạo của DNA. Ở đây chúng đến từ DNA vi khuẩn vừa bị cắt nhỏ.',
+    coChe: 'Phage dùng lại các nucleotide này để nhân bản DNA của chính nó.',
+    soLieu: {'Nguồn': 'DNA vi khuẩn bị phân hủy'}},
+  {id: 'protein', ten: 'Protein phage', nhom: 'Do phage tạo ra', mau: CCOL.protein,
+    chucNang: 'Protein vỏ đầu, đuôi, sợi đuôi và enzyme – do ribosome vi khuẩn tạo theo gen của phage.',
+    coChe: 'Chúng tự lắp ráp với nhau thành vỏ đầu và đuôi mới.',
+    soLieu: {'Nơi tạo': 'ribosome của vi khuẩn'}},
+  {id: 'dnacopy', ten: 'Bản sao DNA phage', nhom: 'Do phage tạo ra', mau: PCOL.dna,
+    chucNang: 'Mỗi bản sao sẽ được nhồi vào một vỏ đầu mới.',
+    coChe: 'Được nhân bản hàng trăm lần bằng enzyme của phage, từ nucleotide của DNA vi khuẩn.',
+    soLieu: {'Số bản': 'hàng trăm / tế bào'}},
+  {id: 'lysis', ten: 'Holin & lysozyme', nhom: 'Do phage tạo ra', mau: CCOL.lysis,
+    chucNang: 'Cặp protein "phá cửa": holin đục lỗ màng sinh chất, lysozyme cắt thành tế bào.',
+    coChe: 'Holin tích tụ trong màng như một chiếc đồng hồ hẹn giờ; đến lúc, màng thủng và lysozyme tràn ra phá thành peptidoglycan.',
+    soLieu: {'Holin': 'protein T', 'Lysozyme': 'protein e'}},
+  {id: 'phagemoi', ten: 'Phage thế hệ mới', ngan: 'Phage mới', nhom: 'Thể thực khuẩn (phage)', mau: PCOL.vo,
+    chucNang: 'Bản sao hoàn chỉnh của phage ban đầu, sẵn sàng lây nhiễm vi khuẩn khác.',
+    coChe: 'Mỗi tế bào bị nhiễm giải phóng khoảng 100–200 phage T4 sau 25–30 phút.',
+    soLieu: {'Số lượng / tế bào': 'khoảng 100–200', 'Thời gian một chu trình': 'khoảng 25–30 phút'}},
+];
+const PART = Object.fromEntries(PARTS.map((p) => [p.id, p]));
+const PHAGE_PARTS = PARTS.filter((p) => PHAGE_IDS.has(p.id));
+const CELL_CHIPS = ['thanh', 'mang', 'thuthe', 'dnavk', 'ribo', 'enzyme', 'protein', 'dnacopy', 'lysis', 'phagemoi'].map((id) => PART[id]);
+
+const STEP_INFO = [
+  {mo: 'Phage va chạm ngẫu nhiên với vi khuẩn. Sáu sợi đuôi dò tìm và bám vào thụ thể đặc hiệu, rồi tấm đáy áp sát và ghim chặt vào bề mặt.',
+    hai: 'Chưa gây hại trực tiếp, nhưng phage đã "khóa" vào tế bào bằng chính các thụ thể của vi khuẩn.'},
+  {mo: 'Bao đuôi co lại như lò xo, đẩy ống lõi xuyên qua vỏ tế bào. DNA phage được bơm vào trong, vỏ protein rỗng ở lại bên ngoài.',
+    hai: 'Vỏ tế bào bị đục thủng một lỗ nhỏ; một bộ gen lạ đã lọt vào trong tế bào.'},
+  {mo: 'Enzyme phage cắt nhỏ DNA vi khuẩn. Ribosome của vi khuẩn bị dùng để tạo protein phage, còn DNA phage được nhân bản thành nhiều bản sao.',
+    hai: 'Vi khuẩn mất bộ gen, ngừng tạo protein cho chính mình; năng lượng và nguyên liệu bị dồn hết cho phage.'},
+  {mo: 'Vỏ đầu, đuôi và DNA được tạo riêng. DNA được nhồi vào vỏ đầu, đuôi gắn vào đầu, sợi đuôi gắn sau cùng.',
+    hai: 'Tế bào chất chật kín phage mới; vi khuẩn kiệt quệ, không thể phân chia.'},
+  {mo: 'Holin đục lỗ màng sinh chất, lysozyme cắt thành tế bào. Tế bào vỡ, giải phóng hàng chục đến hàng trăm phage mới.',
+    hai: 'Tế bào bị phá vỡ và chết. Phage mới lan sang tấn công các vi khuẩn xung quanh.'},
+];
+
+// ================================================================== trạng thái
+const S = {
+  T: 0, playing: true, speed: 1,
+  tour: true, // true: chạy liền kịch bản; false: lặp bước đang chọn
+  loop: 0, sel: null, inspect: false, sepT: 0, sep: 0,
+  show: {label: true, xray: false},
+  panels: {top: true, left: true, right: true, bot: true, cap: true},
+  camUser: false, camMode: null, lastInput: performance.now(),
+};
+
+// ================================================================== giao diện
+const ui = document.createElement('div');
+ui.className = 'ui';
+app.appendChild(ui);
+const svgNS = 'http://www.w3.org/2000/svg';
+const lead = document.createElementNS(svgNS, 'svg');
+lead.id = 'lead';
+lead.setAttribute('viewBox', `0 0 ${W} ${H}`);
+ui.appendChild(lead);
+const labLayer = document.createElement('div');
+labLayer.className = 'ui';
+ui.appendChild(labLayer);
+const el = (html) => {
+  const t = document.createElement('template');
+  t.innerHTML = html.trim();
+  return t.content.firstChild;
+};
+const top = el(`<div id="top" class="pan"><div class="ttl"><h1>THỂ THỰC KHUẨN (PHAGE)</h1><p>xâm nhập và phá hủy vi khuẩn · <b>phage T4 – E. coli</b></p></div><div id="tabs">${STEPS.map((s, i) => `<button data-step="${i}" title="Bước ${i + 1}: ${s.ten} (phím ${i + 1})"><i>${i + 1}</i>${s.ten}</button>`).join('')}</div></div>`);
+const pt = el(`<div id="pt" title="Ẩn/hiện bảng (phím H: ẩn tất cả)"><button data-p="top">Trên</button><button data-p="left">Trái</button><button data-p="right">Phải</button><button data-p="bot">Dưới</button><button data-p="cap">Phụ đề</button><button data-p="all" title="Ẩn/hiện tất cả (H)">⛶</button></div>`);
+const left = el(`<div id="left" class="pan">
+<div class="hd">Bộ phận thể thực khuẩn</div>
+<div id="plist">${PHAGE_PARTS.map((p) => `<button data-sel="${p.id}"><i style="background:${p.mau}"></i>${p.ngan || p.ten.replace(/ \(.*\)/, '')}</button>`).join('')}</div>
+<div class="hd">Tách lớp phage</div>
+<div id="tdRow"><button class="btn pri" id="tdBtn">⇕ TÁCH LỚP</button><span id="tdVal">0%</span></div>
+<input type="range" id="tdSl" min="0" max="100" value="0">
+<div class="hd">Trong tế bào vi khuẩn</div>
+<div class="chips" id="clist">${CELL_CHIPS.map((p) => `<span class="chip on" data-sel="${p.id}"><i style="background:${p.mau}"></i>${p.ngan || p.ten}</span>`).join('')}</div>
+<div class="hd">Hiển thị</div>
+<div class="chips"><span class="chip" data-sh="label"><i style="background:#1F2937"></i>Nhãn tên</span><span class="chip" data-sh="xray"><i style="background:${CCOL.thanh}"></i>Xuyên thấu vỏ tế bào</span></div>
+<div class="hd">Camera</div>
+<div class="cams"><button class="btn" data-cam="script">⟳ Theo kịch bản</button><button class="btn" data-cam="wide">Toàn cảnh</button><button class="btn" data-cam="phage">Cận cảnh phage</button><button class="btn" data-cam="inside">Bên trong tế bào</button></div>
+<div class="keys"><b>1</b>–<b>5</b> bước · <b>Space</b> dừng/chạy · <b>T</b> kịch bản · <b>H</b> ẩn bảng · <b>X</b> xuyên thấu. Bấm vào bộ phận hoặc nhãn để xem chức năng.</div>
+</div>`);
+const right = el(`<div id="right" class="pan"></div>`);
+const right2 = el(`<div id="right2" class="pan"></div>`);
+const bot = el(`<div id="bot" class="pan">
+<div class="r1"><button class="btn" id="play" title="Dừng / chạy (Space)">❚❚</button><button class="btn st" id="stB" title="Bước trước (←)">⏮</button><button class="btn st" id="stF" title="Bước sau (→)">⏭</button>
+<span class="sep"></span><label>Tốc độ</label><input type="range" id="spd" min="1" max="30" value="10"><span id="spdV">1,0×</span>
+<span class="sep"></span><div class="lb2"><b>Diễn biến</b><span>theo phút sau khi nhiễm</span></div><canvas id="chart"></canvas></div>
+<div class="r2"><button class="btn" id="tourBtn">▶ Chạy kịch bản</button><span id="tt"></span><div id="prog"></div></div>
+</div>`);
+const cap = el(`<div id="cap"><span id="capT"></span></div>`);
+const note = el(`<div id="note">ⓘ Kích thước phage so với vi khuẩn gần đúng thực tế; ribosome, enzyme, protein được vẽ phóng to</div>`);
+ui.append(note, cap, top, left, right, right2, bot, pt);
+ui.appendChild(el('<div class="turn">Xoay ngang điện thoại để xem đầy đủ</div>'));
+const $ = (s) => ui.querySelector(s);
+const prog = $('#prog');
+prog.innerHTML = STEPS.map((s, i) => `<div class="sg" style="flex:${s.t1 - s.t0}" data-i="${i}"><i></i><span>${i + 1} · ${s.ten}</span></div>`).join('') + '<div class="ph"></div>';
+const progSegs = [...prog.querySelectorAll('.sg')];
+const progPh = prog.querySelector('.ph');
+
+// ---------------------------------------------------------------- nhãn 3D có đường chỉ
+const LB = new Map();
+const LINES = [];
+let labQ = [];
+const _pp = new V3();
+function lab(key, id, text, p3, dx = 0, dy = -30, big = false) {
+  labQ.push({key, id, text, p3: p3.clone ? p3.clone() : p3, dx, dy, big});
+}
+function project(v) {
+  _pp.copy(v).project(camera);
+  return {x: (_pp.x * 0.5 + 0.5) * W, y: (-_pp.y * 0.5 + 0.5) * H, ok: _pp.z < 1 && _pp.z > -1};
+}
+function lineEl(i) {
+  if (!LINES[i]) {
+    const g = document.createElementNS(svgNS, 'g');
+    const l = document.createElementNS(svgNS, 'line');
+    l.setAttribute('stroke', '#64748B');
+    l.setAttribute('stroke-width', '1.2');
+    const c = document.createElementNS(svgNS, 'circle');
+    c.setAttribute('r', '3');
+    c.setAttribute('fill', '#fff');
+    c.setAttribute('stroke', '#475569');
+    c.setAttribute('stroke-width', '1.4');
+    g.append(l, c);
+    lead.appendChild(g);
+    LINES[i] = {g, l, c};
+  }
+  return LINES[i];
+}
+const SAFE = {x0: 290, x1: W - 334, y0: 80, y1: H - 125};
+function flushLabels() {
+  const used = new Set();
+  const boxes = [];
+  let li = 0;
+  const items = [];
+  for (const q of labQ) {
+    const pr = project(q.p3);
+    // bỏ nhãn có điểm neo nằm ngoài vùng nhìn giữa các bảng
+    if (!pr.ok || pr.x < SAFE.x0 - 10 || pr.x > SAFE.x1 + 10 || pr.y < SAFE.y0 - 10 || pr.y > SAFE.y1 + 40) continue;
+    items.push({q, pr});
+  }
+  items.sort((a, b) => a.pr.y + a.q.dy - (b.pr.y + b.q.dy));
+  for (const {q, pr} of items) {
+    let d = LB.get(q.key);
+    if (!d) {
+      d = document.createElement('div');
+      d.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (d._id) userSelect(d._id, true);
+      });
+      labLayer.appendChild(d);
+      LB.set(q.key, d);
+    }
+    if (d._t !== q.text) (d.innerHTML = q.text), (d._t = q.text);
+    d._id = q.id;
+    const cls = 'lb' + (q.big ? ' big' : '') + (S.sel && q.id === S.sel ? ' sel' : '');
+    if (d.className !== cls) d.className = cls;
+    d.style.display = '';
+    if (d._tw !== cls + q.text) {
+      d._w = d.offsetWidth || q.text.length * 7.5 + 18;
+      d._h = d.offsetHeight || 24;
+      d._tw = cls + q.text;
+    }
+    const hh = d._h;
+    // hộp nhãn: canh theo hướng lệch
+    let x = pr.x + q.dx;
+    let y = pr.y + q.dy;
+    const ax = q.dx > 4 ? 0 : q.dx < -4 ? -1 : -0.5;
+    const ay = q.dx === 0 ? -1 : -0.5;
+    const box = () => ({l: x + ax * d._w, t: y + ay * hh, r: x + ax * d._w + d._w, b: y + ay * hh + hh});
+    let bx = box();
+    // giữ trong vùng giữa hai bảng
+    if (bx.l < SAFE.x0) x += SAFE.x0 - bx.l;
+    if (bx.r > SAFE.x1) x -= bx.r - SAFE.x1;
+    if (bx.t < SAFE.y0) y += SAFE.y0 - bx.t;
+    bx = box();
+    // tránh chồng nhãn
+    for (let tries = 0; tries < 8; tries++) {
+      const hit = boxes.find((o) => bx.l < o.r + 4 && bx.r > o.l - 4 && bx.t < o.b + 3 && bx.b > o.t - 3);
+      if (!hit) break;
+      y = hit.b + 3 - ay * hh;
+      bx = box();
+    }
+    boxes.push(bx);
+    d.style.transform = `translate(${bx.l.toFixed(1)}px,${bx.t.toFixed(1)}px)`;
+    // đường chỉ từ điểm neo tới mép nhãn
+    const L = lineEl(li++);
+    const ex = clamp(pr.x, bx.l, bx.r);
+    const ey = clamp(pr.y, bx.t, bx.b);
+    const show = Math.hypot(ex - pr.x, ey - pr.y) > 6;
+    L.g.style.display = show ? '' : 'none';
+    if (show) {
+      L.l.setAttribute('x1', pr.x.toFixed(1));
+      L.l.setAttribute('y1', pr.y.toFixed(1));
+      L.l.setAttribute('x2', ex.toFixed(1));
+      L.l.setAttribute('y2', ey.toFixed(1));
+      L.c.setAttribute('cx', pr.x.toFixed(1));
+      L.c.setAttribute('cy', pr.y.toFixed(1));
+      L.c.setAttribute('stroke', S.sel && q.id === S.sel ? '#e8590c' : '#475569');
+    }
+    used.add(q.key);
+  }
+  for (let i = li; i < LINES.length; i++) LINES[i].g.style.display = 'none';
+  for (const [k, d] of LB) if (!used.has(k) && d.style.display !== 'none') d.style.display = 'none';
+  labQ = [];
+}
+
+// ---------------------------------------------------------------- bảng phải
+let rightKey = '';
+function renderRight(force = false) {
+  const st = stepAt(S.T);
+  const key = (S.sel || '-') + '|' + st;
+  if (key === rightKey && !force) return;
+  rightKey = key;
+  if (S.sel && PART[S.sel]) {
+    const p = PART[S.sel];
+    const kv = Object.entries(p.soLieu).map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('');
+    const again = S.sel === 'vo' ? '<div class="note">Bấm vào đầu lần nữa để xem cả khối <b>Đầu</b>.</div>' : S.sel === 'dau' ? '<div class="note">Bấm vào đầu lần nữa để xem lớp <b>Vỏ protein</b>.</div>' : '';
+    right.innerHTML = `<div class="elh"><div class="sym" style="background:${p.mau}"></div><div><b>${p.ten}</b><span>${p.nhom}</span></div><button class="x" id="desel" title="Bỏ chọn (Esc)">✕</button></div>
+<div class="hd">Chức năng</div><p>${p.chucNang}</p>
+<div class="hd">Cơ chế</div><p>${p.coChe}</p>
+<div class="hd">Số liệu</div><div class="kv">${kv}</div>${again}`;
+    $('#desel').onclick = () => userSelect(null);
+  } else {
+    const s = STEPS[st];
+    const inf = STEP_INFO[st];
+    right.innerHTML = `<div class="elh"><div class="sym"><small>BƯỚC</small>${st + 1}</div><div><b>${s.ten}</b><span>${s.phut}</span></div></div>
+<div class="hd">Điều gì xảy ra</div><p>${inf.mo}</p>
+<div class="hd">Tác hại với tế bào</div><p class="harm">${inf.hai}</p>
+<div class="note">Bấm vào một bộ phận của phage (đầu, vỏ protein, DNA, đuôi, sợi đuôi…) hoặc vào nhãn để xem tên và chức năng.</div>`;
+  }
+}
+
+// số liệu trực tiếp – tính từ cùng một hàm thời gian với mô hình
+function liveAt(T) {
+  let deg = 0;
+  for (const p of NUC.pieces) deg += seg(T, p.tau, p.tau + 1.8);
+  const host = 100 * (1 - deg / NUC_K);
+  let born = 0;
+  for (let i = 1; i < NC; i++) if (T >= COPY.birth[i]) born++;
+  let done = 0;
+  for (const P of PROGS) if (T >= P.alpha) done++;
+  let prot = 0;
+  for (const p of PROT.list) if (T >= p.beta) prot++;
+  const ribo = T < 34.5 ? 0 : T < 48.5 ? lerp(0, 8 / NR, seg(T, 34.5, 36)) * 100 : lerp(8 / NR * 100, 100, seg(T, 48.5, 50.5));
+  let wall = 'Nguyên vẹn', wc = '#DCFCE7', wt = '#166534';
+  if (T >= 20.5) (wall = 'Bị đục 1 lỗ nhỏ'), (wc = '#FEF3C7'), (wt = '#92400E');
+  if (T >= 93) (wall = 'Đang bị phá'), (wc = '#FFEDD5'), (wt = '#9A3412');
+  if (T >= TB) (wall = 'Đã vỡ'), (wc = '#FEE2E2'), (wt = '#991B1B');
+  return {host, born, done, prot: (100 * prot) / NP, ribo, wall, wc, wt, min: minuteAt(T)};
+}
+let r2T = -1;
+function renderRight2() {
+  const L = liveAt(S.T);
+  const t = L.min < 0 ? 'chưa nhiễm' : `${nf(L.min, 1)} phút`;
+  const row = (name, v, txt, col) => `<div class="fbar"><span>${name}</span><div><i style="width:${clamp(v, 0, 100).toFixed(1)}%;background:${col}"></i></div><b>${txt}</b></div>`;
+  right2.innerHTML = `<div class="tag">Diễn biến trong tế bào<span>${t}</span></div>
+${row('DNA vi khuẩn còn', L.host, `${Math.round(L.host)}%`, CCOL.dnavk)}
+${row('Ribosome bị chiếm', L.ribo, `${Math.round(L.ribo)}%`, CCOL.protein)}
+${row('Bản sao DNA phage', (L.born / 110) * 100, `${L.born}`, PCOL.dna)}
+${row('Phage hoàn chỉnh', L.done, `${L.done}`, PCOL.dau)}
+<div class="stt"><span>Vỏ tế bào:</span><b style="background:${L.wc};color:${L.wt}">${L.wall}</b></div>`;
+}
+
+// ---------------------------------------------------------------- biểu đồ diễn biến (thanh dưới)
+const chart = $('#chart');
+const SERIES = (() => {
+  const arr = [];
+  for (let T = 18; T <= TOTAL + 1e-6; T += 0.5) {
+    const L = liveAt(T);
+    arr.push({m: L.min, host: L.host / 100, born: L.born / 110, done: L.done / PROG_N});
+  }
+  return arr;
+})();
+function drawChart() {
+  const r = chart.getBoundingClientRect();
+  const sc = r.width / chart.clientWidth || 1;
+  const cw = Math.max(50, chart.clientWidth);
+  const ch = chart.clientHeight;
+  const dpr = Math.min(2, (devicePixelRatio || 1) * sc);
+  if (chart.width !== Math.round(cw * dpr)) (chart.width = Math.round(cw * dpr)), (chart.height = Math.round(ch * dpr));
+  const g = chart.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, cw, ch);
+  g.fillStyle = '#F8FAFC';
+  g.fillRect(0, 0, cw, ch);
+  const X = (m) => 6 + ((cw - 12) * clamp(m, 0, 26)) / 26;
+  const Y = (v) => ch - 12 - v * (ch - 28);
+  g.font = '600 9px Segoe UI, sans-serif';
+  g.fillStyle = '#9CA3AF';
+  g.strokeStyle = '#E5E7EB';
+  g.lineWidth = 1;
+  for (const m of [0, 5, 10, 15, 20, 25]) {
+    g.beginPath();
+    g.moveTo(X(m), 4);
+    g.lineTo(X(m), ch - 11);
+    g.stroke();
+    g.fillText(m === 25 ? '25 phút' : String(m), X(m) + (m === 25 ? -34 : 2), ch - 2);
+  }
+  const line = (key, col) => {
+    g.strokeStyle = col;
+    g.lineWidth = 2;
+    g.beginPath();
+    SERIES.forEach((s, i) => (i ? g.lineTo(X(s.m), Y(s[key])) : g.moveTo(X(s.m), Y(s[key]))));
+    g.stroke();
+  };
+  line('host', CCOL.dnavk);
+  line('born', PCOL.dna);
+  line('done', PCOL.dau);
+  const m = minuteAt(S.T);
+  if (m >= 0) {
+    g.strokeStyle = '#2563EB';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(X(m), 2);
+    g.lineTo(X(m), ch - 10);
+    g.stroke();
+  }
+  g.font = '600 9.5px Segoe UI, sans-serif';
+  let lx = cw - 6;
+  for (const [t, c] of [['phage mới', PCOL.dau], ['DNA phage', PCOL.dna], ['DNA vi khuẩn', CCOL.dnavk]]) {
+    const w = g.measureText(t).width;
+    lx -= w;
+    g.fillStyle = c;
+    g.fillText(t, lx, 11);
+    lx -= 10;
+  }
+}
+
+// ---------------------------------------------------------------- điều khiển
+function markInput() {
+  S.lastInput = performance.now();
+}
+function goStep(i, manual = true) {
+  i = clamp(i, 0, STEPS.length - 1);
+  S.T = STEPS[i].t0;
+  S.loop = i;
+  S.tour = !manual;
+  S.playing = true;
+  S.camUser = false;
+  S.camMode = null;
+  if (!S.sel || !PHAGE_IDS.has(S.sel)) S.inspect = S.sepT > 0.01;
+  controls.autoRotate = false;
+  markInput();
+  refreshUI();
+}
+function startTour() {
+  if (S.T >= TOTAL - 0.05) S.T = 0;
+  S.tour = true;
+  S.playing = true;
+  S.camUser = false;
+  S.camMode = null;
+  S.inspect = false;
+  S.sel = null;
+  S.sepT = 0;
+  controls.autoRotate = false;
+  refreshUI();
+}
+function toManual() {
+  if (S.tour) {
+    S.tour = false;
+    S.loop = stepAt(S.T);
+  }
+  markInput();
+}
+function userSelect(id, fromClick = false) {
+  toManual();
+  if (fromClick && id === 'vo' && S.sel === 'vo') id = 'dau';
+  else if (fromClick && id === 'vo' && S.sel === 'dau') id = 'vo';
+  S.sel = id;
+  if (id && PHAGE_IDS.has(id)) {
+    S.inspect = true;
+    S.camUser = false;
+    S.camMode = null;
+    controls.autoRotate = false;
+  } else {
+    S.inspect = S.sepT > 0.01;
+  }
+  refreshUI();
+}
+function setSep(v) {
+  toManual();
+  S.sepT = v;
+  if (v > 0.01) {
+    S.inspect = true;
+    S.camUser = false;
+    S.camMode = null;
+  } else if (!S.sel || !PHAGE_IDS.has(S.sel)) S.inspect = false;
+}
+
+function refreshUI() {
+  const st = stepAt(S.T);
+  top.querySelectorAll('[data-step]').forEach((b) => b.classList.toggle('on', +b.dataset.step === st));
+  left.querySelectorAll('[data-sel]').forEach((b) => b.classList.toggle(b.tagName === 'BUTTON' ? 'on' : 'sel', b.dataset.sel === S.sel));
+  left.querySelectorAll('[data-sh]').forEach((b) => b.classList.toggle('on', !!S.show[b.dataset.sh]));
+  left.querySelectorAll('[data-cam]').forEach((b) => {
+    const c = b.dataset.cam;
+    const on = c === 'script' ? !S.camUser && !S.camMode && !S.inspect : c === 'phage' ? S.inspect || S.camMode === 'phage' : S.camMode === c;
+    b.classList.toggle('on', on);
+  });
+  $('#tdBtn').classList.toggle('on', S.sepT > 0.5);
+  $('#tdVal').textContent = `${Math.round(S.sepT * 100)}%`;
+  $('#tdSl').value = Math.round(S.sepT * 100);
+  $('#play').textContent = S.playing ? '❚❚' : '▶';
+  $('#tourBtn').textContent = S.tour && S.playing ? '■ Dừng kịch bản' : '▶ Chạy kịch bản';
+  $('#tourBtn').classList.toggle('pri', !(S.tour && S.playing));
+  for (const p in S.panels) {
+    const e = p === 'cap' ? cap : p === 'top' ? top : p === 'left' ? left : p === 'bot' ? bot : null;
+    if (e) e.classList.toggle('hid', !S.panels[p]);
+  }
+  right.classList.toggle('hid', !S.panels.right);
+  right2.classList.toggle('hid', !S.panels.right);
+  note.classList.toggle('off', !S.panels.top);
+  pt.querySelectorAll('[data-p]').forEach((b) => {
+    const k = b.dataset.p;
+    if (k !== 'all') b.classList.toggle('off', !S.panels[k]);
+  });
+  renderRight();
+}
+
+top.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-step]');
+  if (b) goStep(+b.dataset.step);
+});
+pt.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-p]');
+  if (!b) return;
+  const k = b.dataset.p;
+  if (k === 'all') {
+    const any = Object.values(S.panels).some((v) => v);
+    for (const p in S.panels) S.panels[p] = !any;
+  } else S.panels[k] = !S.panels[k];
+  refreshUI();
+});
+left.addEventListener('click', (e) => {
+  const t = e.target;
+  const sb = t.closest('[data-sel]');
+  if (sb) return userSelect(S.sel === sb.dataset.sel ? null : sb.dataset.sel);
+  const sh = t.closest('[data-sh]');
+  if (sh) {
+    S.show[sh.dataset.sh] = !S.show[sh.dataset.sh];
+    markInput();
+    return refreshUI();
+  }
+  const cb = t.closest('[data-cam]');
+  if (cb) {
+    const c = cb.dataset.cam;
+    controls.autoRotate = false;
+    if (c === 'script') {
+      S.camUser = false;
+      S.camMode = null;
+      S.inspect = false;
+    } else if (c === 'phage') {
+      S.camUser = false;
+      S.camMode = null;
+      S.inspect = true;
+      toManual();
+    } else {
+      S.camUser = false;
+      S.inspect = false;
+      S.camMode = c;
+      toManual();
+    }
+    return refreshUI();
+  }
+  if (t.closest('#tdBtn')) {
+    setSep(S.sepT > 0.5 ? 0 : 1);
+    refreshUI();
+  }
+});
+$('#tdSl').addEventListener('input', (e) => {
+  setSep(e.target.value / 100);
+  refreshUI();
+});
+$('#play').onclick = () => {
+  if (!S.playing && S.tour && S.T >= TOTAL - 0.05) S.T = 0;
+  S.playing = !S.playing;
+  markInput();
+  refreshUI();
+};
+$('#stB').onclick = () => goStep(stepAt(S.T) - (S.T - STEPS[stepAt(S.T)].t0 > 1.5 ? 0 : 1));
+$('#stF').onclick = () => goStep(stepAt(S.T) + 1);
+$('#spd').addEventListener('input', (e) => {
+  S.speed = e.target.value / 10;
+  $('#spdV').textContent = `${nf(S.speed, 1)}×`;
+  markInput();
+});
+$('#tourBtn').onclick = () => {
+  if (S.tour && S.playing) {
+    S.playing = false;
+    S.tour = false;
+    S.loop = stepAt(S.T);
+  } else startTour();
+  refreshUI();
+};
+prog.addEventListener('click', (e) => {
+  for (let i = 0; i < progSegs.length; i++) {
+    const g = progSegs[i].getBoundingClientRect();
+    if (e.clientX <= g.right + 1 || i === progSegs.length - 1) {
+      S.T = STEPS[i].t0 + clamp((e.clientX - g.left) / g.width, 0, 0.999) * (STEPS[i].t1 - STEPS[i].t0);
+      break;
+    }
+  }
+  S.tour = true;
+  S.playing = true;
+  S.camUser = false;
+  S.camMode = null;
+  refreshUI();
+});
+for (const b of ui.querySelectorAll('button')) b.addEventListener('mouseup', () => b.blur());
+addEventListener('keydown', (e) => {
+  if (e.target && e.target.tagName === 'INPUT' && e.key !== ' ') return;
+  const k = e.key;
+  if (k === ' ') {
+    e.preventDefault();
+    $('#play').onclick();
+    return;
+  } else if (k === 'ArrowLeft') $('#stB').onclick();
+  else if (k === 'ArrowRight') $('#stF').onclick();
+  else if (k >= '1' && k <= '5') goStep(+k - 1);
+  else if (k === 't' || k === 'T') startTour();
+  else if (k === 'h' || k === 'H') {
+    const any = Object.values(S.panels).some((v) => v);
+    for (const p in S.panels) S.panels[p] = !any;
+  } else if (k === 'l' || k === 'L') S.show.label = !S.show.label;
+  else if (k === 'x' || k === 'X') S.show.xray = !S.show.xray;
+  else if (k === 'Escape') return userSelect(null);
+  else return;
+  refreshUI();
+});
+
+// ================================================================== các phage trong cảnh
+const hero = buildPhage('hero'); // phage chính tấn công vi khuẩn
+const feat = buildPhage('feat'); // phage mới được lắp ráp minh họa ở bước 4
+const extras = [buildPhage('x1'), buildPhage('x2')]; // phage trôi xa ở bước 1
+scene.add(hero.root, feat.root, ...extras.map((x) => x.root));
+hero.ground = (xl, zl) => Math.sqrt(Math.max(0, 16 - (zl + hero.root.position.z) ** 2)) + 0.05 - hero.root.position.y;
+const FEAT_EUL = new THREE.Euler(0.05, 0.5, 0.22);
+PROGS[0].pos.copy(FEAT);
+PROGS[0].q.setFromEuler(FEAT_EUL);
+for (const P of PROGS) P.hc = new V3(0, PH.headC, 0).applyQuaternion(P.q).add(P.pos);
+
+// sợi DNA chờ được nhồi vào đầu (toạ độ riêng của phage minh họa, bắt đầu từ cổng ở cổ đầu)
+const FSTR_SEGS = 220;
+const FSTR = (() => {
+  const pts = [new V3(0, PH.collarY - 0.04, 0)];
+  for (let i = 1; i < 70; i++) {
+    const u = i / 69;
+    pts.push(new V3(0.12 + 0.95 * u + 0.22 * Math.sin(u * TAU * 2.2), PH.collarY - 0.15 - 0.85 * u + 0.2 * Math.sin(u * TAU * 3.1 + 0.4), 0.28 * Math.sin(u * TAU * 1.7)));
+  }
+  const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), FSTR_SEGS, 0.032, 5);
+  const mat = std(PCOL.dna, {roughness: 0.5});
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.userData.part = 'dna';
+  feat.root.add(mesh);
+  return {mesh, geo, mat, pts};
+})();
+
+// ================================================================== cập nhật mô hình theo T
+const CUR = {};
+const _v = new V3();
+const _v2 = new V3();
+const _q = new THREE.Quaternion();
+const _qa = new THREE.Quaternion();
+const _mA = new THREE.Matrix4();
+const _mB = new THREE.Matrix4();
+const _mC = new THREE.Matrix4();
+const _one = new V3(1, 1, 1);
+const LAV = new THREE.Color('#c7b0ee');
+const WHITE = new THREE.Color(1, 1, 1);
+const _col = new THREE.Color();
+const FR_FRONT = FR_OUT.reduce((b, f) => (f.dir.y * 0.7 + f.dir.z * 0.5 - Math.abs(f.c.x) * 0.06 > b.dir.y * 0.7 + b.dir.z * 0.5 - Math.abs(b.c.x) * 0.06 ? f : b), FR_OUT[0]);
+// phage mang nhãn sau khi vỡ: chọn con bay tới chỗ dễ thấy trong khung hình cuối
+const PROG_LJ = (() => {
+  let best = 1, bs = -1e9;
+  for (const P of PROGS.slice(1)) {
+    const f = P.pos.clone().addScaledVector(P.out, 11.6 * P.sp);
+    const s = -Math.abs(f.y - 4) - Math.abs(f.x - 5) * 0.5 - Math.abs(f.z - 2) * 0.4;
+    if (s > bs) (bs = s), (best = P.j);
+  }
+  return best;
+})();
+const RIBO_FRONT = RIBO.pos.map((p, i) => [p.z * 1.2 - Math.abs(p.x + 1) * 0.15 + p.y * 0.3, i]).sort((a, b) => b[0] - a[0])[0][1];
+
+function burstInfo(T) {
+  const tb = T - TB;
+  const on = T >= TB;
+  return {on, tb, dd: on ? 3.5 * (1 - Math.exp(-tb)) + 0.3 * tb : 0, cf: on ? 1 - sat(tb / 3.5) : 1};
+}
+// đẩy vật trong tế bào văng ra khi vỡ
+function outward(p, dd) {
+  if (dd <= 0) return p;
+  _v2.set(p.x * 0.35, p.y, p.z);
+  if (_v2.lengthSq() < 1e-4) _v2.set(0, 1, 0);
+  return p.addScaledVector(_v2.normalize(), dd);
+}
+
+function updateHero(T) {
+  const r = hero.root;
+  let x, y, z;
+  if (T < 4) {
+    const k = T / 4;
+    (x = lerp(6.6, 5.8, k)), (y = lerp(10.2, 9.4, k)), (z = lerp(1.8, 1.4, k));
+  } else if (T < 10.5) {
+    const k = eseg(T, 4, 10.5);
+    (x = lerp(5.8, SITE.x, k)), (y = lerp(9.4, 5.35, k)), (z = lerp(1.4, 0, k));
+  } else {
+    const k = eseg(T, 10.5, 14.5);
+    (x = SITE.x + Math.sin((T - 10.5) * 3.2) * 0.05 * (1 - k)), (y = lerp(5.35, SITE.y, k)), (z = 0);
+  }
+  const tl = 1 - eseg(T, 3, 9.5);
+  let rz = 0.55 * tl + 0.06 * Math.sin(T * 1.3) * tl;
+  const rx = 0.25 * tl;
+  const ry = T * 0.15 * tl;
+  let fade = 1;
+  if (T >= TB) {
+    const t = T - TB;
+    y += 3.4 * (1 - Math.exp(-0.7 * t)) + 0.18 * t;
+    x += 0.6 * (1 - Math.exp(-0.5 * t));
+    rz = 0.25 * (1 - Math.exp(-0.4 * t));
+    fade = lerp(1, 0.6, sat(t / 4));
+  }
+  r.position.set(x, y, z);
+  r.rotation.set(rx, ry, rz);
+  const showSep = !(T >= 62 && T < 92);
+  hero.pose({c: eseg(T, 20, 22.5), fiber: eseg(T, 1.5, 7), wig: T * 2.4, wa: 1 - eseg(T, 9.5, 11.5), pins: eseg(T, 13.5, 15.5), dna: 1 - seg(T, 23, 30.5), e: showSep ? ease(S.sep) : 0});
+  hero.look(S.sel, fade);
+}
+
+function updateExtras(T) {
+  const f = T < 18 ? 1 - seg(T, 15, 18) : 0;
+  const X = extras;
+  X[0].root.position.set(11.5 - 0.12 * T, 8.2 + 0.3 * Math.sin(T * 0.5), -5);
+  X[0].root.rotation.set(0.3, T * 0.2, 0.7);
+  X[1].root.position.set(-11 + 0.1 * T, 7.6 + 0.3 * Math.sin(T * 0.4 + 1), 3.5);
+  X[1].root.rotation.set(-0.2, -T * 0.15, -0.6);
+  for (const x of X) {
+    x.root.visible = f > 0.01;
+    if (!x.root.visible) continue;
+    x.pose({fiber: 0.85, wig: T * 2, wa: 1});
+    x.look(null, f);
+  }
+}
+
+function updateFeat(T) {
+  const vis = T >= 62 && T < 92;
+  feat.root.visible = vis;
+  if (!vis) return;
+  feat.root.position.copy(FEAT);
+  feat.root.rotation.copy(FEAT_EUL);
+  const dock = eseg(T, 78, 81.5);
+  const pack = seg(T, 70.5, 77.5);
+  feat.pose({tiles: seg(T, 64, 70), tailBuild: seg(T, 64, 70.5), tailOff: _v.set(-1.25, -0.2, 0).multiplyScalar(1 - dock), dna: pack, fibersOn: seg(T, 82, 85), fiber: 0.75, e: S.inspect ? ease(S.sep) : 0});
+  feat.look(S.sel, 1);
+  const sv = T >= 64 && pack < 0.999;
+  FSTR.mesh.visible = sv;
+  FSTR.geo.setDrawRange(0, Math.round((1 - pack) * FSTR_SEGS) * 5 * 6);
+  setOp(FSTR.mat, seg(T, 64, 65) * (S.sel && PHAGE_IDS.has(S.sel) && S.sel !== 'dna' ? 0.3 : 1));
+  FSTR.mat.emissive.copy(S.sel === 'dna' ? ACC : BLACK);
+  FSTR.mat.emissiveIntensity = S.sel === 'dna' ? 0.5 : 0;
+  // điểm giữa phần sợi còn ở ngoài (cho nhãn)
+  const mid = FSTR.pts[Math.min(FSTR.pts.length - 1, Math.round((1 - pack) * 0.5 * (FSTR.pts.length - 1)) + 2)];
+  CUR.fstr = feat.root.localToWorld(mid.clone());
+}
+
+function updateCell(T) {
+  const B = burstInfo(T);
+  // khi cận cảnh phage đang lắp ráp, làm mờ phần còn lại trong tế bào cho dễ nhìn
+  const dimK = 1 - 0.72 * eseg(T, 62.5, 64.5) * (1 - eseg(T, 84, 87));
+  const xr = S.show.xray ? 0.3 : 1;
+  const swell = B.on ? 1.035 : 1 + 0.035 * eseg(T, 93, 99.8);
+  // ---- vỏ tế bào
+  const crackK = eseg(T, 95, 99.6);
+  const d = B.on ? 7.5 * (1 - Math.exp(-0.9 * B.tb)) + 0.35 * B.tb : 0;
+  const rotK = B.on ? 1.2 * (1 - Math.exp(-0.5 * B.tb)) : 0;
+  const fa = B.on ? lerp(1, 0.35, sat(B.tb / 3)) * lerp(1, 0.55, sat((B.tb - 3) / 8)) : 1;
+  for (const [list, mul] of [[FR_OUT, 1], [FR_PG, 1.08], [FR_IM, 1.18]]) {
+    for (const f of list) {
+      const cr = crackK * 0.12 * f.crack + (crackK > 0 && !B.on ? Math.sin(T * 9 + f.crack * 20) * 0.01 * crackK : 0);
+      f.mesh.position.copy(f.c).multiplyScalar(swell).addScaledVector(f.dir, cr + d * f.sp * mul);
+      f.mesh.quaternion.setFromAxisAngle(f.axis, rotK * f.spin);
+      f.mesh.scale.setScalar(swell);
+    }
+  }
+  setOp(MAT_THANH, fa * xr);
+  setOp(MAT_PG, fa * xr * (B.on ? 0.7 : 1));
+  setOp(MAT_MANG, fa * xr * (B.on ? lerp(1, 0.4, sat(B.tb / 2)) : 1));
+  cyto.scale.setScalar(swell);
+  setOp(MAT_CYTO, (B.on ? 1 - sat(B.tb / 1.2) : 1) * (S.show.xray ? 0.35 : 1));
+  setOp(REC.im.material, B.on ? 1 - sat(B.tb / 1.2) : 1);
+  CUR.frag = FR_FRONT.mesh.position;
+
+  // ---- DNA vi khuẩn bị cắt
+  CUR.dnavk = null;
+  for (const p of NUC.pieces) {
+    const g = eseg(T, p.tau, p.tau + 1.8);
+    const s = 1 - g;
+    p.mesh.visible = s > 0.003;
+    if (!p.mesh.visible) continue;
+    p.mesh.position.copy(p.c).addScaledVector(p.drift, g);
+    if (T > p.tau - 0.6 && T < p.tau) p.mesh.position.x += Math.sin(T * 40) * 0.025;
+    p.mesh.scale.setScalar(s);
+    p.mesh.quaternion.setFromAxisAngle(p.axis, g * 1.2);
+    if (!CUR.dnavk && T < p.tau - 1 && p.mid.z > 0.4 && Math.abs(p.mid.x) < 4.5) CUR.dnavk = p.mid.clone();
+  }
+  NUC.mat.emissive.copy(S.sel === 'dnavk' ? ACC : BLACK);
+  NUC.mat.emissiveIntensity = S.sel === 'dnavk' ? 0.35 : 0;
+
+  // ---- DNA phage đã bơm vào (bản gốc)
+  const inj = seg(T, 23, 30.5);
+  STRAND.mesh.visible = T >= 23 && B.cf > 0.01;
+  STRAND.geo.setDrawRange(0, Math.round(inj * STRAND_SEGS) * 6 * 6);
+  STRAND.mesh.position.set(0, 0, 0);
+  outward(STRAND.mesh.position.copy(STRAND_C), B.dd).sub(STRAND_C);
+  setOp(STRAND.mesh.material, B.cf);
+  STRAND.mesh.material.emissive.copy(S.sel === 'dna' ? ACC : BLACK);
+  STRAND.mesh.material.emissiveIntensity = S.sel === 'dna' ? 0.45 : 0;
+
+  // ---- dòng DNA chảy trong ống lõi
+  const D = eseg(T, 20, 22.5) * (PH.shL0 - PH.shL1);
+  const flowOn = T >= 23 && T < 30.6;
+  for (let i = 0; i < FLOW_N; i++) {
+    if (!flowOn) {
+      FLOW.setMatrixAt(i, HIDE_M);
+      continue;
+    }
+    const u = (T * 1.6 + i / FLOW_N) % 1;
+    const y0 = hero.root.position.y + PH.headC - D - PH.hl + 0.04;
+    const y1 = hero.root.position.y - 0.38 - D;
+    _m4.makeTranslation(hero.root.position.x, lerp(y0, y1, u), hero.root.position.z);
+    FLOW.setMatrixAt(i, _m4);
+  }
+  FLOW.instanceMatrix.needsUpdate = true;
+
+  // ---- ribosome
+  for (let i = 0; i < NR; i++) {
+    const early = RIBO.near.has(i) ? eseg(T, 34.5, 36) : 0;
+    const o = (i % 23) * 0.08;
+    const act = Math.max(early, eseg(T, 48.5 + o, 49.3 + o));
+    _col.copy(WHITE).lerp(LAV, act * 0.85);
+    RIBO.im.setColorAt(i, _col);
+    _v.copy(RIBO.pos[i]);
+    _v.x += Math.sin(T * 1.3 + i) * 0.04;
+    _v.y += Math.cos(T * 1.1 + i * 1.7) * 0.04;
+    outward(_v, B.dd);
+    _m4.compose(_v, RIBO.rot[i], _one);
+    RIBO.im.setMatrixAt(i, _m4);
+    if (i === RIBO_FRONT) CUR.ribo = _v.clone();
+  }
+  RIBO.im.instanceMatrix.needsUpdate = true;
+  RIBO.im.instanceColor.needsUpdate = true;
+  setOp(RIBO.mat, B.cf * dimK);
+
+  // ---- enzyme cắt DNA
+  CUR.enzyme = null;
+  for (let e = 0; e < NE; e++) {
+    const a = NUC.byRank[e];
+    const b = NUC.byRank[e + NE];
+    const ap = 35 + e * 0.12;
+    const s = eseg(T, ap, ap + 0.8) * (1 - eseg(T, 58, 61));
+    if (s < 0.003) {
+      ENZ.im.setMatrixAt(e, HIDE_M);
+      continue;
+    }
+    const t1 = a.tau - 0.3, t2 = a.tau + 0.4, t3 = b.tau - 0.3, t4 = b.tau + 0.4;
+    const Pa = _v2.copy(a.c).add(a.mid).multiplyScalar(0.5);
+    Pa.y += 0.12;
+    let chomp = false;
+    if (T < t1) _v.copy(ENZ.spawn[e]).lerp(Pa, eseg(T, 36, t1));
+    else if (T < t2) _v.copy(Pa), (chomp = true);
+    else {
+      const Pb = new V3().copy(b.c).add(b.mid).multiplyScalar(0.5);
+      Pb.y += 0.12;
+      if (T < t3) _v.copy(Pa).lerp(Pb, eseg(T, t2, t3));
+      else if (T < t4) _v.copy(Pb), (chomp = true);
+      else _v.copy(Pb).addScaledVector(ENZ.spawn[e].clone().sub(STRAND_C).normalize(), (T - t4) * 0.06);
+    }
+    _v.x += Math.sin(T * 2 + e) * 0.05;
+    _v.y += Math.cos(T * 1.7 + e * 2) * 0.05;
+    _q.setFromAxisAngle(UP, T * (chomp ? 7 : 1.2) + e);
+    _qa.setFromAxisAngle(new V3(1, 0, 0), chomp ? Math.sin(T * 14) * 0.35 : 0);
+    _q.multiply(_qa);
+    _m4.compose(_v, _q, _s4.set(s, s, s));
+    ENZ.im.setMatrixAt(e, _m4);
+    if (e === 2) CUR.enzyme = _v.clone();
+  }
+  ENZ.im.instanceMatrix.needsUpdate = true;
+
+  // ---- nucleotide
+  CUR.nucleotit = null;
+  for (let i = 0; i < NN; i++) {
+    const n = NUCL.list[i];
+    const pc = NUC.pieces[n.k];
+    const birth = pc.tau + 0.3 + n.b;
+    const c = 1 + (i % 110);
+    const use = COPY.birth[c] - 1.3;
+    if (T < birth || T >= use + 1.2) {
+      NUCL.im.setMatrixAt(i, HIDE_M);
+      continue;
+    }
+    _v.copy(pc.c).addScaledVector(n.dir, n.dl * eseg(T, birth, birth + 2.5));
+    _v.x += Math.sin(T * 1.9 + n.ph) * 0.06;
+    _v.y += Math.cos(T * 1.5 + n.ph * 2) * 0.06;
+    if (T >= use) _v.lerp(COPY.pos[COPY.parent(c)], eseg(T, use, use + 1.2));
+    const s = eseg(T, birth, birth + 0.4);
+    _m4.compose(_v, _q.identity(), _s4.set(s, s, s));
+    NUCL.im.setMatrixAt(i, _m4);
+    if (!CUR.nucleotit && _v.z > 0.8) CUR.nucleotit = _v.clone();
+  }
+  NUCL.im.instanceMatrix.needsUpdate = true;
+
+  // ---- bản sao DNA phage
+  let bestZ = -99;
+  CUR.dnacopy = null;
+  for (let i = 1; i < NC; i++) {
+    const b = COPY.birth[i];
+    if (T < b) {
+      COPY.im.setMatrixAt(i, HIDE_M);
+      continue;
+    }
+    const k = eseg(T, b, b + 1.4);
+    _v.copy(COPY.pos[COPY.parent(i)]).lerp(COPY.pos[i], k);
+    _v.x += Math.sin(T * 0.9 + i) * 0.05;
+    _v.y += Math.cos(T * 0.8 + i * 1.3) * 0.05;
+    let s = 0.5 + 0.5 * k;
+    const j = i - 1;
+    if (j < PROG_N) {
+      const P = PROGS[j];
+      if (j === 0) {
+        if (T >= 64) s = 0;
+      } else if (T >= P.alpha - 1.5) {
+        const kk = eseg(T, P.alpha - 1.5, P.alpha - 0.5);
+        _v.lerp(P.hc, kk);
+        s *= 1 - kk;
+      }
+    }
+    if (s < 0.003) {
+      COPY.im.setMatrixAt(i, HIDE_M);
+      continue;
+    }
+    outward(_v, B.dd);
+    _qa.setFromAxisAngle(UP, T * 0.2 + i);
+    _q.copy(COPY.rot[i]).multiply(_qa);
+    _m4.compose(_v, _q, _s4.set(s, s, s));
+    COPY.im.setMatrixAt(i, _m4);
+    if (k > 0.99 && _v.z > bestZ && _v.x > -1.5) (bestZ = _v.z), (CUR.dnacopy = _v.clone());
+  }
+  COPY.im.setMatrixAt(0, HIDE_M);
+  COPY.im.instanceMatrix.needsUpdate = true;
+  setOp(COPY.mat, B.cf * dimK);
+  COPY.mat.emissive.copy(S.sel === 'dnacopy' ? ACC : BLACK);
+  COPY.mat.emissiveIntensity = S.sel === 'dnacopy' ? 0.4 : 0;
+
+  // ---- protein phage
+  CUR.protein = null;
+  for (let i = 0; i < NP; i++) {
+    const p = PROT.list[i];
+    if (T < p.beta || (p.use && T >= p.use + 1.0)) {
+      PROT.im.setMatrixAt(i, HIDE_M);
+      continue;
+    }
+    _v.copy(RIBO.pos[p.ri]).addScaledVector(p.dir, 0.15 + 0.55 * sat((T - p.beta) / 2.5));
+    _v.x += Math.sin(T * 1.7 + p.ph) * 0.05;
+    _v.y += Math.cos(T * 1.3 + p.ph) * 0.05;
+    if (p.use && T >= p.use) _v.lerp(PROGS[p.j].hc, eseg(T, p.use, p.use + 1.0));
+    outward(_v, B.dd);
+    const s = eseg(T, p.beta, p.beta + 0.4);
+    _q.setFromAxisAngle(p.dir, T + p.ph);
+    _m4.compose(_v, _q, _s4.set(s, s, s));
+    PROT.im.setMatrixAt(i, _m4);
+    if (!CUR.protein && _v.z > 1.2 && _v.x > -1) CUR.protein = _v.clone();
+  }
+  PROT.im.instanceMatrix.needsUpdate = true;
+  setOp(PROT.mat, B.cf * dimK);
+
+  // ---- holin & lysozyme
+  CUR.lysis = null;
+  for (let i = 0; i < NL; i++) {
+    const L = LYS.list[i];
+    if (T < L.born) {
+      LYS.im.setMatrixAt(i, HIDE_M);
+      continue;
+    }
+    _v.copy(RIBO.pos[L.ri]);
+    _v.x += Math.sin(T * 1.6 + L.ph) * 0.06;
+    _v.y += Math.cos(T * 1.2 + L.ph) * 0.06;
+    if (T >= L.go) _v.lerp(L.tgt, eseg(T, L.go, L.go + 2.2));
+    _v.multiplyScalar(1);
+    if (B.on) _v.addScaledVector(L.n, d * 0.9);
+    const s = eseg(T, L.born, L.born + 0.5);
+    _m4.compose(_v, _q.identity(), _s4.set(s, s, s));
+    LYS.im.setMatrixAt(i, _m4);
+    if (!CUR.lysis && T >= L.go + 2.2 && L.n.z > 0.6 && Math.abs(L.tgt.x) < 5) CUR.lysis = _v.clone();
+  }
+  LYS.im.instanceMatrix.needsUpdate = true;
+  setOp(LYS.mat, (B.on ? 1 - sat(B.tb / 3) : 1) * dimK);
+  setOp(NUCL.mat, dimK);
+
+  // ---- phage thế hệ mới
+  CUR.phagemoi = null;
+  let bz = -99;
+  const tailL = new V3(-1.0, -0.2, 0);
+  for (const P of PROGS) {
+    const j = P.j;
+    const t0 = P.alpha - 3.0;
+    if ((j === 0 && T < 92) || T < t0) {
+      for (const im of PROG.list) im.setMatrixAt(j, HIDE_M);
+      continue;
+    }
+    const f0 = j === 0;
+    const hs = f0 ? 1 : eseg(T, t0, t0 + 0.8);
+    const ts = f0 ? 1 : eseg(T, t0 + 0.3, t0 + 1.1);
+    const ds = f0 ? 1 : eseg(T, P.alpha - 1.5, P.alpha - 0.5);
+    const dock = f0 ? 1 : eseg(T, P.alpha - 0.6, P.alpha);
+    _v.copy(P.pos);
+    if (!f0) {
+      _v.x += Math.sin(T * 0.7 + P.ph) * 0.05;
+      _v.y += Math.cos(T * 0.6 + P.ph) * 0.05;
+    }
+    _q.copy(P.q);
+    if (B.on) {
+      _v.addScaledVector(P.out, (8 * (1 - Math.exp(-0.5 * B.tb)) + 0.3 * B.tb) * P.sp);
+      _qa.setFromAxisAngle(P.spin, B.tb * 0.35 * P.sp);
+      _q.multiply(_qa);
+    }
+    _mA.compose(_v, _q, _one);
+    const about = (s, out) => out.copy(_mA).multiply(_mB.makeTranslation(0, PH.headC, 0)).multiply(_mC.makeScale(s, s, s)).multiply(_mB.makeTranslation(0, -PH.headC, 0));
+    PROG.head.setMatrixAt(j, hs < 0.003 ? HIDE_M : about(hs, _m4));
+    PROG.dna.setMatrixAt(j, ds < 0.003 ? HIDE_M : about(ds * 0.98, _m4));
+    if (ts < 0.003) PROG.tail.setMatrixAt(j, HIDE_M);
+    else {
+      _m4.copy(_mA).multiply(_mB.makeTranslation(tailL.x * (1 - dock), tailL.y * (1 - dock), 0)).multiply(_mC.makeScale(ts, ts, ts));
+      PROG.tail.setMatrixAt(j, _m4);
+    }
+    PROG.fib.setMatrixAt(j, T >= P.alpha ? _mA : HIDE_M);
+    if (T >= P.alpha && !f0) {
+      const sc = B.on ? (j === PROG_LJ ? 1 : -99) : _v.z;
+      if (sc > bz && (B.on || (Math.abs(_v.x) < 5.5 && _v.y < 2))) (bz = sc), (CUR.phagemoi = _v.clone().add(_v2.set(0, PH.headC, 0).applyQuaternion(_q)));
+    }
+  }
+  for (const im of PROG.list) im.instanceMatrix.needsUpdate = true;
+  for (const k in PROG.mats) setOp(PROG.mats[k], dimK);
+  PROG.mats.head.emissive.copy(S.sel === 'phagemoi' ? ACC : BLACK);
+  PROG.mats.head.emissiveIntensity = S.sel === 'phagemoi' ? 0.4 : 0;
+
+  // ---- vi khuẩn khác ở xa
+  const ff = seg(T, 101, 106);
+  FAR.g.visible = ff > 0.003;
+  setOp(FAR.mat, ff);
+  setOp(FAR.fill, ff);
+}
+
+// ================================================================== nhãn theo kịch bản
+const LBL = {dau: 'Đầu', vo: 'Vỏ protein', dna: 'DNA', duoi: 'Đuôi (bao đuôi)', loi: 'Ống lõi', tamday: 'Tấm đáy', soi: 'Sợi đuôi'};
+const LOFF = {dau: [70, -26], vo: [-80, -8], dna: [80, 16], duoi: [-80, 6], loi: [70, 22], tamday: [-80, 26], soi: [80, 34]};
+const wp = (o) => o.getWorldPosition(new V3());
+function phageLabels(P, ids, txt = {}) {
+  for (const id of ids) {
+    if (!id) continue;
+    const o = LOFF[id];
+    lab(P.root.name + id, id, txt[id] || LBL[id], wp(P.parts[id].anchor), o[0], o[1]);
+  }
+}
+const SITE_REC = REC.list.filter((r) => r.site)[4];
+function repPos(id, T) {
+  switch (id) {
+    case 'thanh': return T >= TB ? CUR.frag : new V3(-4.5, 2.83, 2.83);
+    case 'mang': return T >= TB ? null : new V3(-2, 2.64, 2.64);
+    case 'thuthe': return T >= TB ? null : SITE_REC.p;
+    case 'dnavk': return CUR.dnavk;
+    case 'ribo': return T < TB + 3 ? CUR.ribo : null;
+    case 'dna': return T >= 62 && T < 92 && CUR.fstr && FSTR.mesh.visible ? CUR.fstr : T >= 23 && T < TB ? STRAND_C.clone().add(new V3(0.5, 0.35, 0)) : null;
+    default: return CUR[id] || null;
+  }
+}
+function queueLabels(T) {
+  const sel = S.sel;
+  if (S.show.label) {
+    if (S.inspect) {
+      const P = T >= 62 && T < 92 ? feat : hero;
+      const dnaIn = P === hero ? T < 30.5 : seg(T, 70.5, 77.5) > 0.15;
+      phageLabels(P, ['dau', 'vo', dnaIn ? 'dna' : null, 'duoi', P === hero && T < 20.5 && S.sep < 0.3 ? null : 'loi', 'tamday', 'soi']);
+    } else if (T < 4) {
+      lab('cell', 'thanh', 'Vi khuẩn E. coli · dài ~2 µm', new V3(-4.5, 2.83, 2.83), -30, -70, true);
+      lab('phage', 'dau', 'Thể thực khuẩn (phage)', hero.root.position.clone().add(new V3(0, 1.95, 0)), 0, -30, true);
+    } else if (T < 34) {
+      phageLabels(hero, ['dau', 'vo', T < 30 ? 'dna' : null, 'duoi', T >= 21 ? 'loi' : null, 'tamday', 'soi']);
+      if (T >= 5 && T < 18) lab('rec', 'thuthe', 'Thụ thể', SITE_REC.p, 60, 36);
+      if (T >= 18) {
+        lab('vo-tb', 'thanh', 'Vỏ tế bào', new V3(SITE.x - 1.9, 4.0, 0), -40, -28);
+        lab('mang-tb', 'mang', 'Màng sinh chất', new V3(SITE.x - 2.3, 3.74, 0), -40, 30);
+      }
+      if (T >= 25) lab('dna-in', 'dna', 'DNA phage vào tế bào', STRAND_C.clone().add(new V3(0.75, 0.25, 0.4)), 90, -10);
+    } else if (T < 62) {
+      lab('dna3', 'dna', 'DNA phage', STRAND_C.clone().add(new V3(0.5, 0.35, 0)), 60, -30);
+      if (T < 46.5 && CUR.dnavk) lab('dnavk', 'dnavk', 'DNA vi khuẩn', CUR.dnavk, -70, -34);
+      if (CUR.ribo) lab('ribo', 'ribo', 'Ribosome', CUR.ribo, 60, 36);
+      if (T >= 36 && T < 56 && CUR.enzyme) lab('enz', 'enzyme', 'Enzyme cắt DNA (của phage)', CUR.enzyme, -60, 40);
+      if (T >= 43 && T < 56 && CUR.nucleotit) lab('ncl', 'nucleotit', 'Nucleotide', CUR.nucleotit, 70, 30);
+      if (T >= 50 && CUR.protein) lab('prot', 'protein', 'Protein phage', CUR.protein, -70, 34);
+      if (T >= 55 && CUR.dnacopy) lab('copy', 'dnacopy', 'Bản sao DNA phage', CUR.dnacopy, 70, -30);
+    } else if (T < 85.5) {
+      phageLabels(feat, [T >= 64.5 ? 'vo' : null, T >= 65 && T < 81.5 ? 'tamday' : null, T >= 66 ? 'duoi' : null, T >= 82 ? 'soi' : null], {vo: 'Vỏ đầu (protein)', duoi: 'Đuôi'});
+      if (T >= 70.5 && T < 78.5) lab('motor', 'dau', 'Mô-tơ nhồi DNA ở cổ đầu', wp(feat.an.portal), 90, 40);
+      if (T >= 64.5 && T < 77 && CUR.fstr) lab('fstr', 'dna', 'DNA', CUR.fstr, 70, 10);
+    } else if (T < 92) {
+      if (CUR.phagemoi) lab('pm', 'phagemoi', 'Phage mới', CUR.phagemoi, 60, -34);
+      if (CUR.dnacopy) lab('copy', 'dnacopy', 'Bản sao DNA', CUR.dnacopy, -70, 30);
+    } else if (T < TB) {
+      if (CUR.lysis) lab('lys', 'lysis', 'Holin & lysozyme', CUR.lysis, 60, 34);
+      lab('mang5', 'mang', 'Màng sinh chất', new V3(-2, 2.64, 2.64), -60, -30);
+      lab('thanh5', 'thanh', 'Thành tế bào', new V3(-5.2, 2.83, 2.83), -60, 26);
+    } else {
+      if (CUR.phagemoi) lab('pm', 'phagemoi', 'Phage mới', CUR.phagemoi, 60, -30, true);
+      if (T >= 101.5) lab('xac', 'thanh', 'Mảnh vỏ tế bào', CUR.frag, -60, 30);
+      if (T >= 104) lab('vp', 'vo', 'Vỏ phage rỗng', wp(hero.parts.vo.anchor), -70, -20);
+    }
+  }
+  // bộ phận đang chọn luôn có nhãn
+  if (sel && !PHAGE_IDS.has(sel)) {
+    const p = repPos(sel, T);
+    if (p && !labQ.some((q) => q.id === sel)) lab('sel-' + sel, sel, PART[sel].ngan || PART[sel].ten, p, 60, -36);
+  } else if (sel && !labQ.some((q) => q.id === sel)) {
+    const P = T >= 62 && T < 92 ? feat : hero;
+    const o = LOFF[sel];
+    lab('sel-' + sel, sel, LBL[sel], wp(P.parts[sel].anchor), o[0], o[1]);
+  }
+}
+
+// ================================================================== chọn bằng chuột
+const ray = new THREE.Raycaster();
+const _nd = new THREE.Vector2();
+const visibleChain = (o) => {
+  for (let p = o; p; p = p.parent) if (!p.visible) return false;
+  return !o.material || o.material.visible !== false;
+};
+const INNER = [STRAND.mesh, ...NUC.pieces.map((p) => p.mesh), RIBO.im, ENZ.im, NUCL.im, COPY.im, PROT.im, LYS.im, ...PROG.list, REC.im];
+const ENVEL = [...FR_OUT, ...FR_IM].map((f) => f.mesh);
+function pick(cx, cy) {
+  const r = canvas.getBoundingClientRect();
+  _nd.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(_nd, camera);
+  const first = (list) => {
+    for (const h of ray.intersectObjects(list, false)) if (visibleChain(h.object)) return h.object.userData.part;
+    return null;
+  };
+  const ph = first([...hero.pickables, ...(feat.root.visible ? [...feat.pickables, FSTR.mesh] : [])]);
+  if (ph) return ph;
+  for (const o of INNER) if (o.isInstancedMesh) o.computeBoundingSphere();
+  return first(INNER) || first(ENVEL);
+}
+let down = null;
+let hovT = 0;
+canvas.addEventListener('pointerdown', (e) => {
+  down = {x: e.clientX, y: e.clientY, moved: false};
+  canvas.classList.add('drag');
+});
+addEventListener('pointermove', (e) => {
+  if (down) {
+    if (!down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) {
+      down.moved = true;
+      S.camUser = true;
+      S.camMode = null;
+      controls.autoRotate = false;
+      toManual();
+      refreshUI();
+    }
+    return;
+  }
+  const now = performance.now();
+  if (now - hovT > 90 && e.target === canvas) {
+    hovT = now;
+    canvas.classList.toggle('hov', !!pick(e.clientX, e.clientY));
+  }
+});
+addEventListener('pointerup', (e) => {
+  canvas.classList.remove('drag');
+  if (down && !down.moved && e.target === canvas) {
+    const id = pick(e.clientX, e.clientY);
+    if (id) userSelect(id, true);
+    else if (S.sel) userSelect(null);
+  }
+  down = null;
+});
+canvas.addEventListener('wheel', () => {
+  S.camUser = true;
+  S.camMode = null;
+  toManual();
+  refreshUI();
+}, {passive: true});
+
+// ================================================================== camera
+function camGoal() {
+  if (S.camUser) return null;
+  if (S.inspect) {
+    const P = S.T >= 62 && S.T < 92 ? feat : hero;
+    P.root.updateMatrixWorld();
+    const e = ease(S.sep);
+    const c = P.root.localToWorld(new V3(0, 0.6 + e * 0.6, 0));
+    const dir = P === feat ? new V3(0.35, 0.25, 1) : new V3(0.55, 0.22, 1);
+    return {p: c.clone().addScaledVector(dir.normalize(), 7.4 + e * 2.6), q: c};
+  }
+  if (S.camMode === 'wide') return {p: new V3(0, 12, 46), q: new V3(0, 0.5, 0)};
+  if (S.camMode === 'inside') return {p: new V3(1, 9, 30), q: new V3(0, 0.6, 0)};
+  return camAt(S.T);
+}
+function snapCam() {
+  const g = camGoal();
+  if (!g) return;
+  camera.position.copy(g.p);
+  controls.target.copy(g.q);
+  controls.update();
+}
+
+// ================================================================== khung hình
+let scale = 1;
+const fit = () => {
+  scale = Math.min(innerWidth / W, innerHeight / H);
+  app.style.transform = `translate(${(innerWidth - W * scale) / 2}px, ${(innerHeight - H * scale) / 2}px) scale(${scale})`;
+  renderer.setPixelRatio(clamp((devicePixelRatio || 1) * scale, 0.75, 2));
+  renderer.setSize(W, H, false);
+};
+fit();
+addEventListener('resize', fit);
+
+const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+let uiT = 0;
+let lastStep = -1;
+let lastCap = '';
+function update(T) {
+  updateHero(T);
+  updateExtras(T);
+  updateFeat(T);
+  updateCell(T);
+}
+function frame(dt) {
+  if (S.playing) {
+    S.T += dt * S.speed;
+    if (S.tour) {
+      if (S.T >= TOTAL) {
+        S.T = TOTAL;
+        S.playing = false;
+        refreshUI();
+      }
+    } else {
+      const st = STEPS[S.loop];
+      const len = st.t1 - st.t0;
+      if (S.T >= st.t1 || S.T < st.t0) S.T = st.t0 + ((((S.T - st.t0) % len) + len) % len);
+    }
+  }
+  if (!S.tour && performance.now() - S.lastInput > 25000) {
+    // không thao tác 25 giây → quay lại kịch bản tự động
+    S.tour = true;
+    S.playing = true;
+    S.inspect = false;
+    S.sel = null;
+    S.sepT = 0;
+    S.camUser = false;
+    S.camMode = null;
+    refreshUI();
+  }
+  S.sep = approach(S.sep, S.sepT, dt * 6);
+  update(S.T);
+  const g = camGoal();
+  if (g) {
+    const k = 1 - Math.exp(-dt * 3.2);
+    camera.position.lerp(g.p, k);
+    controls.target.lerp(g.q, k);
+  }
+  controls.update();
+  scene.updateMatrixWorld();
+  queueLabels(S.T);
+  renderer.render(scene, camera);
+  flushLabels();
+  uiT -= dt;
+  const st = stepAt(S.T);
+  if (st !== lastStep) {
+    lastStep = st;
+    refreshUI();
+  }
+  const c = capAt(S.T);
+  if (c !== lastCap) ((lastCap = c), ($('#capT').textContent = c));
+  if (uiT <= 0) {
+    uiT = 0.1;
+    renderRight2();
+    drawChart();
+    $('#tt').textContent = S.tour ? `${fmt(S.T)} / ${fmt(TOTAL)}` : `lặp bước ${S.loop + 1}`;
+    let acc = 0;
+    progSegs.forEach((sg, i) => {
+      const s = STEPS[i];
+      const f = seg(S.T, s.t0, s.t1);
+      sg.querySelector('i').style.width = `${f * 100}%`;
+      sg.classList.toggle('cur', i === st);
+      if (i === st) acc = sg.offsetLeft + f * sg.offsetWidth;
+    });
+    progPh.style.left = `${acc - 1}px`;
+  }
+}
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+  last = now;
+  frame(dt);
+  requestAnimationFrame(loop);
+}
+
+// ================================================================== khởi động
+refreshUI();
+renderRight2();
+update(0);
+snapCam();
+requestAnimationFrame((t) => {
+  last = t;
+  requestAnimationFrame(loop);
+});
+
+// điều khiển cho kiểm thử / quay video
+window.APP = {
+  S, ready: true, STEPS, TOTAL,
+  seek(t) {
+    S.T = clamp(t, 0, TOTAL);
+    S.tour = true;
+    S.camUser = false;
+    S.camMode = null;
+    refreshUI();
+  },
+  goStep, select: (id) => userSelect(id), setSep: (v) => (setSep(v), refreshUI()), snap: snapCam, pick,
+  labels: () => [...LB.values()].filter((d) => d.style.display !== 'none').map((d) => d.textContent),
+  frame, update,
+  screenOf(id) {
+    const P = S.T >= 62 && S.T < 92 ? feat : hero;
+    const v = wp(P.parts[id].anchor).project(camera);
+    const r = canvas.getBoundingClientRect();
+    return {x: r.left + (v.x * 0.5 + 0.5) * r.width, y: r.top + (-v.y * 0.5 + 0.5) * r.height};
+  },
+};
+window.tour = {
+  steps: STEPS.map((s, i) => ({chon: null, chay: true, chu: s.ten, t0: s.t0, t1: s.t1, i})),
+  go: (i) => {
+    S.T = STEPS[clamp(i, 0, STEPS.length - 1)].t0;
+    startTour();
+  },
+  next: () => window.tour.go(stepAt(S.T) + 1),
+  prev: () => window.tour.go(stepAt(S.T) - 1),
+  play: () => startTour(),
+};
+
+</script>
+</body>
+</html>

@@ -88,6 +88,13 @@
       "slug": "vi-khuan"
     },
     {
+      "file": "the-thuc-khuan.html",
+      "title": "Thể thực khuẩn",
+      "group": "sinh-hoc",
+      "desc": "Virus phage T4 bám, bơm DNA, chiếm đoạt và phá vỡ vi khuẩn E. coli qua 5 bước.",
+      "slug": "the-thuc-khuan"
+    },
+    {
       "file": "hong-cau-bach-cau.html",
       "title": "Hồng cầu & Bạch cầu",
       "group": "sinh-hoc",
