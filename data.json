@@ -198,6 +198,13 @@
       "group": "hoa-ly",
       "desc": "Hạt nhân, electron và cách các hạt sắp xếp trong nguyên tử.",
       "slug": "nguyen-tu"
+    },
+    {
+      "file": "phan-hach-u235.html",
+      "title": "Phân hạch hạt nhân",
+      "group": "hoa-ly",
+      "desc": "Hạt nhân U-235 vỡ đôi, phản ứng dây chuyền và cách lò phản ứng biến nó thành điện.",
+      "slug": "phan-hach-hat-nhan"
     }
   ]
 }

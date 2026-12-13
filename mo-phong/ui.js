@@ -88,7 +88,7 @@
   var headDone = false;
   function header() {
     if (headDone) return;
-    if (/(he-tiet-nieu-than|he-co-xuong-khop|he-tieu-hoa|la-cay-quang-hop|nguyen-tu-3d|tim-nguoi|rang-nguoi)/.test(location.pathname)) { headDone = true; return; }
+    if (/(he-tiet-nieu-than|he-co-xuong-khop|he-tieu-hoa|la-cay-quang-hop|nguyen-tu-3d|tim-nguoi|rang-nguoi|phan-hach-u235)/.test(location.pathname)) { headDone = true; return; }
     var W = innerWidth, H = innerHeight;
     var hs = [].slice.call(document.querySelectorAll('h1,h2,.ttl,.title'));
     var t = null;

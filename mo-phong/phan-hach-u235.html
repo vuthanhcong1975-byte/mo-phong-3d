@@ -1,0 +1,2691 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280">
+<title>Phân hạch hạt nhân U-235 và lò phản ứng – mô hình 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+}}
+</script>
+<style>
+:root{--ink:#1F2933;--mute:#64707D;--line:#E2E7ED;--soft:#F2F5F8;--blue:#2563eb;--bar:#1F2933;--barT:#C3CBD6;--acc:#e8590c;--r:8px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#EEF2F6;color:var(--ink);font-family:'Be Vietnam Pro','Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font-family:inherit}
+/* ---------- thanh trên ---------- */
+#top{height:72px;background:var(--bar);color:var(--barT);display:flex;align-items:center;gap:20px;padding:0 24px}
+#top h1{margin:0;font-size:32px;font-weight:700;letter-spacing:-.2px;line-height:1;white-space:nowrap;color:var(--barT)}
+#top h1 small{font-size:15px;font-weight:500;margin-left:12px;opacity:.75;letter-spacing:0}
+#modes{margin-left:auto;display:flex;gap:6px;align-items:center}
+.mb{height:40px;padding:0 16px;border-radius:var(--r);border:1px solid rgba(195,203,214,.22);background:transparent;color:var(--barT);font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.mb i{font-style:normal;font-size:12px;opacity:.6;margin-right:7px}
+.mb:hover{border-color:rgba(195,203,214,.5);color:#fff}
+.mb.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.mb.on i{opacity:.85}
+#modes .gap{width:1px;height:28px;background:rgba(195,203,214,.2);margin:0 6px}
+.mb.tour.on{background:#fff;color:var(--ink);border-color:#fff}
+/* ---------- lưới ba cột ---------- */
+#main{height:calc(100% - 72px);display:grid;grid-template-columns:228px minmax(0,1fr) 268px;grid-template-rows:minmax(0,1fr) 88px;gap:12px;padding:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:0 1px 2px rgba(31,41,51,.04),0 4px 14px rgba(31,41,51,.05)}
+#left{grid-column:1;grid-row:1/3;overflow:auto;padding:14px 12px}
+#rightCol{grid-column:3;grid-row:1/3;display:flex;flex-direction:column;gap:12px;min-height:0}
+#info{flex:1 1 0;min-height:170px;overflow:auto;padding:14px 16px}
+#live{flex:0 1 auto;padding:12px 16px 14px;max-height:58%;overflow:auto}
+#stage{grid-column:2;grid-row:1;position:relative;overflow:hidden;border-radius:var(--r);border:1px solid #D5DEE8;
+  background:radial-gradient(120% 90% at 50% 38%,#F3F6FA 0%,#E6ECF3 55%,#D8E1EB 100%)}
+#bot{grid-column:2;grid-row:2;padding:8px 12px;display:flex;flex-direction:column;gap:6px}
+body.nopanel #top,body.nopanel #left,body.nopanel #rightCol,body.nopanel #bot{display:none}
+body.nopanel #main{height:100%;padding:0;grid-template-columns:1fr;grid-template-rows:1fr}
+body.nopanel #stage{grid-column:1;grid-row:1;border-radius:0;border:0}
+/* ---------- chữ trong bảng ---------- */
+.hd{font-size:11.5px;font-weight:700;letter-spacing:1.1px;color:var(--mute);text-transform:uppercase;margin:16px 0 7px}
+.hd:first-child{margin-top:0}
+.plist{display:flex;flex-direction:column;gap:3px}
+.prow{display:flex;align-items:center;gap:8px;min-height:34px;padding:4px 6px 4px 9px;border-radius:var(--r);cursor:pointer;border:1px solid transparent;font-size:14.5px;font-weight:500;line-height:1.25}
+.prow:hover{background:var(--soft)}
+.prow.on{background:#EEF3FE;border-color:#C9D8FB;color:#1D3FAF;font-weight:600}
+.prow i.dot{width:11px;height:11px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.prow span{flex:1}
+.prow .eye{flex:none;width:26px;height:24px;border:0;background:transparent;border-radius:6px;color:#94A0AD;cursor:pointer;font-size:13px;padding:0}
+.prow .eye:hover{background:#E4E9EF;color:var(--ink)}
+.prow.off span,.prow.off i.dot{opacity:.38}
+.slist{display:flex;flex-direction:column;gap:3px;counter-reset:s}
+.srow{display:flex;gap:9px;align-items:flex-start;padding:6px 8px;border-radius:var(--r);cursor:pointer;font-size:14.5px;line-height:1.3}
+.srow:hover{background:var(--soft)}
+.srow b{flex:none;width:22px;height:22px;border-radius:6px;background:var(--soft);color:var(--mute);font-size:12px;display:flex;align-items:center;justify-content:center}
+.srow.on{background:#EEF3FE;color:#1D3FAF;font-weight:600}
+.srow.on b{background:var(--blue);color:#fff}
+.srow.done b{background:#DCE6FB;color:#1D3FAF}
+.tg{display:flex;align-items:center;gap:8px;font-size:14.5px;cursor:pointer;padding:4px 2px;user-select:none}
+.tg input{accent-color:var(--blue);width:16px;height:16px;margin:0}
+.rng{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:4px;white-space:nowrap}
+.rng input{flex:1;min-width:0;width:auto;accent-color:var(--blue)}
+.rng b{width:44px;text-align:right;font-variant-numeric:tabular-nums;font-size:13.5px}
+.keys{margin-top:14px;font-size:12.5px;line-height:1.5;color:var(--mute);display:grid;grid-template-columns:auto 1fr;gap:5px 8px;align-items:center}
+.keys span:nth-child(odd){white-space:nowrap}
+.keys kbd{display:inline-block;min-width:20px;padding:0 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--soft);color:var(--ink);font:600 11px/17px inherit;text-align:center;margin-right:3px}
+/* bảng phải */
+.ih{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+.ih .sw{flex:none;width:40px;height:40px;border-radius:var(--r);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#fff;background:var(--ink)}
+.ih h2{margin:0;font-size:19px;line-height:1.25;font-weight:700}
+.ih .sub{font-size:13px;color:var(--mute);line-height:1.3;margin-top:2px}
+.ih .x{margin-left:auto;flex:none;border:0;background:var(--soft);border-radius:6px;height:26px;width:26px;color:var(--mute);cursor:pointer;font-size:14px}
+.ih .x:hover{color:var(--ink)}
+.lbl{font-size:11.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--mute);margin:10px 0 3px}
+#info p{margin:0 0 6px;font-size:16px;line-height:1.5;color:#33404D}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px;line-height:1.35;margin-top:4px}
+.kv span{color:var(--mute)}
+.kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#info .kv{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+#info .kv b{white-space:normal}
+.kv b.hot{color:#C2410C}.kv b.ok{color:#15803D}.kv b.cold{color:#1D4ED8}
+.tagline{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.tagline .t{font-size:11.5px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:var(--blue)}
+.tagline .live{margin-left:auto;font-size:11px;font-weight:700;color:#15803D;display:flex;align-items:center;gap:5px}
+.tagline .live:before{content:'';width:7px;height:7px;border-radius:50%;background:#22C55E;animation:bl 1.2s infinite}
+@keyframes bl{50%{opacity:.25}}
+.eq{background:var(--soft);border-radius:var(--r);padding:7px 10px;font-size:14.5px;font-weight:600;text-align:center;margin-bottom:8px;line-height:1.4}
+.eq sup,.eq sub{font-size:10.5px}
+.bars{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.bar{display:grid;grid-template-columns:104px 1fr 44px;gap:7px;align-items:center;font-size:12.5px;line-height:1.2}
+.bar span{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar b{white-space:nowrap}
+.bar div{height:9px;border-radius:5px;background:#EDF1F5;overflow:hidden}
+.bar div i{display:block;height:100%;border-radius:5px;transition:width .25s}
+.bar b{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.big2 div{background:var(--soft);border-radius:var(--r);padding:6px 9px}
+.big2 b{display:block;font-size:20px;line-height:1.15;font-variant-numeric:tabular-nums}
+.big2 span{font-size:11.5px;color:var(--mute);line-height:1.2;display:block}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.btn{height:36px;border-radius:var(--r);border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600;cursor:pointer;white-space:nowrap;padding:0 8px}
+.btn:hover{border-color:#B8C4D2;background:#FAFBFC}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.pri:hover{background:#1D4ED8}
+.btn.warn{grid-column:1/3;background:#FEF2F2;border-color:#FECACA;color:#B91C1C}
+.btn.warn:hover{background:#FEE2E2}
+.st{display:inline-block;padding:2px 9px;border-radius:10px;font-size:12.5px;font-weight:700}
+.st.up{background:#FFEDD5;color:#C2410C}.st.eq0{background:#DCFCE7;color:#15803D}.st.dn{background:#DBEAFE;color:#1D4ED8}.st.sc{background:#FEE2E2;color:#B91C1C}
+#chart{width:100%;height:74px;display:block;margin-top:6px;border-radius:6px;background:#F7F9FB}
+.leg{display:flex;gap:12px;font-size:11.5px;color:var(--mute);margin-top:3px}
+.leg i{display:inline-block;width:10px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.alert{margin-top:8px;background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;border-radius:var(--r);padding:6px 9px;font-size:13px;font-weight:600;display:none}
+.alert.on{display:block}
+.mini{font-size:12.5px;color:var(--mute);line-height:1.45;margin-top:8px}
+/* ---------- thanh dưới ---------- */
+.r1{display:flex;align-items:center;gap:8px;height:40px}
+#play{width:44px;height:40px;border-radius:var(--r);border:0;background:var(--blue);color:#fff;font-size:16px;cursor:pointer;flex:none}
+#play:hover{background:#1D4ED8}
+.sq{width:34px;height:34px;border-radius:var(--r);border:1px solid var(--line);background:#fff;cursor:pointer;font-size:13px;color:var(--ink);flex:none}
+.sq:hover{border-color:#B8C4D2}
+.spd{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);flex:none}
+.spd input{width:84px;accent-color:var(--blue)}
+.spd b{color:var(--ink);width:40px;font-variant-numeric:tabular-nums}
+#clock{font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);width:92px;text-align:center;flex:none}
+#steps{display:flex;gap:4px;min-width:0;height:28px}
+#steps button{flex:1;min-width:0;border:1px solid var(--line);background:var(--soft);border-radius:6px;font-size:12.5px;font-weight:600;color:#4B5866;cursor:pointer;padding:0 6px;display:flex;align-items:center;gap:5px;overflow:hidden}
+#steps button i{font-style:normal;flex:none;width:17px;height:17px;border-radius:5px;background:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;color:var(--mute)}
+#steps button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#steps button:hover{border-color:#B8C4D2}
+#steps button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+#steps button.on i{color:var(--blue)}
+#steps button.done{background:#E3EBFB;border-color:#D2DEF8;color:#1D3FAF}
+#prog{flex:1;position:relative;height:8px;border-radius:4px;background:#E6EBF1;cursor:pointer;margin:0 4px 0 6px;min-width:60px}
+#prog:after{content:'';position:absolute;left:0;right:0;top:-12px;bottom:-12px}
+#prog i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--blue)}
+#prog s{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;opacity:.9}
+/* ---------- khung 3D ---------- */
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#gl.hov{cursor:pointer}#gl.drag{cursor:grabbing}
+#lead{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#labs{position:absolute;inset:0;pointer-events:none}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;font-size:13.5px;font-weight:600;color:var(--ink);background:rgba(255,255,255,.95);border:1px solid #D9E0E8;border-radius:6px;padding:2px 9px;
+  box-shadow:0 1px 4px rgba(31,41,51,.08);will-change:transform;pointer-events:auto;cursor:pointer}
+.lb:hover{border-color:#94A3B8}
+.lb.big{font-size:15px;font-weight:700;padding:3px 11px}
+.lb.sel{background:var(--acc);color:#fff;border-color:var(--acc)}
+#cap{position:absolute;left:16px;right:16px;bottom:16px;display:flex;justify-content:center;pointer-events:none;transition:opacity .3s}
+#cap span{max-width:min(900px,100%);background:#fff;border-radius:999px;padding:10px 24px;font-size:17px;font-weight:600;line-height:1.4;text-align:center;box-shadow:0 4px 18px rgba(31,41,51,.12),0 0 0 1px rgba(31,41,51,.05);transition:opacity .25s}
+#note{position:absolute;left:14px;top:14px;display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:var(--r);background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;font-size:13px;font-weight:600;pointer-events:none;transition:opacity .3s}
+#note.off{opacity:0}
+#scale{position:absolute;left:50%;top:50%;width:520px;max-width:88%;transform:translate(-50%,-58%);background:rgba(255,255,255,.96);border-radius:12px;padding:18px 22px;box-shadow:0 10px 40px rgba(31,41,51,.16);pointer-events:none;opacity:0;transition:opacity .5s}
+#scale.on{opacity:1}
+#scale h3{margin:0 0 8px;font-size:20px}
+#scale ul{margin:0;padding-left:20px;font-size:15.5px;line-height:1.55;color:#33404D}
+#scale li{margin:3px 0}
+#hint{position:absolute;right:14px;top:14px;font-size:12.5px;color:var(--mute);background:rgba(255,255,255,.85);border-radius:var(--r);padding:4px 10px;pointer-events:none;transition:opacity .6s}
+#hint.off{opacity:0}
+#fps{position:absolute;right:14px;bottom:14px;font-size:11px;color:#94A0AD;pointer-events:none}
+/* ---------- màn hẹp: xếp dọc, ẩn cột bên ---------- */
+@media (max-width:900px){
+  body{overflow:auto}
+  #top{height:auto;min-height:72px;flex-wrap:wrap;padding:12px 14px;gap:10px}
+  #top h1{font-size:24px}
+  #top h1 small{display:none}
+  #modes{margin-left:0;flex-wrap:wrap}
+  .mb{height:36px;padding:0 11px;font-size:14px}
+  #main{height:auto;display:flex;flex-direction:column;padding:10px;gap:10px}
+  #left,#rightCol{display:none}
+  #stage{height:62vh;min-height:340px}
+  #bot{height:auto;padding:10px;gap:8px}
+  .r1{flex-wrap:wrap;height:auto;row-gap:8px}
+  #prog{flex-basis:100%;order:9;margin:6px 0}
+  #steps{height:34px}
+  #steps button span{display:none}
+  #steps button{justify-content:center}
+  #cap span{font-size:14.5px;border-radius:14px;padding:8px 14px}
+  #scale ul{font-size:13.5px}
+}
+</style>
+<style id="site-bg">html,body{background:#dfe6ef !important}</style>
+<script id="site-frame">(function(){try{if(window.self!==window.top)return;var f=(location.pathname.split("/").pop()||"").replace(/\.html$/,"");if(f)location.replace("/khung.html?f="+encodeURIComponent(f)+location.hash);}catch(e){}})();</script>
+<script id="site-ui" src="/mo-phong/ui.js"></script>
+</head>
+<body>
+<header id="top">
+  <h1>Phân hạch hạt nhân U-235<small>từ một hạt nhân vỡ đôi đến dòng điện</small></h1>
+  <nav id="modes">
+    <button class="mb" data-mode="1"><i>1</i>Cấu tạo</button>
+    <button class="mb" data-mode="2"><i>2</i>Phân hạch</button>
+    <button class="mb" data-mode="3"><i>3</i>Lò phản ứng</button>
+    <span class="gap"></span>
+    <button class="mb tour" id="tourBtn" title="Tour tự động (phím T)">▶ Tour</button>
+  </nav>
+</header>
+<main id="main">
+  <aside id="left" class="card"></aside>
+  <section id="stage">
+    <canvas id="gl"></canvas>
+    <svg id="lead"></svg>
+    <div id="labs"></div>
+    <div id="note">⚠ Không theo tỷ lệ kích thước · thời gian rút gọn</div>
+    <div id="scale"></div>
+    <div id="hint">Kéo để xoay · cuộn để phóng to · bấm vào hạt để xem</div>
+    <div id="cap"><span id="capT"></span></div>
+  </section>
+  <section id="bot" class="card">
+    <div class="r1">
+      <button id="play" title="Chạy / dừng (Space)">▶</button>
+      <button class="sq" id="prev" title="Bước trước (←)">⏮</button>
+      <button class="sq" id="next" title="Bước sau (→)">⏭</button>
+      <label class="spd">Tốc độ <input id="spd" type="range" min="0" max="1" step="0.001"><b id="spdV">1,0×</b></label>
+      <div id="clock">0:00 / 0:00</div>
+      <div id="prog" title="Bấm hoặc kéo để tua"><i></i></div>
+    </div>
+    <div id="steps"></div>
+  </section>
+  <aside id="rightCol">
+    <div id="info" class="card"></div>
+    <div id="live" class="card"></div>
+  </aside>
+</main>
+<script type="module">
+// Phân hạch hạt nhân U-235 và lò phản ứng – mô hình 3D tương tác.
+// Chế độ 1, 2: mọi chuyển động là hàm thuần của thời gian kịch bản T (giây) → tua, lặp bước, quay video đều khớp.
+// Chế độ 3: lò phản ứng chạy theo mô hình động học điểm đơn giản (có trạng thái), kịch bản chỉ điều khiển camera và thanh điều khiển.
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+
+const V3 = THREE.Vector3;
+const TAU = Math.PI * 2;
+const UP = new V3(0, 1, 0);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const sat = (x) => clamp(x, 0, 1);
+const ease = (x) => {
+  const u = sat(x);
+  return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+};
+const easeOut = (x) => 1 - Math.pow(1 - sat(x), 3);
+const lerp = (a, b, k) => a + (b - a) * k;
+const seg = (t, a, b) => sat((t - a) / (b - a));
+const eseg = (t, a, b) => ease(seg(t, a, b));
+const nf = (v, d = 0) => v.toLocaleString('vi-VN', {minimumFractionDigits: d, maximumFractionDigits: d});
+const sci = (v, d = 1) => {
+  if (!(v > 0)) return '0';
+  const e = Math.floor(Math.log10(v));
+  const m = v / Math.pow(10, e);
+  const sup = String(e).replace(/-/g, '⁻').replace(/\d/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);
+  return `${nf(m, d)}×10${sup}`;
+};
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function randUnit(r, out = new V3()) {
+  const z = r() * 2 - 1;
+  const a = r() * TAU;
+  const s = Math.sqrt(1 - z * z);
+  return out.set(s * Math.cos(a), z, s * Math.sin(a));
+}
+
+// ================================================================== cảnh, đèn
+const stageEl = document.getElementById('stage');
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true, powerPreference: 'high-performance'});
+renderer.setClearColor(0x000000, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.0;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, 3000);
+camera.position.set(10, 8, 30);
+{
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  pm.dispose();
+}
+scene.add(new THREE.HemisphereLight('#ffffff', '#c9c2bb', 0.9));
+const keyL = new THREE.DirectionalLight('#ffffff', 1.7);
+keyL.position.set(1.5, 2.5, 2.5);
+scene.add(keyL);
+const rimL = new THREE.DirectionalLight('#dfe8ff', 0.8);
+rimL.position.set(-2, 1, -2);
+scene.add(rimL);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 2;
+controls.maxDistance = 220;
+controls.rotateSpeed = 0.7;
+controls.zoomSpeed = 0.9;
+
+// kích thước khung 3D (thay đổi theo cửa sổ)
+const VP = {w: 900, h: 600};
+function resize() {
+  const r = stageEl.getBoundingClientRect();
+  const w = Math.max(50, Math.round(r.width));
+  const h = Math.max(50, Math.round(r.height));
+  if (w === VP.w && h === VP.h && canvas.width) return;
+  VP.w = w;
+  VP.h = h;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stageEl);
+resize();
+// khung hẹp/dọc cần lùi camera xa hơn để vật vẫn nằm gọn
+const camFit = () => Math.pow(Math.max(1, 1.55 / camera.aspect), 0.85);
+
+// ================================================================== vật liệu
+const ACC = new THREE.Color('#e8590c');
+const BLACK = new THREE.Color(0);
+function std(c, o = {}) {
+  const m = new THREE.MeshStandardMaterial({color: c, roughness: 0.55, metalness: 0, envMapIntensity: 0.6, ...o});
+  m.userData.op = m.transparent ? m.opacity : 1;
+  m.userData.tr = m.transparent;
+  m.userData.em = m.emissive.clone();
+  m.userData.ei = m.emissiveIntensity;
+  return m;
+}
+const tra = (c, op, o = {}) => std(c, {transparent: true, opacity: op, depthWrite: false, ...o});
+function ghostMat(col, a, o = {}) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: {uCol: {value: new THREE.Color(col)}, uA: {value: a}},
+    vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uA; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(clamp(1.0-abs(dot(normalize(vN),normalize(vV))),0.0,1.0),2.2); gl_FragColor = vec4(uCol, uA*(0.035+0.75*f)); }`,
+    transparent: true,
+    depthWrite: false,
+    ...o,
+  });
+  m.userData.op = a;
+  m.userData.ghost = true;
+  return m;
+}
+// mọi thay đổi độ trong đi qua đây: nhân với độ trong gốc của vật liệu
+function setOp(m, f) {
+  if (m.userData.ghost) {
+    m.uniforms.uA.value = m.userData.op * f;
+    m.visible = f > 0.002;
+    return;
+  }
+  if (m.userData.op === undefined) return;
+  const v = m.userData.op * f;
+  m.opacity = v;
+  const tr = v < 0.999 || m.userData.tr;
+  if (m.transparent !== tr) {
+    m.transparent = tr;
+    m.depthWrite = !tr;
+    m.needsUpdate = true;
+  }
+  m.visible = v > 0.002;
+}
+// tô sáng bộ phận đang chọn (emissive cam nhẹ)
+function setHi(m, k) {
+  if (!m.isMeshStandardMaterial) return;
+  if (k > 0) m.emissive.copy(m.userData.em).lerp(ACC, k), (m.emissiveIntensity = Math.max(m.userData.ei, 0.35 * k));
+  else m.emissive.copy(m.userData.em), (m.emissiveIntensity = m.userData.ei);
+}
+
+// kết cấu đốm sáng tròn (cho neutron tự do, chớp phân hạch)
+const GLOW_TEX = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.25, 'rgba(255,255,255,.85)');
+  gr.addColorStop(0.6, 'rgba(255,255,255,.22)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+function glowPoints(n, color, size, opts = {}) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  if (opts.colors) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  const m = new THREE.PointsMaterial({
+    color,
+    size,
+    map: GLOW_TEX,
+    transparent: true,
+    depthWrite: false,
+    blending: opts.blend ?? THREE.NormalBlending,
+    sizeAttenuation: opts.atten ?? false,
+    vertexColors: !!opts.colors,
+    opacity: opts.opacity ?? 1,
+  });
+  const p = new THREE.Points(g, m);
+  p.frustumCulled = false;
+  p.renderOrder = opts.order ?? 5;
+  g.setDrawRange(0, 0);
+  return p;
+}
+
+// ================================================================== hình học tiện ích
+const _od = new V3();
+function orient(m, a, b, r) {
+  _od.subVectors(b, a);
+  const L = _od.length();
+  m.position.addVectors(a, b).multiplyScalar(0.5);
+  m.scale.set(r, Math.max(L, 1e-4), r);
+  if (L > 1e-6) m.quaternion.setFromUnitVectors(UP, _od.multiplyScalar(1 / L));
+}
+function cylBetween(a, b, r, radial = 10) {
+  const g = new THREE.CylinderGeometry(1, 1, 1, radial, 1);
+  const m = new THREE.Object3D();
+  orient(m, a, b, r);
+  m.updateMatrix();
+  g.applyMatrix4(m.matrix);
+  return g;
+}
+const geoAt = (g, x, y, z, rx = 0, ry = 0, rz = 0) => {
+  g.rotateX(rx);
+  g.rotateY(ry);
+  g.rotateZ(rz);
+  g.translate(x, y, z);
+  return g;
+};
+const merge = (arr) => mergeGeometries(arr.map((g) => (g.index ? g.toNonIndexed() : g)), false);
+// ống theo đường cong qua các điểm
+function tubeAlong(pts, r, seg = 120, closed = false) {
+  const c = new THREE.CatmullRomCurve3(pts.map((p) => new V3(...p)), closed, 'centripetal');
+  return {curve: c, geo: new THREE.TubeGeometry(c, seg, r, 14, closed)};
+}
+
+
+// ================================================================== dữ liệu bộ phận (một mảng, giao diện tự sinh từ đây)
+// cheDo: chế độ hiển thị bộ phận; mau: màu chấm trong danh sách; cam: [vị trí, điểm nhìn] khi chọn (chế độ 3)
+const PARTS = [
+  // ---------------- chế độ 1 + 2: nguyên tử, hạt nhân
+  {id: 'hatnhan', cheDo: [1, 2], ten: 'Hạt nhân U-235', nhom: 'Hạt nhân', mau: '#e2725b', kh: 'U',
+    chucNang: 'Chứa gần như toàn bộ khối lượng nguyên tử (≈ 99,98 %) trong một vùng nhỏ hơn nguyên tử khoảng 20.000 lần: 92 proton và 143 neutron.',
+    coChe: 'Lực hạt nhân mạnh (tầm rất ngắn, ~1 fm) giữ các nucleon lại, thắng lực đẩy điện giữa 92 proton – nhưng chỉ vừa đủ. Hạt nhân nặng như U-235 vì thế "căng", chỉ cần thêm một neutron là có thể vỡ đôi.',
+    soLieu: {'Số khối A': '235', 'Proton Z / neutron N': '92 / 143', 'Bán kính': '≈ 7,4 fm (7,4×10⁻¹⁵ m)', 'Năng lượng liên kết': '≈ 7,59 MeV/nucleon', 'Chu kỳ bán rã': '≈ 7,04×10⁸ năm', 'Trong urani tự nhiên': '≈ 0,72 %'}},
+  {id: 'proton', cheDo: [1], ten: 'Proton', nhom: 'Hạt nhân', mau: '#e2725b', kh: 'p⁺',
+    chucNang: 'Hạt mang điện dương. Số proton Z = 92 quyết định đây là nguyên tố urani.',
+    coChe: 'Các proton đẩy nhau bằng lực Coulomb. Lực đẩy này tăng nhanh theo Z, và chính nó làm hai mảnh văng ra rất mạnh khi hạt nhân vỡ đôi.',
+    soLieu: {'Số lượng': '92', 'Điện tích': '+1e = +1,602×10⁻¹⁹ C', 'Khối lượng': '1,6726×10⁻²⁷ kg (≈ 1,007 u)'}},
+  {id: 'neutron', cheDo: [1], ten: 'Neutron', nhom: 'Hạt nhân', mau: '#e9c99a', kh: 'n',
+    chucNang: 'Hạt không mang điện, góp lực hạt nhân mạnh mà không thêm lực đẩy – như "chất keo" của hạt nhân.',
+    coChe: 'Hạt nhân càng nặng càng cần nhiều neutron hơn proton để bền: U-235 có 143 neutron cho 92 proton (≈ 1,55 lần). Vì vậy mảnh vỡ sinh ra luôn thừa neutron và nhả bớt ra.',
+    soLieu: {'Số lượng': '143', 'Điện tích': '0', 'Khối lượng': '1,6749×10⁻²⁷ kg (≈ 1,009 u)', 'N / Z': '≈ 1,55'}},
+  {id: 'electron', cheDo: [1], ten: 'Vỏ electron', nhom: 'Nguyên tử', mau: '#7fa9d6', kh: 'e⁻',
+    chucNang: '92 electron xếp thành 7 lớp K → Q quanh hạt nhân. Chúng quyết định tính chất hóa học, nhưng không tham gia phân hạch.',
+    coChe: 'Electron bị hạt nhân hút bằng lực điện. Phân hạch là chuyện của hạt nhân; năng lượng phân hạch lớn hơn năng lượng liên kết electron (vài eV) hàng chục triệu lần.',
+    soLieu: {'Số electron': '92', 'Các lớp K–Q': '2 · 8 · 18 · 32 · 21 · 9 · 2', 'Điện tích': '−1e mỗi hạt', 'Khối lượng': '9,109×10⁻³¹ kg', 'Bán kính nguyên tử': '≈ 156 pm'}},
+  {id: 'neutronToi', cheDo: [1, 2], ten: 'Neutron chậm', nhom: 'Hạt tới', mau: '#b9c4cf', kh: 'n',
+    chucNang: '"Viên đạn" kích hoạt phân hạch. Không mang điện nên không bị proton đẩy ra, lọt vào hạt nhân dễ dàng.',
+    coChe: 'Neutron chậm (neutron nhiệt) lướt qua hạt nhân lâu hơn nên bị U-235 bắt dễ hơn neutron nhanh hàng trăm lần. Đó là lý do lò phản ứng cần chất làm chậm.',
+    soLieu: {'Động năng': '≈ 0,025 eV', 'Tốc độ': '≈ 2.200 m/s', 'Tiết diện phân hạch U-235': '≈ 585 barn (neutron nhiệt)', 'So với neutron nhanh': '≈ 1–2 barn'}},
+  // ---------------- chế độ 2: phân hạch
+  {id: 'u236', cheDo: [2], ten: 'U-236* (kích thích)', nhom: 'Hạt nhân hợp phần', mau: '#f0a35e', kh: 'U*',
+    chucNang: 'Hạt nhân hợp phần tạo ra ngay khi U-235 hấp thụ neutron. Dấu * nghĩa là đang ở trạng thái kích thích.',
+    coChe: 'Neutron bị bắt giải phóng năng lượng liên kết ≈ 6,5 MeV, vượt rào phân hạch (≈ 6 MeV). Hạt nhân rung mạnh, kéo dài thành hình quả lạc, eo thắt lại; lực đẩy điện giữa hai đầu thắng lực hút và hạt nhân đứt đôi.',
+    soLieu: {'Năng lượng kích thích': '≈ 6,5 MeV', 'Rào phân hạch': '≈ 6 MeV', 'Thời gian sống': '≈ 10⁻¹⁴ s', 'Xác suất phân hạch': '≈ 85 % (còn lại phát gamma)'}},
+  {id: 'ba141', cheDo: [2], ten: 'Mảnh Ba-141', nhom: 'Mảnh phân hạch', mau: '#d9604c', kh: 'Ba',
+    chucNang: 'Mảnh phân hạch nặng: bari-141, 56 proton + 85 neutron.',
+    coChe: 'Hai mảnh tích điện dương đẩy nhau, văng ra với động năng rất lớn rồi bị hãm lại trong nhiên liệu sau vài micromet → động năng biến thành nhiệt. Mảnh thừa neutron nên phóng xạ beta tiếp.',
+    soLieu: {'Proton / neutron': '56 / 85', 'Năng lượng liên kết': '≈ 8,33 MeV/nucleon', 'Động năng': '≈ 67 MeV', 'Chu kỳ bán rã': '≈ 18 phút (β⁻)'}},
+  {id: 'kr92', cheDo: [2], ten: 'Mảnh Kr-92', nhom: 'Mảnh phân hạch', mau: '#e89a6a', kh: 'Kr',
+    chucNang: 'Mảnh phân hạch nhẹ: krypton-92, 36 proton + 56 neutron.',
+    coChe: 'Nhẹ hơn nên bay nhanh hơn mảnh Ba (động lượng hai mảnh bằng nhau, ngược chiều). Hai mảnh có kích thước khác nhau: phân hạch U-235 thường không chia đôi đều.',
+    soLieu: {'Proton / neutron': '36 / 56', 'Năng lượng liên kết': '≈ 8,51 MeV/nucleon', 'Động năng': '≈ 102 MeV', 'Chu kỳ bán rã': '≈ 1,8 s (β⁻)'}},
+  {id: 'neutronMoi', cheDo: [2], ten: 'Neutron mới (2–3)', nhom: 'Sản phẩm', mau: '#f3e2c0', kh: 'n',
+    chucNang: 'Mỗi phân hạch nhả trung bình ≈ 2,4 neutron. Đây là "đạn" cho các phân hạch tiếp theo – phản ứng dây chuyền.',
+    coChe: 'Neutron sinh ra là neutron nhanh (~2 MeV, ~20.000 km/s). Trong lò, nước làm chậm chúng thành neutron nhiệt để U-235 bắt được.',
+    soLieu: {'Trung bình mỗi phân hạch': '≈ 2,43', 'Năng lượng': '≈ 2 MeV', 'Tốc độ': '≈ 20.000 km/s', 'Phản ứng này': 'n + U-235 → Ba-141 + Kr-92 + 3n'}},
+  {id: 'nangluong', cheDo: [2], ten: 'Năng lượng ≈ 200 MeV', nhom: 'Sản phẩm', mau: '#f2c14e', kh: 'E',
+    chucNang: 'Mỗi phân hạch giải phóng khoảng 200 MeV – gấp chừng 50 triệu lần năng lượng đốt một nguyên tử cacbon (≈ 4 eV).',
+    coChe: 'Nucleon trong hai mảnh liên kết chặt hơn trong U-235 (≈ 8,4 so với 7,6 MeV/nucleon). Phần chênh lệch, ứng với khối lượng hụt ≈ 0,2 u (E = mc²), được giải phóng – chủ yếu thành động năng của hai mảnh.',
+    soLieu: {'Động năng hai mảnh': '≈ 169 MeV', 'Neutron mới': '≈ 5 MeV', 'Tia gamma tức thời': '≈ 7 MeV', 'Phân rã β, γ sau đó': '≈ 13 MeV', 'Phản neutrino (thoát ra)': '≈ 10 MeV', '1 g U-235 phân hạch hết': '≈ 8×10¹⁰ J ≈ 3 tấn than'}},
+  {id: 'hatnhanKhac', cheDo: [2], ten: 'Hạt nhân U-235 khác', nhom: 'Nhiên liệu', mau: '#c98b74', kh: 'U',
+    chucNang: 'Các hạt nhân U-235 xung quanh trong nhiên liệu – mục tiêu của neutron mới.',
+    coChe: 'Mỗi neutron mới có thể gây thêm một phân hạch. Nếu mỗi phân hạch dẫn tới hơn 1 phân hạch mới (k > 1), số phân hạch tăng theo cấp số nhân. Trong lò, người ta giữ đúng k = 1.',
+    soLieu: {'Hệ số nhân k': 'số phân hạch thế hệ sau ÷ thế hệ trước', 'k < 1': 'dưới tới hạn – tắt dần', 'k = 1': 'tới hạn – ổn định', 'k > 1': 'trên tới hạn – tăng nhanh'}},
+  // ---------------- chế độ 3: nhà máy điện hạt nhân (lò nước áp lực PWR)
+  {id: 'nhienlieu', cheDo: [3], ten: 'Thanh nhiên liệu', nhom: 'Lõi lò', mau: '#e3a36f', cam: [[-3.6, 2.6, 11.5], [-9, -0.3, 0]],
+    chucNang: 'Ống kim loại chứa các viên gốm UO₂ làm giàu 3–5 % U-235 – nơi phân hạch xảy ra và sinh nhiệt.',
+    coChe: 'Động năng mảnh phân hạch biến thành nhiệt ngay trong viên nhiên liệu; nhiệt truyền qua vỏ hợp kim zirconi ra nước xung quanh. Thanh dài ≈ 4 m, ghép thành bó.',
+    soLieu: {'Nhiên liệu': 'UO₂ giàu 3–5 % U-235', 'Số thanh (lò ~1.000 MWe)': '≈ 50.000', 'Đường kính viên': '≈ 8 mm', 'Tâm viên khi đầy tải': '≈ 1.200–1.400 °C'}},
+  {id: 'lamcham', cheDo: [3], ten: 'Chất làm chậm (nước)', nhom: 'Lõi lò', mau: '#9fc3e0', cam: [[-3.8, -0.2, 11], [-9, -0.6, 0]],
+    chucNang: 'Làm chậm neutron nhanh (~2 MeV) thành neutron nhiệt (~0,025 eV) để U-235 bắt được dễ dàng.',
+    coChe: 'Neutron va vào hạt nhân hydro (nặng gần bằng nó) mất trung bình một nửa năng lượng mỗi lần; sau khoảng 18–20 va chạm thì đủ chậm. Nếu mất nước, neutron không được làm chậm nên phản ứng tự giảm.',
+    soLieu: {'Chất': 'nước thường H₂O', 'Số va chạm cần': '≈ 18–20', 'Tốc độ neutron': '~20.000 km/s → ~2,2 km/s', 'Áp suất': '15,5 MPa – không sôi'}},
+  {id: 'dieukhien', cheDo: [3], ten: 'Thanh điều khiển', nhom: 'Điều khiển', mau: '#5b6470', cam: [[-3.6, 5.4, 11.5], [-9, 1.6, 0]],
+    chucNang: 'Hấp thụ bớt neutron để giữ đúng k = 1. Cắm sâu hơn → ít neutron → công suất giảm; rút ra → công suất tăng.',
+    coChe: 'Bo-10 và cadimi bắt neutron cực mạnh mà không phân hạch. Khi có sự cố, mọi thanh rơi tự do vào lõi trong khoảng 2 giây để dập lò (SCRAM).',
+    soLieu: {'Vật liệu': 'B₄C hoặc hợp kim Ag–In–Cd', 'Tiết diện bắt B-10': '≈ 3.840 barn', 'Tiết diện bắt Cd-113': '≈ 20.000 barn', 'Thời gian dập lò': '≈ 2 s'}},
+  {id: 'thunglo', cheDo: [3], ten: 'Thùng lò áp lực', nhom: 'Lõi lò', mau: '#b9c4cf', cam: [[-1.5, 4, 15], [-9, 0.5, 0]],
+    chucNang: 'Bình thép rất dày chứa lõi lò và nước ở áp suất cao.',
+    coChe: 'Nước vào qua vòi lạnh, chảy xuống khe giữa thành thùng và lõi, rồi đi lên qua lõi để nhận nhiệt và ra ở vòi nóng.',
+    soLieu: {'Đường kính trong': '≈ 4,4 m', 'Chiều cao': '≈ 12 m', 'Thành thép': '≈ 20–25 cm', 'Áp suất': '15,5 MPa (≈ 155 atm)'}},
+  {id: 'taiNhiet', cheDo: [3], ten: 'Chất tải nhiệt (sơ cấp)', nhom: 'Truyền nhiệt', mau: '#e8643c', cam: [[-3, 3, 17], [-4.5, -0.5, 0]],
+    chucNang: 'Nước áp suất cao mang nhiệt từ lõi (≈ 325 °C) tới bình sinh hơi rồi quay về (≈ 292 °C).',
+    coChe: 'Áp suất 15,5 MPa giữ nước không sôi dù rất nóng. Nước vòng này tiếp xúc với lõi nên đi trong vòng kín, không bao giờ tới tua-bin.',
+    soLieu: {'Vào lõi': '≈ 292 °C', 'Ra khỏi lõi': '≈ 325 °C', 'Lưu lượng (4 vòng)': '≈ 18.000 kg/s', 'Áp suất': '15,5 MPa'}},
+  {id: 'bom', cheDo: [3], ten: 'Bơm tuần hoàn chính', nhom: 'Truyền nhiệt', mau: '#8a97a6', cam: [[-1, -1.5, 8], [-3.2, -3.3, 1.7]],
+    chucNang: 'Đẩy nước sơ cấp đi vòng liên tục qua lõi và bình sinh hơi.',
+    coChe: 'Bơm ly tâm chạy bằng động cơ điện vài MW. Nếu mất bơm, lò phải giảm công suất ngay vì nhiệt không được mang đi.',
+    soLieu: {'Công suất động cơ': '≈ 6–7 MW', 'Lưu lượng mỗi bơm': '≈ 4.500 kg/s'}},
+  {id: 'dieuap', cheDo: [3], ten: 'Bình điều áp', nhom: 'Truyền nhiệt', mau: '#c3a8dc', cam: [[-1, 4, 9], [-4.4, 2.4, -1.6]],
+    chucNang: 'Giữ áp suất vòng sơ cấp ở 15,5 MPa.',
+    coChe: 'Phần dưới chứa nước, đỉnh là hơi nước làm "đệm" áp suất. Gia nhiệt điện để tăng áp, phun nước lạnh để giảm áp.',
+    soLieu: {'Nhiệt độ': '≈ 345 °C', 'Thể tích': '≈ 50 m³'}},
+  {id: 'sinhhoi', cheDo: [3], ten: 'Bình sinh hơi', nhom: 'Truyền nhiệt', mau: '#a9cdd5', cam: [[5.5, 4, 14], [0, 2, 0]],
+    chucNang: 'Máy hơi nước: nước sơ cấp nóng chạy trong hàng nghìn ống chữ U, đun sôi nước vòng thứ cấp bên ngoài ống thành hơi.',
+    coChe: 'Hai vòng nước chỉ trao nhiệt qua thành ống, không trộn lẫn – nên hơi tới tua-bin không phóng xạ.',
+    soLieu: {'Số ống chữ U': '≈ 3.000–5.600', 'Hơi ra': '≈ 285 °C, 6,9 MPa', 'Chiều cao': '≈ 20 m'}},
+  {id: 'tuabin', cheDo: [3], ten: 'Tua-bin hơi', nhom: 'Phát điện', mau: '#c9ced6', cam: [[10, 6, 13], [9.3, 3.2, 0]],
+    chucNang: 'Biến nhiệt năng của hơi thành cơ năng quay.',
+    coChe: 'Hơi giãn nở qua nhiều tầng cánh từ cao áp tới hạ áp; cánh lớn dần vì hơi nở ra. Trục giữ tốc độ đồng bộ với lưới điện; hơi càng nhiều thì mô-men càng lớn, công suất càng cao.',
+    soLieu: {'Tốc độ': '1.500 vòng/phút (lưới 50 Hz)', 'Hơi vào': '≈ 285 °C, 6,9 MPa', 'Hơi thoát': '≈ 33 °C, ≈ 5 kPa'}},
+  {id: 'mayphat', cheDo: [3], ten: 'Máy phát điện', nhom: 'Phát điện', mau: '#9fd1b0', cam: [[17.5, 5, 10], [14.8, 3, 0]],
+    chucNang: 'Biến cơ năng quay thành điện năng.',
+    coChe: 'Rotor là nam châm điện quay trong các cuộn dây stato; từ thông biến thiên cảm ứng ra dòng điện xoay chiều (định luật Faraday).',
+    soLieu: {'Công suất điện': '≈ 1.000 MWe', 'Điện áp đầu cực': '≈ 24 kV', 'Tần số': '50 Hz', 'Hiệu suất cả nhà máy': '≈ 33 %'}},
+  {id: 'ngung', cheDo: [3], ten: 'Bình ngưng, bơm cấp', nhom: 'Phát điện', mau: '#b8c4d0', cam: [[12, -1, 12], [9, -1.5, 0]],
+    chucNang: 'Làm lạnh hơi thoát khỏi tua-bin thành nước, rồi bơm trở lại bình sinh hơi.',
+    coChe: 'Nước sông/biển chảy trong ống làm lạnh. Ngưng hơi tạo chân không giúp tua-bin lấy được nhiều năng lượng hơn. Khoảng 2/3 nhiệt của lò thải ra ở đây – lý do hiệu suất chỉ ≈ 33 %.',
+    soLieu: {'Áp suất': '≈ 5 kPa (gần chân không)', 'Nước làm mát': '≈ 50 m³/s', 'Nhiệt thải': '≈ 2.000 MW'}},
+  {id: 'luoidien', cheDo: [3], ten: 'Biến áp, lưới điện', nhom: 'Phát điện', mau: '#f2c14e', cam: [[24, 6, 14], [20.5, 2.5, 0]],
+    chucNang: 'Nâng điện áp lên 220–500 kV để truyền đi xa với ít hao phí.',
+    coChe: 'Cùng một công suất, điện áp càng cao thì dòng càng nhỏ, tổn hao trên dây (I²R) càng ít.',
+    soLieu: {'Điện áp truyền tải': '220–500 kV', 'Tự dùng của nhà máy': '≈ 5 %'}},
+  {id: 'nhalo', cheDo: [3], ten: 'Vỏ nhà lò', nhom: 'An toàn', mau: '#d4d9df', cam: [[6, 10, 34], [-5, 2, 0]],
+    chucNang: 'Lớp bảo vệ cuối cùng bao quanh lò và vòng sơ cấp, giữ chất phóng xạ ở bên trong khi có sự cố.',
+    coChe: 'Tường bê tông cốt thép dày khoảng 1 m, lót thép bên trong, chịu được áp suất khi vỡ ống.',
+    soLieu: {'Tường': 'bê tông cốt thép ≈ 1 m', 'Lót trong': 'thép ≈ 6 mm'}},
+];
+const PART = Object.fromEntries(PARTS.map((p) => [p.id, p]));
+
+// ================================================================== các bước của từng chế độ
+// t: thời điểm bắt đầu (giây), cam/cam2: [vị trí, điểm nhìn] đầu và cuối bước, chon: bộ phận được chọn, cap: [[giây trong bước, phụ đề]]
+const STEPS = {
+  1: [
+    {ten: 'Tổng quan', t: 0, cam: [[13, 8, 29], [0, 0, 0]], cam2: [[19, 6, 25], [0, 0, 0]], chon: null,
+      moTa: 'Nguyên tử urani-235: hạt nhân ở giữa, 92 electron ở 7 lớp vỏ quanh nó. Kích thước được phóng to hạt nhân rất nhiều để nhìn thấy.',
+      cap: [[0, 'Nguyên tử urani-235: hạt nhân nhỏ ở giữa, 92 electron trên 7 lớp vỏ.']]},
+    {ten: 'Hạt nhân', t: 6, cam: [[5.5, 3.5, 9.5], [0, 0, 0]], cam2: [[3, 3, 10.5], [0, 0, 0]], chon: 'hatnhan',
+      cap: [[0, 'Hạt nhân U-235: 235 hạt (nucleon) ép sát nhau, nhỏ hơn nguyên tử khoảng 20.000 lần.']]},
+    {ten: 'Proton', t: 12, cam: [[-6, 3, 8], [0, 0, 0]], cam2: [[-7, 4, 6.5], [0, 0, 0]], chon: 'proton',
+      cap: [[0, '92 proton mang điện dương – chúng đẩy nhau rất mạnh.']]},
+    {ten: 'Neutron', t: 18, cam: [[6.5, -2.5, 7.5], [0, 0, 0]], cam2: [[7.5, -1, 6.5], [0, 0, 0]], chon: 'neutron',
+      cap: [[0, '143 neutron không mang điện, giữ hạt nhân lại bằng lực hạt nhân mạnh.']]},
+    {ten: 'Electron', t: 24, cam: [[10, 13, 27], [0, 0, 0]], cam2: [[-6, 14, 27], [0, 0, 0]], chon: 'electron',
+      cap: [[0, '92 electron quyết định tính chất hóa học – nhưng không tham gia phân hạch.']]},
+    {ten: 'Neutron bay tới', t: 30, cam: [[-5, 5, 20], [-5, 0.8, 0]], cam2: [[-3, 4, 17], [-4, 0.5, 0]], chon: 'neutronToi',
+      cap: [[0, 'Một neutron chậm bay tới: không mang điện nên lọt được vào hạt nhân.']]},
+  ],
+  2: [
+    {ten: 'Neutron bắn vào', t: 0, cam: [[-6, 5, 19], [-5.5, 0.6, 0]], cam2: [[-1.5, 3.2, 13], [-1, 0.2, 0]], chon: 'neutronToi',
+      moTa: 'Một neutron chậm (≈ 2.200 m/s) bay về phía hạt nhân U-235. Vì không mang điện, nó không bị 92 proton đẩy ra.',
+      cap: [[0, 'Bước 1 · Neutron chậm bắn vào hạt nhân U-235.']]},
+    {ten: 'U-236 kích thích', t: 7, cam: [[2, 3, 11], [0, 0, 0]], cam2: [[0, 2.6, 12.5], [0, 0, 0]], chon: 'u236',
+      moTa: 'Hạt nhân hấp thụ neutron, thành U-236 ở trạng thái kích thích (năng lượng thừa ≈ 6,5 MeV). Nó rung mạnh, kéo dài ra và thắt eo ở giữa.',
+      cap: [[0, 'Bước 2 · Hạt nhân hấp thụ neutron, thành U-236 kích thích.'], [3, 'Bước 2 · U-236* rung lên và biến dạng, kéo dài, thắt eo ở giữa.']]},
+    {ten: 'Tách đôi', t: 15, cam: [[0, 4, 16.5], [0, 0, 0]], cam2: [[1, 5, 19], [0, 0, 0]], chon: null,
+      moTa: 'Lực đẩy điện giữa hai nửa thắng lực hạt nhân mạnh ở chỗ eo: hạt nhân đứt thành hai mảnh có kích thước khác nhau, ví dụ Ba-141 và Kr-92.',
+      cap: [[0, 'Bước 3 · Hạt nhân đứt đôi thành hai mảnh khác cỡ: Ba-141 và Kr-92.']]},
+    {ten: 'Neutron + năng lượng', t: 22, cam: [[0, 8, 30], [1, 0, 0]], cam2: [[5, 12, 38], [1.5, 0.5, 0]], chon: 'nangluong',
+      moTa: 'Ba neutron mới bay ra; tổng cộng giải phóng khoảng 200 MeV, phần lớn (≈ 169 MeV) là động năng của hai mảnh. Trong nhiên liệu, các mảnh bị hãm lại và động năng thành nhiệt.',
+      cap: [[0, 'Bước 4 · Giải phóng 3 neutron mới và khoảng 200 MeV năng lượng.'], [3.5, 'Bước 4 · Phần lớn năng lượng là động năng của hai mảnh – bị hãm lại thành nhiệt.']]},
+    {ten: 'Dây chuyền', t: 30, cam: [[10, 10, 82], [0, 4, 0]], cam2: [[-12, 16, 84], [0, 4.5, 0]], chon: null,
+      moTa: 'Mỗi neutron mới có thể làm một hạt nhân U-235 khác phân hạch, sinh thêm neutron: 1 → 2 → 3 → … Nếu không điều khiển, số phân hạch tăng theo cấp số nhân.',
+      cap: [[0, 'Bước 5 · Neutron mới bay đi, gặp hạt nhân U-235 khác và gây phân hạch tiếp.'], [5, 'Bước 5 · Phản ứng dây chuyền: số phân hạch tăng theo cấp số nhân nếu không điều khiển.']]},
+    {ten: 'Ghi chú tỷ lệ', t: 42, cam: [[-6, 16, 92], [0, 4.5, 0]], cam2: [[8, 18, 94], [0, 4.5, 0]], chon: null,
+      moTa: 'Mô phỏng không theo tỷ lệ kích thước và thời gian được rút gọn rất nhiều.',
+      cap: [[0, 'Bước 6 · Lưu ý: mô phỏng không theo tỷ lệ kích thước, thời gian được rút gọn.']]},
+  ],
+  3: [
+    {ten: 'Toàn cảnh', t: 0, cam: [[3, 12, 41], [5.5, 1.5, 0]], cam2: [[11, 10, 39], [5.5, 1.5, 0]], chon: null,
+      moTa: 'Nhà máy điện hạt nhân kiểu lò nước áp lực (PWR): nhiệt từ phân hạch đun nước → hơi nước quay tua-bin → máy phát tạo ra điện.',
+      cap: [[0, 'Nhà máy điện hạt nhân (lò nước áp lực): phân hạch → nhiệt → hơi nước → tua-bin → điện.']]},
+    {ten: 'Nhiên liệu', t: 8, cam: [[-3.6, 2.6, 11.5], [-9, -0.3, 0]], cam2: [[-13.5, 2.8, 11.2], [-9, -0.3, 0]], chon: 'nhienlieu',
+      cap: [[0, 'Thanh nhiên liệu chứa viên UO₂ – nơi hàng tỷ tỷ phân hạch mỗi giây sinh ra nhiệt.']]},
+    {ten: 'Làm chậm', t: 16, cam: [[-3.8, -0.2, 11], [-9, -0.6, 0]], cam2: [[-6, 0.8, 12], [-9, -0.6, 0]], chon: 'lamcham',
+      cap: [[0, 'Nước bao quanh thanh nhiên liệu làm chậm neutron nhanh để U-235 bắt được.']]},
+    {ten: 'Điều khiển', t: 24, cam: [[-3.6, 5.4, 11.5], [-9, 1.4, 0]], cam2: [[-14, 5, 11.5], [-9, 1.4, 0]], chon: 'dieukhien', rod: [[1.5, 0.2], [8.5, 0.62]],
+      cap: [[0, 'Thanh điều khiển hấp thụ neutron. Rút thanh ra → nhiều neutron hơn → công suất tăng.'], [8.5, 'Cắm thanh sâu hơn → ít neutron hơn → công suất giảm. Lò ổn định khi k = 1.']]},
+    {ten: 'Tải nhiệt', t: 40, cam: [[-3, 6, 22], [-3.5, 1.2, 0]], cam2: [[2.5, 5, 21], [-2.5, 1.2, 0]], chon: 'sinhhoi', rod: [[0.5, 0.3]],
+      cap: [[0, 'Chất tải nhiệt mang nhiệt sang bình sinh hơi; nước vòng hai sôi thành hơi.']]},
+    {ten: 'Ra điện', t: 48, cam: [[11, 8, 22], [12, 2.5, 0]], cam2: [[20, 6, 21], [16, 2, 0]], chon: 'tuabin',
+      cap: [[0, 'Hơi nước quay tua-bin; trục tua-bin quay máy phát.'], [5, 'Máy phát tạo ra điện, biến áp nâng điện áp và đưa lên lưới.']], chon2: [[5, 'mayphat']]},
+  ],
+};
+const MODE_LEN = {1: 36, 2: 48, 3: 58};
+const MODE_NAME = {1: 'Cấu tạo', 2: 'Phân hạch', 3: 'Lò phản ứng'};
+const stepIdx = (mode, T) => {
+  const S = STEPS[mode];
+  let i = 0;
+  while (i + 1 < S.length && T >= S[i + 1].t - 1e-6) i++;
+  return i;
+};
+const stepEnd = (mode, i) => (i + 1 < STEPS[mode].length ? STEPS[mode][i + 1].t : MODE_LEN[mode]);
+function capAt(mode, T) {
+  const i = stepIdx(mode, T);
+  const st = STEPS[mode][i];
+  let c = st.cap[0][1];
+  for (const [t, s] of st.cap) if (T - st.t >= t) c = s;
+  return c;
+}
+
+
+// ================================================================== hạt nhân U-235, electron, neutron, phân hạch
+// Đơn vị cảnh: 1 ≈ 3,6 fm cho hạt nhân (bán kính nucleon 0,3). Electron và các hạt nhân khác KHÔNG theo tỷ lệ.
+const NR = 0.3; // bán kính một nucleon
+const ND = 0.575; // khoảng cách tâm hai nucleon kề nhau (ép sát, hơi chồng)
+const _t1 = new V3();
+const _t2 = new V3();
+const _t3 = new V3();
+
+// các vị trí xếp chặt (lập phương tâm mặt) gần tâm nhất → đám nucleon gần tròn
+function fccSites(n, d, seed) {
+  const a = d * Math.SQRT2;
+  const r = rng(seed);
+  const off = new V3(0.17 + r() * 0.2, 0.11 + r() * 0.2, 0.23 + r() * 0.2).multiplyScalar(a);
+  const B = [[0, 0, 0], [0.5, 0.5, 0], [0.5, 0, 0.5], [0, 0.5, 0.5]];
+  const pts = [];
+  const M = Math.ceil(Math.cbrt(n) * 0.75) + 2;
+  for (let i = -M; i <= M; i++)
+    for (let j = -M; j <= M; j++)
+      for (let k = -M; k <= M; k++)
+        for (const b of B) pts.push(new V3((i + b[0]) * a, (j + b[1]) * a, (k + b[2]) * a).add(off));
+  pts.sort((p, q) => p.lengthSq() - q.lengthSq());
+  const out = pts.slice(0, n);
+  const c = new V3();
+  out.forEach((p) => c.add(p));
+  c.multiplyScalar(1 / n);
+  out.forEach((p) => p.sub(c).addScaledVector(randUnit(r, _t1), 0.025));
+  return out;
+}
+const centroid = (arr, idx) => {
+  const c = new V3();
+  idx.forEach((i) => c.add(arr[i]));
+  return c.multiplyScalar(1 / Math.max(1, idx.length));
+};
+
+// ---------------------------------------------------------------- hạt nhân chính (U-235 + neutron tới = 236 nucleon)
+const SITES = fccSites(235, ND, 7);
+const RN = Math.max(...SITES.map((p) => p.length())) + NR; // bán kính hạt nhân trong cảnh
+const TYPE = new Uint8Array(236); // 1 = proton, 0 = neutron
+{
+  const r = rng(21);
+  const idx = [...Array(235).keys()];
+  for (let i = idx.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [idx[i], idx[j]] = [idx[j], idx[i]];
+  }
+  for (let i = 0; i < 92; i++) TYPE[idx[i]] = 1;
+}
+const IN_I = 235; // chỉ số neutron tới
+const DIR_IN = new V3(-1, 0.13, 0.2).normalize(); // neutron tới từ phía −x
+const IN_START = DIR_IN.clone().multiplyScalar(13.5);
+const IN_CONTACT = DIR_IN.clone().multiplyScalar(RN + 0.08);
+const IN_INSIDE = DIR_IN.clone().multiplyScalar(RN - 0.42);
+const BASE = [...SITES, IN_INSIDE];
+const T_ABS = 7.6; // neutron lọt vào hạt nhân
+const T_SPLIT = 15.5; // hạt nhân đứt đôi
+const T_REL = 22; // giải phóng neutron + năng lượng
+
+// ---------------------------------------------------------------- mô hình phân hạch dùng chung
+// Hạt nhân rung (dao động tứ cực), rồi các nucleon dồn dần về cấu hình "hai giọt chạm nhau" (hình quả lạc, eo ở giữa),
+// đứt đôi ở t.s, sau đó hai mảnh tròn lại và đẩy nhau ra xa. Hai đầu mút của quá trình đều xếp chặt → không hở lớp.
+function wobble(F, T, p) {
+  const t = F.times;
+  if (T <= t.a || T >= t.s) return p;
+  const amp = F.vAmp * seg(T, t.a, t.a + F.vRise) * (1 - 0.7 * seg(T, t.e0, t.s));
+  const q = amp * Math.sin(TAU * F.vFreq * (T - t.a));
+  const a = p.dot(F.ax);
+  _perp.copy(p).addScaledVector(F.ax, -a).multiplyScalar(1 / Math.sqrt(1 + q));
+  return p.copy(_perp).addScaledVector(F.ax, a * (1 + q));
+}
+const _perp = new V3();
+function makeFission(o) {
+  const F = {vAmp: 0.13, vRise: 1.5, vFreq: 1.6, morph: 1.4, spin: 0.3, touch: 0.9, ...o};
+  const n = F.base.length;
+  const types = F.types;
+  const freeL = F.free || [];
+  const free = new Set(freeL);
+  const keep = [...Array(n).keys()].filter((i) => !free.has(i));
+  // nhóm: proton/neutron có hình chiếu nhỏ nhất về mảnh nặng (0), còn lại mảnh nhẹ (1), neutron tự do (2)
+  F.grp = new Uint8Array(n).fill(1);
+  for (const i of free) F.grp[i] = 2;
+  for (const ty of [1, 0]) {
+    const ids = keep.filter((i) => types[i] === ty).sort((a, b) => F.base[a].dot(F.ax) - F.base[b].dot(F.ax));
+    const nh = ty === 1 ? F.nH[0] : F.nH[1];
+    for (let k = 0; k < nh && k < ids.length; k++) F.grp[ids[k]] = 0;
+  }
+  const mem = [0, 1].map((g) => keep.filter((i) => F.grp[i] === g));
+  F.mass = mem.map((m) => m.length);
+  const sites = mem.map((m, g) => fccSites(m.length, ND, (F.seed || 1) * 31 + g));
+  F.size = sites.map((s) => Math.max(...s.map((p) => p.length())) + NR);
+  // cấu hình chạm nhau: tâm khối giữ ở gốc
+  const dT = (F.size[0] + F.size[1]) * F.touch;
+  const M = F.mass[0] + F.mass[1];
+  F.c0 = [F.ax.clone().multiplyScalar((-dT * F.mass[1]) / M), F.ax.clone().multiplyScalar((dT * F.mass[0]) / M)];
+  F.neck = F.c0[0].clone().addScaledVector(F.ax, F.size[0]).add(F.c0[1].clone().addScaledVector(F.ax, -F.size[1])).multiplyScalar(0.5);
+  F.off = F.base.map(() => new V3());
+  // ghép mỗi vị trí đích (xa tâm trước) với nucleon gần nhất chưa ghép → ít xáo trộn nhất
+  for (const g of [0, 1]) {
+    const tg = sites[g].map((s) => s.clone().add(F.c0[g])).map((p, k) => ({p, k})).sort((a, b) => b.p.lengthSq() - a.p.lengthSq());
+    const left = new Set(mem[g]);
+    for (const {p, k} of tg) {
+      let best = -1;
+      let bd = 1e9;
+      for (const i of left) {
+        const d = F.base[i].distanceToSquared(p);
+        if (d < bd) (bd = d), (best = i);
+      }
+      left.delete(best);
+      F.off[best].copy(sites[g][k]);
+    }
+  }
+  // neutron tự do chờ ở eo
+  const SO = [new V3(0, 0.55, 0.1), new V3(0.1, -0.35, 0.5), new V3(-0.1, -0.3, -0.5)];
+  F.slot = freeL.map((_, j) => SO[j % 3].clone().add(F.neck));
+  F.spinAx = [new V3(0.3, 0.2, 1).normalize(), new V3(-0.2, 1, 0.4).normalize()];
+  return F;
+}
+// vị trí nucleon i của một phân hạch ở thời điểm T (so với tâm hạt nhân)
+const _fp = new V3();
+function fisPos(F, i, T, out) {
+  const t = F.times;
+  const g = F.grp[i];
+  if (T < t.s || g === 2) {
+    const e = eseg(Math.min(T, t.s), t.e0, t.s);
+    if (g === 2) _fp.copy(F.slot[F.free.indexOf(i)]);
+    else _fp.copy(F.c0[g]).add(F.off[i]);
+    out.copy(F.base[i]).lerp(_fp, e);
+    return wobble(F, T, out);
+  }
+  _fp.copy(F.off[i]);
+  if (F.spin) _fp.applyAxisAngle(F.spinAx[g], F.spin * (T - t.s) * (g ? 1.3 : 1));
+  return out.copy(fragC(F, g, T)).add(_fp);
+}
+// tâm mảnh g: hai mảnh đẩy nhau theo trục, động lượng bằng nhau → mảnh nhẹ đi xa hơn
+function fragC(F, g, T, out = _t3) {
+  const d = F.dist(T);
+  const share = g === 0 ? F.mass[1] / (F.mass[0] + F.mass[1]) : F.mass[0] / (F.mass[0] + F.mass[1]);
+  return out.copy(F.c0[g]).addScaledVector(F.ax, (g === 0 ? -1 : 1) * d * share * 2);
+}
+
+// phân hạch chính: n + U-235 → U-236* → Ba-141 + Kr-92 + 3n
+const AX_MAIN = new V3(1, 0, 0);
+const FREE3 = (() => {
+  // 3 neutron gần mặt phẳng eo nhất sẽ thành neutron tự do
+  const projAll = BASE.map((p) => p.dot(AX_MAIN)).slice().sort((a, b) => a - b);
+  const an = (projAll[140] + projAll[141]) / 2;
+  const sc = (i) => Math.abs(BASE[i].x - an) + 0.4 * Math.hypot(BASE[i].y, BASE[i].z);
+  return [...Array(236).keys()]
+    .filter((i) => TYPE[i] === 0 && i !== IN_I)
+    .sort((a, b) => sc(a) - sc(b))
+    .slice(0, 3);
+})();
+const MAIN = makeFission({
+  base: BASE,
+  types: TYPE,
+  ax: AX_MAIN,
+  free: FREE3,
+  nH: [56, 85],
+  seed: 3,
+  times: {a: T_ABS, e0: 10.8, s: T_SPLIT},
+  vRise: 1.6,
+  vFreq: 1.55,
+  vAmp: 0.14,
+  touch: 0.86,
+  morph: 1.6,
+  spin: 0.22,
+  dist: (T) => {
+    if (T < T_SPLIT) return 0;
+    if (T < T_REL) return 0.7 * eseg(T, T_SPLIT, T_REL);
+    if (T < 27) return 0.7 + 4.0 * easeOut((T - T_REL) / 5);
+    return 4.7 + 0.7 * easeOut((T - 27) / 21);
+  },
+});
+const SLOT = MAIN.slot;
+
+// ---------------------------------------------------------------- đường bay neutron (đường gấp khúc theo thời gian)
+// knots: [[t, x, y, z], ...]; ngoài khoảng → null
+function pathPos(K, T, out) {
+  if (T < K[0][0] || T > K[K.length - 1][0]) return null;
+  let i = 0;
+  while (i + 1 < K.length - 1 && T > K[i + 1][0]) i++;
+  const a = K[i];
+  const b = K[i + 1];
+  const k = (T - a[0]) / Math.max(1e-6, b[0] - a[0]);
+  return out.set(lerp(a[1], b[1], k), lerp(a[2], b[2], k), lerp(a[3], b[3], k));
+}
+// neutron đi từ p0 (lúc t0) → nhanh tới điểm trung gian → lắt léo (va chạm, bị làm chậm) → tới đích lúc t1
+function route(p0, t0, dest, t1, seed, fast = 0) {
+  const r = rng(seed);
+  const K = [[t0, p0.x, p0.y, p0.z]];
+  const dir = _t1.subVectors(dest, p0).normalize().clone();
+  let from = p0.clone();
+  let tf = t0;
+  if (fast > 0) {
+    from = p0.clone().addScaledVector(dir, fast);
+    tf = t0 + 1.6;
+    K.push([tf, from.x, from.y, from.z]);
+  }
+  const m = 4;
+  for (let j = 1; j < m; j++) {
+    const p = from.clone().lerp(dest, j / m).addScaledVector(randUnit(r, _t2), 0.9 + r() * 0.6);
+    const tj = lerp(tf, t1, j / m + (r() - 0.5) * 0.08);
+    K.push([tj, p.x, p.y, p.z]);
+  }
+  K.push([t1, dest.x, dest.y, dest.z]);
+  return K;
+}
+function escapeRoute(p0, t0, dir, seed, len = 34, dur = 7) {
+  const r = rng(seed);
+  const d = dir.clone().normalize();
+  const K = [[t0, p0.x, p0.y, p0.z]];
+  for (let j = 1; j <= 4; j++) {
+    const p = p0.clone().addScaledVector(d, (len * j) / 4).addScaledVector(randUnit(r, _t2), j < 4 ? 1.1 : 0);
+    K.push([t0 + (dur * j) / 4, p.x, p.y, p.z]);
+  }
+  return K;
+}
+
+// ---------------------------------------------------------------- các hạt nhân U-235 khác (phản ứng dây chuyền)
+const SEC_DEF = [
+  {k: 'A', c: [6, 9, -6]},
+  {k: 'B', c: [-5, -7, 7]},
+  {k: 'C', c: [16, 18, -4]},
+  {k: 'D', c: [4, 21, -14]},
+  {k: 'E', c: [-16, -12, 9]},
+  {k: 'G', c: [-14, 8, -6]},
+  {k: 'H', c: [13, -9, 3]},
+  {k: 'I', c: [-6, 14, 10]},
+];
+const SEC = SEC_DEF.map((d, j) => {
+  const r = rng(100 + j);
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * TAU, r() * TAU, r() * TAU));
+  return {...d, j, c: new V3(...d.c), q, base: SITES.map((p) => p.clone().applyQuaternion(q)), hit: Infinity, F: null};
+});
+const SECK = Object.fromEntries(SEC.map((s) => [s.k, s]));
+const NEUS = []; // neutron tự do: {K: đường bay, end: thời điểm kết thúc, fate: 'hit'|'escape', gen}
+const FIS = [{t: T_SPLIT, c: new V3(), big: 1, gen: 1}]; // các lần phân hạch
+const surf = (s, from) => s.c.clone().addScaledVector(_t1.subVectors(from, s.c).normalize(), RN * 0.85);
+// 3 neutron của phân hạch chính
+const MAIN_N = [];
+{
+  const toA = route(SLOT[0], T_REL, surf(SECK.A, SLOT[0]), 31.5, 11, 5.5);
+  const toB = route(SLOT[1], T_REL, surf(SECK.B, SLOT[1]), 32.6, 12, 5.5);
+  const esc = escapeRoute(SLOT[2], T_REL, new V3(0.15, -0.25, -1), 13, 40, 9);
+  MAIN_N.push({K: toA, end: 31.5, fate: 'hit', gen: 1}, {K: toB, end: 32.6, fate: 'hit', gen: 1}, {K: esc, end: T_REL + 9, fate: 'escape', gen: 1});
+  SECK.A.hit = 31.5;
+  SECK.B.hit = 32.6;
+}
+function secFission(s, seed) {
+  const h = s.hit;
+  const r = rng(seed);
+  const inc = MAIN_N.concat(NEUS).find((n) => n.fate === 'hit' && Math.abs(n.end - h) < 1e-6);
+  const from = inc ? new V3(...inc.K[inc.K.length - 2].slice(1)) : new V3(0, 0, 0);
+  const dIn = _t1.subVectors(s.c, from).normalize().clone();
+  const ax = new V3().crossVectors(dIn, randUnit(r, _t2)).normalize();
+  s.F = makeFission({
+    base: s.base,
+    types: TYPE,
+    ax,
+    nH: [55, 85],
+    seed: seed,
+    times: {a: h + 0.05, e0: h + 0.7, s: h + 1.9},
+    vRise: 0.3,
+    vFreq: 2.4,
+    vAmp: 0.15,
+    touch: 0.88,
+    morph: 1.0,
+    spin: 0.35,
+    dist: (T) => (T < h + 1.9 ? 0 : 1.6 * easeOut((T - h - 1.9) / 2.5)),
+  });
+  FIS.push({t: h + 1.9, c: s.c, big: 0.7, gen: s.gen});
+}
+// thế hệ 2: A, B phân hạch; thế hệ 3: C, D, E
+SECK.A.gen = 2;
+SECK.B.gen = 2;
+for (const k of ['C', 'D', 'E']) SECK[k].gen = 3;
+secFission(SECK.A, 41);
+secFission(SECK.B, 42);
+{
+  const tA = SECK.A.hit + 1.95;
+  const tB = SECK.B.hit + 1.95;
+  const A = SECK.A.c;
+  const B = SECK.B.c;
+  NEUS.push({K: route(A, tA, surf(SECK.C, A), 37.0, 51), end: 37.0, fate: 'hit', gen: 2});
+  NEUS.push({K: route(A, tA, surf(SECK.D, A), 37.8, 52), end: 37.8, fate: 'hit', gen: 2});
+  NEUS.push({K: escapeRoute(A, tA, new V3(1, 0.2, 1), 53), end: tA + 7, fate: 'escape', gen: 2});
+  NEUS.push({K: route(B, tB, surf(SECK.E, B), 38.2, 54), end: 38.2, fate: 'hit', gen: 2});
+  NEUS.push({K: escapeRoute(B, tB, new V3(0.4, -1, -0.6), 55), end: tB + 7, fate: 'escape', gen: 2});
+  SECK.C.hit = 37.0;
+  SECK.D.hit = 37.8;
+  SECK.E.hit = 38.2;
+  secFission(SECK.C, 43);
+  secFission(SECK.D, 44);
+  secFission(SECK.E, 45);
+  // neutron thế hệ 3 bay ra xa (nhiên liệu ngoài khung hình)
+  const out3 = [['C', 3, [1, 0.6, 0.2]], ['D', 2, [-0.3, 1, -0.6]], ['E', 3, [-1, -0.5, 0.4]]];
+  let sd = 60;
+  for (const [k, n, d] of out3) {
+    const s = SECK[k];
+    const r = rng(sd);
+    for (let j = 0; j < n; j++) {
+      const dir = new V3(...d).normalize().addScaledVector(randUnit(r, _t2), 0.75);
+      const t0 = s.hit + 1.95;
+      NEUS.push({K: escapeRoute(s.c, t0, dir, sd++, 30, 6.5), end: t0 + 6.5, fate: 'escape', gen: 3});
+    }
+  }
+}
+FIS.sort((a, b) => a.t - b.t);
+const ALLN = [...MAIN_N, ...NEUS];
+function chainStats(T) {
+  const fis = FIS.filter((f) => f.t <= T);
+  let free = 0;
+  let esc = 0;
+  let caught = 0;
+  let born = T >= T_SPLIT ? 3 : 0;
+  if (T >= T_SPLIT && T < T_REL) free += 3;
+  for (const n of ALLN) {
+    if (n.K[0][0] <= T && T < n.end) free++;
+    if (n.fate === 'escape' && T >= n.end) esc++;
+    if (n.fate === 'hit' && T >= n.end) caught++;
+  }
+  for (const n of NEUS) if (n.K[0][0] <= T) born++;
+  const gen = [1, 2, 3].map((g) => fis.filter((f) => f.gen === g).length);
+  return {fis: fis.length, free, esc, caught, born, gen};
+}
+
+// ================================================================== hình khối
+const NUC = new THREE.Group();
+scene.add(NUC);
+const C_P = new THREE.Color('#e2725b');
+const C_N = new THREE.Color('#e9c99a');
+const C_FREE = new THREE.Color('#f2dcb2');
+const C_DIM = new THREE.Color('#eef1f4');
+const C_EXC = new THREE.Color('#ffd28a');
+const C_HOT = new THREE.Color('#fff1c8');
+const nucMat = std('#ffffff', {roughness: 0.42, envMapIntensity: 0.7});
+const mainMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(NR, 22, 16), nucMat, 236);
+mainMesh.frustumCulled = false;
+mainMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+NUC.add(mainMesh);
+const secMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(NR, 12, 9), nucMat, SEC.length * 235);
+secMesh.frustumCulled = false;
+secMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+NUC.add(secMesh);
+const neuMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(NR, 16, 12), nucMat, NEUS.length);
+neuMesh.frustumCulled = false;
+NUC.add(neuMesh);
+for (let i = 0; i < 236; i++) mainMesh.setColorAt(i, TYPE[i] ? C_P : C_N);
+for (let i = 0; i < SEC.length * 235; i++) secMesh.setColorAt(i, TYPE[i % 235] ? C_P : C_N);
+for (let i = 0; i < NEUS.length; i++) neuMesh.setColorAt(i, C_FREE);
+
+// ---------------------------------------------------------------- electron: 7 lớp, mỗi lớp vài quỹ đạo vòng
+const SHELLS = [2, 8, 18, 32, 21, 9, 2];
+const SHELL_NAME = 'KLMNOPQ';
+const ELEC = new THREE.Group();
+NUC.add(ELEC);
+const ORB = []; // {q, R, n, w, ph, first}
+{
+  let first = 0;
+  SHELLS.forEach((cnt, k) => {
+    const R = 3.3 + 1.12 * k;
+    const nr = Math.min(4, Math.max(1, Math.ceil(cnt / 8)));
+    for (let j = 0; j < nr; j++) {
+      const n = Math.round((cnt * (j + 1)) / nr) - Math.round((cnt * j) / nr);
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.35 + (1.15 * j) / nr + 0.27 * k, 0.9 * k + (2.2 * j) / nr, 0.15 * j));
+      ORB.push({k, R, n, q, w: 0.85 / (1 + 0.42 * k) * (j % 2 ? -1 : 1), ph: j * 0.7 + k * 0.4, first});
+      first += n;
+    }
+  });
+}
+const orbMat = new THREE.LineBasicMaterial({color: '#8fa6bd', transparent: true, opacity: 0.42, depthWrite: false});
+orbMat.userData.op = 0.42;
+for (const o of ORB) {
+  const pts = [];
+  for (let i = 0; i < 128; i++) pts.push(new V3(Math.cos((i / 128) * TAU) * o.R, 0, Math.sin((i / 128) * TAU) * o.R).applyQuaternion(o.q));
+  const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), orbMat);
+  ELEC.add(l);
+}
+const elMat = std('#6f9fd0', {emissive: '#3b6ea8', emissiveIntensity: 0.25, roughness: 0.35});
+const elMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 14, 10), elMat, 92);
+elMesh.frustumCulled = false;
+ELEC.add(elMesh);
+const POS_E = Array.from({length: 92}, () => new V3());
+
+// ---------------------------------------------------------------- neutron tự do: quầng sáng + vệt bay
+const halo = glowPoints(40, '#f5b53d', 26, {opacity: 0.85, order: 6});
+NUC.add(halo);
+const TRAIL_N = 14;
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(40 * TRAIL_N * 2 * 3), 3));
+trailGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(40 * TRAIL_N * 2 * 4), 4));
+const trails = new THREE.LineSegments(trailGeo, new THREE.LineBasicMaterial({vertexColors: true, transparent: true, depthWrite: false}));
+trails.frustumCulled = false;
+trails.renderOrder = 4;
+NUC.add(trails);
+// chớp sáng khi phân hạch
+const FLASH = FIS.map(() => {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map: GLOW_TEX, color: '#ffc04d', transparent: true, depthWrite: false, opacity: 0}));
+  s.renderOrder = 7;
+  s.visible = false;
+  NUC.add(s);
+  return s;
+});
+// tia gamma: chuỗi chấm dạng sóng tỏa ra lúc giải phóng năng lượng
+const GR = 6;
+const GN = 40;
+const gamma = glowPoints(GR * GN, '#9d6fd6', 7, {opacity: 0.9, order: 6});
+NUC.add(gamma);
+const GDIR = [];
+{
+  const r = rng(77);
+  for (let i = 0; i < GR; i++) {
+    const d = randUnit(r).clone();
+    d.y *= 0.6;
+    d.normalize();
+    const n = new V3().crossVectors(d, UP).normalize();
+    GDIR.push({d, n});
+  }
+}
+
+// ================================================================== cập nhật theo thời gian
+const POS_M = Array.from({length: 236}, () => new V3()); // vị trí thế giới các nucleon hạt nhân chính
+const VIS_M = new Uint8Array(236);
+const POS_S = Array.from({length: SEC.length * 235}, () => new V3());
+const SCL_S = new Float32Array(SEC.length);
+const POS_N = Array.from({length: NEUS.length}, () => new V3());
+const VIS_N = new Uint8Array(NEUS.length);
+const _mtx = new THREE.Matrix4();
+const _q0 = new THREE.Quaternion();
+const _sc = new V3();
+const _col = new THREE.Color();
+const NUCVIS = {proton: true, neutron: true, hatnhan: true, electron: true, neutronToi: true};
+const inPos1 = (T, out) => {
+  // chế độ 1: neutron bay tới rồi lặp lại (không chạm hạt nhân)
+  const u = (T % 6) / 6;
+  return out.copy(IN_START).lerp(DIR_IN.clone().multiplyScalar(RN + 3.2), easeOut(u * 1.15));
+};
+const inPos2 = (T, out) => {
+  if (T < 7) return out.copy(IN_START).lerp(IN_CONTACT, T / 7);
+  return out.copy(IN_CONTACT).lerp(IN_INSIDE, eseg(T, 7, T_ABS));
+};
+function mainPos(i, T, out) {
+  if (i === IN_I && T < T_ABS) return inPos2(T, out);
+  const g = MAIN.grp[i];
+  if (g === 2 && T >= T_SPLIT) {
+    const j = FREE3.indexOf(i);
+    if (T >= T_REL) return pathPos(MAIN_N[j].K, T, out);
+    const jig = 0.07 * (1 - seg(T, 21.4, T_REL));
+    out.copy(SLOT[j]);
+    return out.set(out.x + jig * Math.sin(T * 9 + j), out.y + jig * Math.sin(T * 11 + 2 * j), out.z + jig * Math.cos(T * 10 + j));
+  }
+  return fisPos(MAIN, i, T, out);
+}
+function neutronPosOf(id, T, out) {
+  // id: 'in' | 'm0..2' | số thứ tự NEUS
+  if (id === 'in') return T < T_ABS ? inPos2(T, out) : null;
+  if (typeof id === 'string') {
+    const j = +id[1];
+    if (T < T_SPLIT) return null;
+    if (T >= MAIN_N[j].end) return null;
+    return mainPos(FREE3[j], T, out);
+  }
+  const n = NEUS[id];
+  if (T < n.K[0][0] || T >= n.end) return null;
+  return pathPos(n.K, T, out);
+}
+
+function updateNucleus(mode, T, sel, sep) {
+  NUC.visible = mode !== 3;
+  if (mode === 3) return;
+  const m1 = mode === 1;
+  ELEC.visible = m1 && NUCVIS.electron;
+  // ---- hạt nhân chính
+  const showNuc = NUCVIS.hatnhan;
+  const ex = m1 ? 1 + 1.4 * ease(sep) : 1;
+  const exc = m1 ? 0 : 0.5 * seg(T, T_ABS - 0.2, T_ABS + 0.8) * (1 - seg(T, T_SPLIT, T_SPLIT + 1.5)) * (0.72 + 0.28 * Math.sin(TAU * 2.2 * T));
+  const heat = m1 ? 0 : 0.75 * seg(T, T_REL, T_REL + 0.5) * (1 - seg(T, 25, 34));
+  for (let i = 0; i < 236; i++) {
+    const p = POS_M[i];
+    let vis = showNuc;
+    if (m1) {
+      if (i === IN_I) {
+        inPos1(T, p);
+        vis = NUCVIS.neutronToi;
+      } else {
+        p.copy(BASE[i]).multiplyScalar(ex);
+        if (TYPE[i] ? !NUCVIS.proton : !NUCVIS.neutron) vis = false;
+      }
+    } else {
+      const r = mainPos(i, T, p);
+      if (!r) vis = false, p.set(0, -999, 0);
+      if (MAIN.grp[i] === 2 && T >= T_SPLIT) {
+        const j = FREE3.indexOf(i);
+        if (T >= MAIN_N[j].end) vis = false;
+      }
+      if (i === IN_I && T < T_ABS) vis = true;
+    }
+    VIS_M[i] = vis ? 1 : 0;
+    _sc.setScalar(vis ? 1 : 0);
+    _mtx.compose(p, _q0, _sc);
+    mainMesh.setMatrixAt(i, _mtx);
+    // màu
+    const free = (!m1 && ((i === IN_I && T < T_ABS) || (MAIN.grp[i] === 2 && T >= T_SPLIT))) || (m1 && i === IN_I);
+    _col.copy(free ? C_FREE : TYPE[i] ? C_P : C_N);
+    if (exc > 0 && !free) _col.lerp(C_EXC, exc);
+    if (heat > 0 && !free) _col.lerp(C_HOT, heat);
+    // làm mờ phần không được chọn
+    let dim = 0;
+    if (sel === 'proton') dim = TYPE[i] && i !== IN_I ? 0 : 0.7;
+    else if (sel === 'neutron') dim = !TYPE[i] && i !== IN_I ? 0 : 0.7;
+    else if (sel === 'neutronToi' || sel === 'neutronMoi') dim = free ? 0 : 0.3;
+    else if (sel === 'electron') dim = 0.5;
+    else if (sel === 'ba141') dim = !free && T >= T_SPLIT && MAIN.grp[i] === 0 ? 0 : 0.65;
+    else if (sel === 'kr92') dim = !free && T >= T_SPLIT && MAIN.grp[i] === 1 ? 0 : 0.65;
+    else if (sel === 'hatnhanKhac') dim = 0.45;
+    if (dim) _col.lerp(C_DIM, dim);
+    mainMesh.setColorAt(i, _col);
+  }
+  mainMesh.instanceMatrix.needsUpdate = true;
+  mainMesh.instanceColor.needsUpdate = true;
+  // ---- hạt nhân khác (chỉ ở chế độ 2)
+  secMesh.visible = !m1;
+  if (!m1) {
+    for (const s of SEC) {
+      const app = eseg(T, 25 + 0.35 * s.j, 28 + 0.35 * s.j);
+      SCL_S[s.j] = app;
+      const sheat = s.F ? 0.6 * seg(T, s.F.times.s, s.F.times.s + 0.3) * (1 - seg(T, s.F.times.s + 2, s.F.times.s + 6)) : 0;
+      const sexc = s.F ? 0.45 * seg(T, s.hit, s.hit + 0.3) * (1 - seg(T, s.F.times.s, s.F.times.s + 0.6)) : 0;
+      for (let i = 0; i < 235; i++) {
+        const ii = s.j * 235 + i;
+        const p = POS_S[ii];
+        if (s.F && T >= s.hit) fisPos(s.F, i, T, p);
+        else p.copy(s.base[i]);
+        p.add(s.c);
+        _sc.setScalar(app);
+        _mtx.compose(p, _q0, _sc);
+        secMesh.setMatrixAt(ii, _mtx);
+        _col.copy(TYPE[i] ? C_P : C_N);
+        if (sexc) _col.lerp(C_EXC, sexc);
+        if (sheat) _col.lerp(C_HOT, sheat);
+        if (sel === 'hatnhanKhac') _col.lerp(ACC, 0.12);
+        else if (sel && sel !== 'nangluong') _col.lerp(C_DIM, 0.55);
+        secMesh.setColorAt(ii, _col);
+      }
+    }
+    secMesh.instanceMatrix.needsUpdate = true;
+    secMesh.instanceColor.needsUpdate = true;
+  }
+  // ---- neutron tự do của các phân hạch sau
+  neuMesh.visible = !m1;
+  for (let i = 0; i < NEUS.length; i++) {
+    const r = !m1 && neutronPosOf(i, T, POS_N[i]);
+    VIS_N[i] = r ? 1 : 0;
+    _sc.setScalar(r ? 1 : 0);
+    _mtx.compose(r ? POS_N[i] : _t1.set(0, -999, 0), _q0, _sc);
+    neuMesh.setMatrixAt(i, _mtx);
+  }
+  neuMesh.instanceMatrix.needsUpdate = true;
+  // ---- quầng sáng + vệt của neutron tự do
+  const ids = [];
+  if (m1) {
+    if (NUCVIS.neutronToi) ids.push('in1');
+  } else {
+    if (T < T_ABS) ids.push('in');
+    if (T >= T_SPLIT) for (let j = 0; j < 3; j++) if (T < MAIN_N[j].end) ids.push('m' + j);
+    for (let i = 0; i < NEUS.length; i++) if (VIS_N[i]) ids.push(i);
+  }
+  const hp = halo.geometry.attributes.position;
+  const tp = trailGeo.attributes.position;
+  const tc = trailGeo.attributes.color;
+  let nh = 0;
+  let nt = 0;
+  const posOf = (id, t, out) => (id === 'in1' ? inPos1(t, out) : neutronPosOf(id, t, out));
+  for (const id of ids) {
+    if (!posOf(id, T, _t1)) continue;
+    hp.setXYZ(nh++, _t1.x, _t1.y, _t1.z);
+    // vệt: lấy mẫu vị trí ở các thời điểm trước đó
+    const moving = id === 'in1' || id === 'in' || typeof id === 'number' || T >= T_REL;
+    if (!moving) continue;
+    let prev = _t1.clone();
+    for (let j = 1; j <= TRAIL_N; j++) {
+      const tt = T - j * 0.07;
+      if (id === 'in1' && Math.floor(tt / 6) !== Math.floor(T / 6)) break;
+      if (!posOf(id, tt, _t2)) break;
+      if (typeof id === 'string' && id[0] === 'm' && tt < T_REL) break;
+      const a0 = 0.75 * (1 - (j - 1) / TRAIL_N);
+      const a1 = 0.75 * (1 - j / TRAIL_N);
+      tp.setXYZ(nt * 2, prev.x, prev.y, prev.z);
+      tp.setXYZ(nt * 2 + 1, _t2.x, _t2.y, _t2.z);
+      tc.setXYZW(nt * 2, 0.91, 0.6, 0.2, a0);
+      tc.setXYZW(nt * 2 + 1, 0.91, 0.6, 0.2, a1);
+      nt++;
+      prev.copy(_t2);
+      if (nt >= 40 * TRAIL_N) break;
+    }
+  }
+  hp.needsUpdate = true;
+  halo.geometry.setDrawRange(0, nh);
+  tp.needsUpdate = true;
+  tc.needsUpdate = true;
+  trailGeo.setDrawRange(0, nt * 2);
+  // ---- chớp sáng: lúc đứt đôi (nhỏ) và lúc giải phóng năng lượng (lớn)
+  FIS.forEach((f, k) => {
+    const s = FLASH[k];
+    let u;
+    let big = f.big;
+    if (k === 0) {
+      const u1 = (T - T_SPLIT) / 0.9;
+      const u2 = (T - T_REL) / 1.8;
+      if (u2 >= 0 && u2 < 1) (u = u2), (big = 2.2);
+      else if (u1 >= 0 && u1 < 1) (u = u1), (big = 0.6);
+      else u = -1;
+    } else u = (T - f.t) / 1.3;
+    s.visible = !m1 && u >= 0 && u < 1;
+    if (!s.visible) return;
+    s.position.copy(f.c);
+    s.scale.setScalar(big * (2.5 + 8 * easeOut(u)));
+    s.material.opacity = Math.pow(1 - u, 1.6) * 0.85;
+  });
+  // ---- tia gamma
+  const gp = gamma.geometry.attributes.position;
+  let ng = 0;
+  if (!m1 && T >= T_REL && T < T_REL + 3.2) {
+    const head = 1.2 + (T - T_REL) * 13;
+    for (const {d, n} of GDIR)
+      for (let j = 0; j < GN; j++) {
+        const r = head - j * 0.16;
+        if (r < 1.2) continue;
+        const w = 0.28 * Math.sin(r * 7);
+        gp.setXYZ(ng++, d.x * r + n.x * w, d.y * r + n.y * w, d.z * r + n.z * w);
+      }
+  }
+  gp.needsUpdate = true;
+  gamma.geometry.setDrawRange(0, ng);
+  gamma.material.opacity = 0.9 * (1 - seg(T, T_REL + 2.2, T_REL + 3.2));
+  // ---- electron quay trên các quỹ đạo
+  if (ELEC.visible) {
+    for (const o of ORB) {
+      for (let e = 0; e < o.n; e++) {
+        const a = (e / o.n) * TAU + o.w * T + o.ph;
+        const p = POS_E[o.first + e].set(Math.cos(a) * o.R, 0, Math.sin(a) * o.R).applyQuaternion(o.q);
+        _mtx.compose(p, _q0, _sc.setScalar(1));
+        elMesh.setMatrixAt(o.first + e, _mtx);
+      }
+    }
+    elMesh.instanceMatrix.needsUpdate = true;
+    const dimE = sel && sel !== 'electron' ? 0.35 : 1;
+    setOp(orbMat, sel === 'electron' ? 1.6 : dimE);
+    setOp(elMat, sel && sel !== 'electron' ? 0.3 : 1);
+    elMat.emissive.set(sel === 'electron' ? '#e8590c' : '#3b6ea8');
+    elMat.emissiveIntensity = sel === 'electron' ? 0.3 : 0.25;
+  }
+}
+// tâm hai mảnh ở thời điểm T (cho nhãn, camera)
+const fragCenter = (g, T, out) => out.copy(fragC(MAIN, g, T));
+
+
+// ================================================================== chế độ 3: nhà máy điện hạt nhân kiểu lò nước áp lực (PWR)
+// Sơ đồ khái quát, không theo tỷ lệ. Đơn vị cảnh ~ vài mét.
+const PLANT = new THREE.Group();
+PLANT.visible = false;
+scene.add(PLANT);
+const PARTOBJ = {}; // id → {objs, mats}
+function reg(id, obj) {
+  const P = (PARTOBJ[id] ??= {objs: [], mats: new Set()});
+  P.objs.push(obj);
+  obj.traverse((o) => {
+    if (o.isMesh || o.isLine || o.isLineSegments) {
+      o.userData.part = id;
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => P.mats.add(m));
+    }
+  });
+  if (!obj.parent) PLANT.add(obj);
+  return obj;
+}
+const mesh = (g, m) => new THREE.Mesh(g, m);
+const alongX = (g) => g.rotateZ(Math.PI / 2);
+const VX = -9; // trục thùng lò
+const CORE_Y0 = -2.3;
+const CORE_H = 3.8;
+
+// ---------------------------------------------------------------- mặt đất mờ
+{
+  const g = new THREE.Mesh(new THREE.CircleGeometry(36, 72), new THREE.MeshBasicMaterial({color: '#c9d3de', transparent: true, opacity: 0.42, depthWrite: false}));
+  g.rotation.x = -Math.PI / 2;
+  g.position.set(6, -4.65, 0);
+  g.renderOrder = -1;
+  PLANT.add(g);
+}
+
+// ---------------------------------------------------------------- thùng lò
+{
+  const parts = [
+    geoAt(new THREE.CylinderGeometry(2.2, 2.2, 7, 48, 1, true), VX, 0.5, 0),
+    geoAt(new THREE.SphereGeometry(2.2, 48, 16, 0, TAU, Math.PI / 2, Math.PI / 2), VX, -3, 0),
+    geoAt(new THREE.SphereGeometry(2.2, 48, 16, 0, TAU, 0, Math.PI / 2).scale(1, 0.55, 1), VX, 4, 0),
+  ];
+  const shell = merge(parts);
+  const g = new THREE.Group();
+  g.add(mesh(shell, tra('#b9c4cf', 0.14)), mesh(shell, ghostMat('#5f7287', 0.75)));
+  const solid = std('#aab5c1', {roughness: 0.45});
+  g.add(mesh(geoAt(new THREE.TorusGeometry(2.28, 0.13, 10, 48), VX, 4, 0, Math.PI / 2), solid));
+  g.add(mesh(cylBetween(new V3(VX + 1.9, 2.2, 0), new V3(VX + 2.45, 2.2, 0), 0.36, 18), solid));
+  g.add(mesh(cylBetween(new V3(VX + 1.75, 1.5, 0.75), new V3(VX + 2.45, 1.5, 1.0), 0.33, 18), solid));
+  reg('thunglo', g);
+}
+// ---------------------------------------------------------------- nước làm chậm + ánh sáng Cherenkov
+const waterMat = tra('#9fc3e0', 0.2);
+const cherMat = new THREE.MeshBasicMaterial({color: '#6ea4ff', transparent: true, opacity: 0.1, depthWrite: false});
+{
+  const g = new THREE.Group();
+  g.add(mesh(merge([geoAt(new THREE.CylinderGeometry(2.08, 2.08, 6.4, 40), VX, 0, 0), geoAt(new THREE.SphereGeometry(2.08, 40, 12, 0, TAU, Math.PI / 2, Math.PI / 2), VX, -3.2, 0)]), waterMat));
+  const ch = mesh(geoAt(new THREE.CylinderGeometry(1.62, 1.62, CORE_H, 40), VX, CORE_Y0 + CORE_H / 2, 0), cherMat);
+  ch.renderOrder = 2;
+  g.add(ch);
+  reg('lamcham', g);
+}
+// ---------------------------------------------------------------- lõi: thanh nhiên liệu, thanh điều khiển
+const FUEL_XZ = [];
+const CTRL_XZ = [];
+for (let i = -5; i <= 5; i++)
+  for (let j = -5; j <= 5; j++) {
+    const x = i * 0.27;
+    const z = j * 0.27;
+    if (Math.hypot(x, z) > 1.5) continue;
+    if (i % 3 === 0 && j % 3 === 0) CTRL_XZ.push([x, z]);
+    else FUEL_XZ.push([x, z]);
+  }
+const fuelMat = std('#e3a36f', {roughness: 0.5, emissive: '#ff8a3d', emissiveIntensity: 0});
+fuelMat.userData.ei = 0;
+{
+  const g = new THREE.Group();
+  g.add(mesh(merge(FUEL_XZ.map(([x, z]) => geoAt(new THREE.CylinderGeometry(0.075, 0.075, CORE_H, 8), VX + x, CORE_Y0 + CORE_H / 2, z))), fuelMat));
+  const plate = std('#c3cad3', {roughness: 0.45});
+  g.add(mesh(geoAt(new THREE.CylinderGeometry(1.62, 1.62, 0.08, 40), VX, CORE_Y0 + CORE_H + 0.06, 0), plate));
+  g.add(mesh(geoAt(new THREE.CylinderGeometry(1.62, 1.62, 0.08, 40), VX, CORE_Y0 - 0.06, 0), plate));
+  reg('nhienlieu', g);
+}
+const rodGroup = new THREE.Group();
+{
+  const m = std('#5b6470', {roughness: 0.42});
+  const parts = CTRL_XZ.map(([x, z]) => geoAt(new THREE.CylinderGeometry(0.085, 0.085, CORE_H, 10), x, 0, z));
+  parts.push(geoAt(new THREE.CylinderGeometry(0.16, 0.16, 0.16, 16), 0, CORE_H / 2 + 0.08, 0));
+  for (const [x, z] of CTRL_XZ) if (x || z) parts.push(cylBetween(new V3(0, CORE_H / 2 + 0.1, 0), new V3(x, CORE_H / 2 + 0.03, z), 0.035, 6));
+  parts.push(geoAt(new THREE.CylinderGeometry(0.06, 0.06, 5.2, 10), 0, CORE_H / 2 + 2.7, 0));
+  rodGroup.add(mesh(merge(parts), m));
+  rodGroup.position.set(VX, 0, 0);
+  PLANT.add(rodGroup);
+  // vỏ cơ cấu truyền động trên nắp
+  const hm = tra('#8d98a5', 0.45);
+  const hs = [[0, 0], [0.55, 0.4], [-0.55, 0.4], [0.5, -0.5], [-0.5, -0.5]].map(([x, z]) => geoAt(new THREE.CylinderGeometry(0.15, 0.15, 3.4, 12), VX + x, 6.0, z));
+  const housing = mesh(merge(hs), hm);
+  PLANT.add(housing);
+  reg('dieukhien', rodGroup);
+  reg('dieukhien', housing);
+}
+// ---------------------------------------------------------------- vòng sơ cấp (chất tải nhiệt), bơm, bình điều áp
+const HOT_PTS = [[-6.55, 2.2, 0], [-5.2, 2.2, 0], [-3.7, 1.4, 0], [-2.3, -1.6, -0.2], [-1.4, -3.2, -0.3], [-0.55, -3.75, -0.3]];
+const COLD_PTS = [[0.55, -3.75, 0.3], [0.2, -4.3, 0.9], [-1.2, -4.35, 1.5], [-3.1, -4.0, 1.7], [-4.7, -2.8, 1.6], [-5.8, 0.6, 1.3], [-6.55, 1.5, 1.0]];
+{
+  const g = new THREE.Group();
+  g.add(mesh(tubeAlong(HOT_PTS, 0.3).geo, tra('#e8a08a', 0.42)));
+  g.add(mesh(tubeAlong(COLD_PTS, 0.3).geo, tra('#9fc3e0', 0.42)));
+  reg('taiNhiet', g);
+}
+const pumpRot = new THREE.Group();
+{
+  const g = new THREE.Group();
+  const m = std('#8a97a6', {roughness: 0.45});
+  g.add(mesh(geoAt(new THREE.CylinderGeometry(0.58, 0.5, 0.9, 24), -3.1, -4.0, 1.7), tra('#8a97a6', 0.55)));
+  g.add(mesh(geoAt(new THREE.CylinderGeometry(0.42, 0.42, 1.3, 24), -3.1, -2.85, 1.7), m));
+  g.add(mesh(geoAt(new THREE.CylinderGeometry(0.48, 0.48, 0.12, 24), -3.1, -2.15, 1.7), m));
+  const fan = new THREE.Mesh(merge([0, 1, 2, 3].map((k) => geoAt(new THREE.BoxGeometry(0.7, 0.04, 0.1), 0, 0, 0, 0, (k * Math.PI) / 4, 0))), std('#c3cad3'));
+  pumpRot.add(fan);
+  pumpRot.position.set(-3.1, -2.05, 1.7);
+  g.add(pumpRot);
+  reg('bom', g);
+}
+{
+  const g = new THREE.Group();
+  const shell = geoAt(new THREE.CapsuleGeometry(0.55, 2.2, 8, 24), -4.4, 2.9, -1.6);
+  g.add(mesh(shell, tra('#c3a8dc', 0.28)), mesh(shell, ghostMat('#7a5fa3', 0.6)));
+  g.add(mesh(geoAt(new THREE.CylinderGeometry(0.5, 0.5, 1.4, 20), -4.4, 2.05, -1.6), tra('#9fc3e0', 0.45)));
+  g.add(mesh(tubeAlong([[-4.4, 1.35, -1.6], [-4.4, 1.0, -1.0], [-4.5, 1.6, -0.25]], 0.09, 30).geo, tra('#c3a8dc', 0.6)));
+  reg('dieuap', g);
+}
+// ---------------------------------------------------------------- bình sinh hơi (máy hơi nước)
+const SG_TUBES = [];
+{
+  const g = new THREE.Group();
+  const parts = [
+    geoAt(new THREE.CylinderGeometry(1.1, 1.1, 6.8, 40, 1, true), 0, 0.1, 0),
+    geoAt(new THREE.CylinderGeometry(1.5, 1.1, 1.0, 40, 1, true), 0, 4.0, 0),
+    geoAt(new THREE.CylinderGeometry(1.5, 1.5, 2.8, 40, 1, true), 0, 5.9, 0),
+    geoAt(new THREE.SphereGeometry(1.5, 40, 12, 0, TAU, 0, Math.PI / 2).scale(1, 0.55, 1), 0, 7.3, 0),
+    geoAt(new THREE.SphereGeometry(1.1, 40, 12, 0, TAU, Math.PI / 2, Math.PI / 2), 0, -3.3, 0),
+  ];
+  const shell = merge(parts);
+  g.add(mesh(shell, tra('#a9cdd5', 0.16)), mesh(shell, ghostMat('#4f8794', 0.7)));
+  g.add(mesh(geoAt(new THREE.CylinderGeometry(1.1, 1.1, 0.12, 40), 0, -3.3, 0), std('#b7c0ca')));
+  g.add(mesh(geoAt(new THREE.CylinderGeometry(1.04, 1.04, 6.4, 36), 0, -0.05, 0), tra('#9fc3e0', 0.16)));
+  // ống chữ U
+  const tubes = [];
+  for (const [z, a] of [[-0.62, 0.25], [-0.32, 0.6], [-0.1, 0.45], [0.18, 0.75], [0.45, 0.55], [0.7, 0.3]]) {
+    const pts = [];
+    for (let y = -3.3; y <= 2.6; y += 0.6) pts.push([-a, y, z]);
+    for (let k = 1; k < 8; k++) pts.push([-a * Math.cos((k / 8) * Math.PI), 2.6 + a * Math.sin((k / 8) * Math.PI), z]);
+    for (let y = 2.6; y >= -3.3; y -= 0.6) pts.push([a, y, z]);
+    tubes.push(tubeAlong(pts, 0.05, 80).geo);
+    SG_TUBES.push({a, z});
+  }
+  g.add(mesh(merge(tubes), tra('#e8a08a', 0.85)));
+  // đường hơi chính sang tua-bin
+  g.add(mesh(tubeAlong([[0, 7.6, 0], [0, 8.5, 0], [0.8, 8.85, 0], [5.0, 8.85, 0], [6.3, 8.4, 0], [6.75, 7.0, 0], [6.8, 4.6, 0]], 0.26, 90).geo, tra('#dfe5ec', 0.55)));
+  reg('sinhhoi', g);
+}
+// ---------------------------------------------------------------- tua-bin
+const TURB_Y = 3.4;
+const turbRot = new THREE.Group();
+turbRot.position.set(0, TURB_Y, 0);
+{
+  const g = new THREE.Group();
+  const bladeM = std('#cfd5dc', {roughness: 0.4});
+  const parts = [];
+  const stages = [];
+  for (let k = 0; k < 5; k++) stages.push([6.2 + k * 0.45, 0.55 + k * 0.07]);
+  for (let k = 0; k < 6; k++) stages.push([9.0 + k * 0.72, 1.0 + k * 0.13]);
+  for (const [x, r] of stages) {
+    parts.push(alongX(new THREE.CylinderGeometry(r * 0.45, r * 0.45, 0.12, 20)).translate(x, 0, 0));
+    const nb = 22;
+    for (let b = 0; b < nb; b++) {
+      const a = (b / nb) * TAU;
+      const bl = new THREE.BoxGeometry(0.12, r * 0.58, 0.06);
+      bl.rotateY(0.55);
+      bl.translate(0, r * 0.45 + r * 0.29, 0);
+      bl.rotateX(a);
+      bl.translate(x, 0, 0);
+      parts.push(bl);
+    }
+  }
+  parts.push(alongX(new THREE.CylinderGeometry(0.16, 0.16, 11.8, 14)).translate(11.5, 0, 0));
+  turbRot.add(mesh(merge(parts), bladeM));
+  g.add(turbRot);
+  const hp = alongX(new THREE.CylinderGeometry(1.05, 0.95, 2.5, 36, 1, true)).translate(7.1, TURB_Y, 0);
+  const lp = alongX(new THREE.CylinderGeometry(1.9, 1.35, 4.6, 40, 1, true)).translate(10.8, TURB_Y, 0);
+  const cas = merge([hp, lp]);
+  g.add(mesh(cas, tra('#c9ced6', 0.14)), mesh(cas, ghostMat('#5f6b78', 0.7)));
+  reg('tuabin', g);
+}
+// ---------------------------------------------------------------- máy phát điện
+const genRot = new THREE.Group();
+genRot.position.set(0, TURB_Y, 0);
+{
+  const g = new THREE.Group();
+  const st = alongX(new THREE.CylinderGeometry(1.25, 1.25, 3.0, 40, 1, true)).translate(14.8, TURB_Y, 0);
+  g.add(mesh(st, tra('#9fd1b0', 0.3)), mesh(st, ghostMat('#3f7d57', 0.7)));
+  const cu = std('#d8a47f', {roughness: 0.4});
+  for (const x of [13.45, 16.15]) g.add(mesh(geoAt(new THREE.TorusGeometry(1.0, 0.08, 8, 36), x, TURB_Y, 0, 0, Math.PI / 2), cu));
+  const rp = [alongX(new THREE.CylinderGeometry(0.66, 0.66, 2.6, 24)).translate(14.8, 0, 0)];
+  for (let k = 0; k < 4; k++) {
+    const b = new THREE.BoxGeometry(2.4, 0.14, 0.3);
+    b.translate(14.8, 0.7, 0);
+    b.rotateX((k * Math.PI) / 2);
+    rp.push(b);
+  }
+  genRot.add(mesh(merge(rp.slice(0, 1)), std('#8fa0b0', {roughness: 0.45})));
+  genRot.add(mesh(merge(rp.slice(1)), cu));
+  g.add(genRot);
+  g.add(mesh(alongX(new THREE.CylinderGeometry(0.45, 0.45, 0.8, 24)).translate(16.9, TURB_Y, 0), std('#9fd1b0')));
+  reg('mayphat', g);
+}
+// ---------------------------------------------------------------- bình ngưng, bơm cấp, nước làm mát
+const FEED_PTS = [[10.6, -2.8, 1.0], [10.6, -3.9, 1.2], [8.0, -4.15, 1.3], [6.2, -4.1, 1.3], [4.0, -4.0, 1.3], [2.4, -3.0, 1.25], [2.0, 1.4, 1.1], [1.6, 2.9, 0.8], [1.02, 3.1, 0.42]];
+const COOL_IN = [[10.7, -2.0, -6.5], [10.7, -2.0, -1.7]];
+const COOL_OUT = [[10.0, 0.4, -1.7], [10.0, 0.4, -6.5]];
+{
+  const g = new THREE.Group();
+  const box = geoAt(new THREE.BoxGeometry(4.2, 4.0, 3.2), 10.7, -0.8, 0);
+  g.add(mesh(box, tra('#b8c4d0', 0.22)));
+  const ed = new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({color: '#7d8a99', transparent: true, opacity: 0.6}));
+  ed.material.userData.op = 0.6;
+  g.add(ed);
+  const tb = [];
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) tb.push(geoAt(new THREE.CylinderGeometry(0.08, 0.08, 3.0, 8), 9.3 + i * 0.9, -2.2 + j * 0.8, 0, Math.PI / 2));
+  g.add(mesh(merge(tb), tra('#7fa9d6', 0.8)));
+  g.add(mesh(tubeAlong(FEED_PTS, 0.17, 100).geo, tra('#9fc3e0', 0.45)));
+  g.add(mesh(geoAt(new THREE.CylinderGeometry(0.42, 0.42, 0.7, 20), 6.2, -4.1, 1.3), std('#8a97a6')));
+  g.add(mesh(geoAt(new THREE.CylinderGeometry(0.3, 0.3, 0.8, 20), 6.2, -3.4, 1.3), std('#8a97a6')));
+  g.add(mesh(cylBetween(new V3(...COOL_IN[0]), new V3(...COOL_IN[1]), 0.24, 16), tra('#7fa9d6', 0.45)));
+  g.add(mesh(cylBetween(new V3(...COOL_OUT[0]), new V3(...COOL_OUT[1]), 0.24, 16), tra('#a9c6e3', 0.45)));
+  reg('ngung', g);
+}
+// ---------------------------------------------------------------- biến áp, cột điện, đường dây
+const CABLE_PTS = [[15.4, 2.2, 1.1], [16.4, 1.0, 1.4], [18.0, -0.6, 1.1], [19.2, -1.75, 0.0]];
+const LINES3 = [];
+{
+  const g = new THREE.Group();
+  const m = std('#8d98a5', {roughness: 0.5});
+  g.add(mesh(geoAt(new THREE.BoxGeometry(2.0, 2.0, 1.6), 19.5, -3.6, 0), std('#a7b2be')));
+  const fins = [];
+  for (let k = 0; k < 7; k++) fins.push(geoAt(new THREE.BoxGeometry(0.06, 1.6, 0.35), 18.7 + k * 0.27, -3.6, 0.95));
+  for (let k = 0; k < 7; k++) fins.push(geoAt(new THREE.BoxGeometry(0.06, 1.6, 0.35), 18.7 + k * 0.27, -3.6, -0.95));
+  g.add(mesh(merge(fins), m));
+  const bush = [];
+  for (const z of [-0.5, 0, 0.5]) {
+    bush.push(geoAt(new THREE.CylinderGeometry(0.08, 0.12, 0.9, 10), 19.5, -2.15, z));
+    for (let d = 0; d < 4; d++) bush.push(geoAt(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 12), 19.5, -2.45 + d * 0.2, z));
+  }
+  g.add(mesh(merge(bush), std('#e6e1d6')));
+  g.add(mesh(tubeAlong(CABLE_PTS, 0.08, 40).geo, std('#4b5563')));
+  // cột điện dạng giàn
+  const PX = 24;
+  const pyl = [];
+  const legs = [[-0.9, -0.9], [0.9, -0.9], [0.9, 0.9], [-0.9, 0.9]];
+  const top = 6.2;
+  const at = (l, y) => new V3(PX + l[0] * lerp(1, 0.28, (y + 4.6) / (top + 4.6)), y, l[1] * lerp(1, 0.28, (y + 4.6) / (top + 4.6)));
+  for (let k = 0; k < 4; k++) {
+    const l = legs[k];
+    const n = legs[(k + 1) % 4];
+    pyl.push(cylBetween(at(l, -4.6), at(l, top), 0.05, 6));
+    for (let y = -4.6; y < top - 0.5; y += 1.8) {
+      pyl.push(cylBetween(at(l, y), at(n, y + 1.8), 0.025, 4));
+      pyl.push(cylBetween(at(n, y), at(l, y + 1.8), 0.025, 4));
+    }
+  }
+  for (const y of [4.0, 2.2]) pyl.push(cylBetween(new V3(PX, y, -1.9), new V3(PX, y, 1.9), 0.06, 6));
+  g.add(mesh(merge(pyl), m));
+  // dây: từ sứ xuyên biến áp lên xà, rồi đi xa
+  const ends = [[4.0, -1.8], [4.0, 1.8], [2.2, -1.8]];
+  [-0.5, 0, 0.5].forEach((z, i) => {
+    const [y, zz] = ends[i];
+    const pts = [[19.5, -1.7, z], [21.8, y - 2.2, (z + zz) / 2], [PX, y - 0.05, zz], [29, y - 1.4, zz], [34, y + 0.2, zz]];
+    LINES3.push(pts);
+    g.add(mesh(tubeAlong(pts, 0.03, 60).geo, std('#6b7480')));
+  });
+  reg('luoidien', g);
+}
+// ---------------------------------------------------------------- vỏ nhà lò
+{
+  const g = new THREE.Group();
+  const sh = merge([geoAt(new THREE.CylinderGeometry(7.4, 7.4, 11, 64, 1, true), -5.2, 0.9, 0), geoAt(new THREE.SphereGeometry(7.4, 64, 16, 0, TAU, 0, Math.PI / 2).scale(1, 0.55, 1), -5.2, 6.4, 0)]);
+  const a = mesh(sh, tra('#d4d9df', 0.05));
+  const b = mesh(sh, ghostMat('#8b96a3', 0.32));
+  a.renderOrder = b.renderOrder = -0.5;
+  g.add(a, b);
+  reg('nhalo', g);
+}
+
+// ================================================================== dòng chảy hạt
+class Flow {
+  constructor(pts, n, color, size, o = {}) {
+    this.curve = new THREE.CatmullRomCurve3(pts.map((p) => new V3(...p)), !!o.closed, 'centripetal');
+    this.L = this.curve.getLength();
+    this.S = Math.max(60, Math.round(this.L * 12));
+    this.lut = this.curve.getSpacedPoints(this.S);
+    this.n = n;
+    const r = rng(o.seed || 5);
+    this.u = Float32Array.from({length: n}, (_, i) => (i + r() * 0.6) / n);
+    this.jit = Array.from({length: n}, () => randUnit(r).clone().multiplyScalar((o.jit ?? 0.12) * Math.sqrt(r())));
+    this.pts = glowPoints(n, o.colorFn ? '#ffffff' : color, size, {colors: !!o.colorFn, opacity: o.opacity ?? 0.95});
+    this.colorFn = o.colorFn;
+    this.phase = 0;
+    this.speed = 1;
+    this.dens = 1;
+    PLANT.add(this.pts);
+  }
+  step(dt) {
+    this.phase = (this.phase + (this.speed * dt) / this.L) % 1;
+  }
+  render() {
+    const pa = this.pts.geometry.attributes.position;
+    const ca = this.pts.geometry.attributes.color;
+    const m = Math.round(this.n * clamp(this.dens, 0, 1));
+    for (let i = 0; i < m; i++) {
+      const u = (this.u[i] + this.phase) % 1;
+      const f = u * this.S;
+      const k = Math.floor(f);
+      const a = this.lut[k];
+      const b = this.lut[Math.min(this.S, k + 1)];
+      const t = f - k;
+      const j = this.jit[i];
+      pa.setXYZ(i, a.x + (b.x - a.x) * t + j.x, a.y + (b.y - a.y) * t + j.y, a.z + (b.z - a.z) * t + j.z);
+      if (ca) {
+        const c = this.colorFn(u);
+        ca.setXYZ(i, c.r, c.g, c.b);
+      }
+    }
+    pa.needsUpdate = true;
+    if (ca) ca.needsUpdate = true;
+    this.pts.geometry.setDrawRange(0, m);
+  }
+}
+// vòng sơ cấp kín: lõi (nóng dần) → nhánh nóng → ống chữ U (nguội dần) → nhánh lạnh → bơm → khe xuống → lõi
+const PRI_K = [
+  [[VX, -2.3, 0], 0], [[VX, -0.4, 0], 0.5], [[VX, 1.5, 0], 1], [[VX, 2.25, 0], 1], [[-7.6, 2.2, 0], 1],
+  ...HOT_PTS.map((p) => [p, 1]),
+  [[-0.45, -3.0, -0.1], 1], [[-0.45, 0, -0.1], 0.72], [[-0.45, 2.6, -0.1], 0.5], [[0, 3.05, -0.1], 0.45], [[0.45, 2.6, -0.1], 0.38], [[0.45, 0, -0.1], 0.15], [[0.45, -3.0, -0.1], 0],
+  ...COLD_PTS.map((p) => [p, 0]),
+  [[-7.05, 1.3, 0.7], 0], [[-7.05, -2.6, 0.6], 0], [[-7.6, -3.7, 0.4], 0], [[-8.6, -3.6, 0.1], 0],
+];
+const C_COLD = new THREE.Color('#5f95d6');
+const C_HOTW = new THREE.Color('#e8643c');
+const _fc = new THREE.Color();
+const priFlow = (() => {
+  const f = new Flow(PRI_K.map((k) => k[0]), 170, '#fff', 8, {closed: true, jit: 0.1, seed: 9});
+  // nhiệt độ theo vị trí dọc vòng: nội suy theo các điểm mốc
+  const lens = f.curve.getLengths(PRI_K.length * 40);
+  const uk = PRI_K.map((_, i) => lens[i * 40] / f.L);
+  uk.push(1);
+  const tk = PRI_K.map((k) => k[1]);
+  tk.push(tk[0]);
+  f.temp = (u) => {
+    let i = 0;
+    while (i + 1 < uk.length - 1 && u > uk[i + 1]) i++;
+    return lerp(tk[i], tk[i + 1], sat((u - uk[i]) / Math.max(1e-6, uk[i + 1] - uk[i])));
+  };
+  f.colorFn = (u) => _fc.copy(C_COLD).lerp(C_HOTW, f.temp(u));
+  f.pts.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(170 * 3), 3));
+  f.pts.material.vertexColors = true;
+  f.pts.material.color.set('#ffffff');
+  f.pts.material.needsUpdate = true;
+  return f;
+})();
+const steamFlow = new Flow([[0, 7.6, 0], [0, 8.5, 0], [0.8, 8.85, 0], [5.0, 8.85, 0], [6.3, 8.4, 0], [6.75, 7.0, 0], [6.8, 4.6, 0], [7.4, 3.7, 0.7], [8.6, 3.5, 0.75], [10.0, 3.6, 1.0], [11.4, 3.5, 1.1], [12.2, 2.4, 0.7], [11.5, 0.6, 0.3]], 110, '#93a3b5', 9, {jit: 0.14, seed: 3});
+const feedFlow = new Flow(FEED_PTS, 70, '#4f86c6', 7, {jit: 0.06, seed: 4});
+const coolIn = new Flow(COOL_IN, 22, '#3f78bb', 7, {jit: 0.08, seed: 6});
+const coolOut = new Flow(COOL_OUT, 22, '#86aedb', 7, {jit: 0.08, seed: 7});
+const elecFlows = [new Flow(CABLE_PTS, 16, '#f2b705', 9, {jit: 0.02, seed: 8}), ...LINES3.map((p, i) => new Flow(p, 26, '#f2b705', 8, {jit: 0.02, seed: 20 + i}))];
+const FLOWS = [priFlow, steamFlow, feedFlow, coolIn, coolOut, ...elecFlows];
+// bọt hơi trong bình sinh hơi, neutron và chớp phân hạch trong lõi
+const BUB_N = 90;
+const bubbles = glowPoints(BUB_N, '#a9bfd6', 6, {opacity: 0.9});
+PLANT.add(bubbles);
+const BUB = Array.from({length: BUB_N}, (_, i) => {
+  const r = rng(300 + i);
+  return {a: r() * TAU, r: 0.35 + r() * 0.65, y0: r(), sp: 0.7 + r() * 0.6};
+});
+const NEU_MAX = 320;
+const coreN = glowPoints(NEU_MAX, '#f5a524', 7, {opacity: 0.95, order: 6});
+PLANT.add(coreN);
+const CN = Array.from({length: NEU_MAX}, (_, i) => {
+  const r = rng(500 + i);
+  const a = r() * TAU;
+  const rr = Math.sqrt(r()) * 1.55;
+  return {p: new V3(VX + Math.cos(a) * rr, CORE_Y0 + r() * CORE_H, Math.sin(a) * rr), v: randUnit(r).clone()};
+});
+const SPARK_N = 40;
+const sparks = glowPoints(SPARK_N, '#ffcf4d', 16, {opacity: 1, order: 7});
+PLANT.add(sparks);
+const SPK = Array.from({length: SPARK_N}, () => ({p: new V3(), age: 9}));
+let sparkAcc = 0;
+const _rng = rng(999);
+
+// ================================================================== mô hình lò: động học điểm + phản hồi nhiệt độ âm
+// ρ = ρ_thanh(h) − γ·P; dP/dt = ρ/Λ·P + S. Thời gian được rút gọn để thấy thay đổi trong vài giây.
+const LAMBDA = 0.008;
+const GAMMA_FB = 0.006;
+const R = {h: 0.4, hT: 0.4, P: 75, Pl: 75, rho: 0, k: 1, scram: false, auto: false, hist: [], histAcc: 0, dP: 0, turb: 0, gen: 0, pump: 0};
+const rhoRod = (h) => 0.01 * (0.85 - h) - (h > 0.85 ? 0.05 * (h - 0.85) : 0);
+const pEq = (h) => Math.max(0, (100 * rhoRod(h)) / GAMMA_FB);
+function reactorReset(h = 0.4) {
+  R.h = R.hT = h;
+  R.P = R.Pl = Math.max(0.01, pEq(h));
+  R.scram = R.auto = false;
+  R.hist = [];
+}
+reactorReset();
+function reactorStep(dt) {
+  if (dt <= 0) return;
+  const vR = R.scram ? 0.55 : 0.12; // thanh rơi khi dập lò nhanh hơn nhiều
+  R.h += clamp(R.hT - R.h, -vR * dt, vR * dt);
+  const P0 = R.P;
+  const n = Math.ceil(dt / 0.004);
+  const h = dt / n;
+  for (let i = 0; i < n; i++) {
+    const rho = rhoRod(R.h) - (GAMMA_FB * R.P) / 100;
+    R.P = Math.max(1e-4, R.P + ((rho / LAMBDA) * R.P + 0.002) * h);
+  }
+  R.rho = rhoRod(R.h) - (GAMMA_FB * R.P) / 100;
+  R.k = 1 / (1 - R.rho);
+  R.dP = (R.P - P0) / dt;
+  R.Pl += (R.P - R.Pl) * (1 - Math.exp(-dt / 1.4));
+  if (R.P > 118 && !R.scram) {
+    R.scram = true;
+    R.auto = true;
+    R.hT = 1;
+  }
+  R.histAcc += dt;
+  while (R.histAcc >= 0.1) {
+    R.histAcc -= 0.1;
+    R.hist.push([R.P, R.h]);
+    if (R.hist.length > 300) R.hist.shift();
+  }
+}
+const plantNums = () => {
+  const Pth = (3000 * R.Pl) / 100;
+  const sync = clamp(R.Pl / 5, 0, 1);
+  return {
+    Pth,
+    Pe: Pth * 0.33 * sync,
+    Tin: 292,
+    Tout: 292 + (33 * R.Pl) / 100,
+    fis: (9.4e19 * R.P) / 100,
+    neu: (2.43 * 9.4e19 * R.P) / 100,
+    rpm: 1500 * sync,
+    steam: (1700 * R.Pl) / 100,
+  };
+};
+// cập nhật hình: dt = thời gian mô phỏng (0 khi dừng)
+function updatePlant(dt, sel) {
+  PLANT.visible = true;
+  rodGroup.position.y = CORE_Y0 + CORE_H / 2 + (1 - R.h) * CORE_H;
+  const pw = clamp(R.P / 110, 0, 1.2);
+  const N = plantNums();
+  // dòng chảy
+  priFlow.speed = 3.2;
+  steamFlow.speed = 5.5 * clamp(R.Pl / 100, 0, 1.3);
+  steamFlow.dens = clamp(R.Pl / 60, 0, 1);
+  feedFlow.speed = 2.2 * clamp(R.Pl / 100, 0, 1.3);
+  feedFlow.dens = clamp(R.Pl / 40, 0, 1);
+  coolIn.speed = coolOut.speed = 2;
+  for (const f of elecFlows) (f.speed = 7 * clamp(N.Pe / 1000, 0, 1.3)), (f.dens = clamp(N.Pe / 500, 0, 1));
+  for (const f of FLOWS) f.step(dt), f.render();
+  // tua-bin + máy phát quay (tốc độ hiển thị chậm lại để nhìn thấy cánh)
+  const w = 1.7 * (N.rpm / 1500);
+  R.turb += w * dt;
+  turbRot.rotation.x = R.turb;
+  genRot.rotation.x = R.turb;
+  pumpRot.rotation.y += 5 * dt;
+  // bọt hơi
+  const bp = bubbles.geometry.attributes.position;
+  const nb = Math.round(BUB_N * clamp(R.Pl / 80, 0, 1));
+  const tt = (R.bt = (R.bt || 0) + dt);
+  for (let i = 0; i < nb; i++) {
+    const b = BUB[i];
+    const y = -3.1 + ((b.y0 + tt * 0.22 * b.sp) % 1) * 6.3;
+    bp.setXYZ(i, Math.cos(b.a + y * 0.3) * b.r, y, Math.sin(b.a + y * 0.3) * b.r);
+  }
+  bp.needsUpdate = true;
+  bubbles.geometry.setDrawRange(0, nb);
+  // neutron trong lõi: số lượng theo công suất, đi ngẫu nhiên (va chạm với nước)
+  const nn = Math.round(NEU_MAX * Math.pow(clamp(R.P / 120, 0, 1), 0.7));
+  const np = coreN.geometry.attributes.position;
+  for (let i = 0; i < nn; i++) {
+    const c = CN[i];
+    if (dt > 0) {
+      if (_rng() < dt * 6) randUnit(_rng, c.v);
+      c.p.addScaledVector(c.v, dt * 1.6);
+      const dx = c.p.x - VX;
+      const rr = Math.hypot(dx, c.p.z);
+      if (rr > 1.58) (c.p.x = VX + (dx / rr) * 1.55), (c.p.z = (c.p.z / rr) * 1.55), c.v.set(-dx, c.v.y, -c.p.z).normalize();
+      if (c.p.y < CORE_Y0 || c.p.y > CORE_Y0 + CORE_H) (c.v.y *= -1), (c.p.y = clamp(c.p.y, CORE_Y0, CORE_Y0 + CORE_H));
+    }
+    np.setXYZ(i, c.p.x, c.p.y, c.p.z);
+  }
+  np.needsUpdate = true;
+  coreN.geometry.setDrawRange(0, nn);
+  // chớp phân hạch trên thanh nhiên liệu
+  sparkAcc += dt * 30 * clamp(R.P / 100, 0, 1.3);
+  while (sparkAcc >= 1) {
+    sparkAcc -= 1;
+    const s = SPK.find((q) => q.age > 0.35);
+    if (!s) break;
+    const f = FUEL_XZ[Math.floor(_rng() * FUEL_XZ.length)];
+    s.p.set(VX + f[0], CORE_Y0 + 0.2 + _rng() * (CORE_H - 0.4), f[1]);
+    s.age = 0;
+  }
+  const sp = sparks.geometry.attributes.position;
+  let ns = 0;
+  for (const s of SPK) {
+    s.age += dt;
+    if (s.age < 0.35) sp.setXYZ(ns++, s.p.x, s.p.y, s.p.z);
+  }
+  sp.needsUpdate = true;
+  sparks.geometry.setDrawRange(0, ns);
+  // tô sáng / làm mờ theo bộ phận chọn
+  for (const id in PARTOBJ) {
+    const P = PARTOBJ[id];
+    const vis = PLANTVIS[id] !== false;
+    for (const o of P.objs) o.visible = vis;
+    for (const m of P.mats) {
+      setOp(m, sel && sel !== id ? 0.3 : 1);
+      setHi(m, sel === id ? 1 : 0);
+    }
+  }
+  // nhiên liệu phát sáng ấm theo công suất, nước có ánh xanh Cherenkov
+  if (sel !== 'nhienlieu') (fuelMat.emissive.set('#ff8a3d'), (fuelMat.emissiveIntensity = 0.6 * pw));
+  cherMat.opacity = (0.04 + 0.2 * pw) * (sel && sel !== 'lamcham' ? 0.4 : 1);
+  coreN.visible = PLANTVIS.nhienlieu !== false;
+  sparks.visible = coreN.visible;
+  bubbles.visible = PLANTVIS.sinhhoi !== false;
+  priFlow.pts.visible = PLANTVIS.taiNhiet !== false;
+  steamFlow.pts.visible = PLANTVIS.tuabin !== false;
+  for (const f of elecFlows) f.pts.visible = PLANTVIS.luoidien !== false;
+}
+const PLANTVIS = {};
+// vị trí neo nhãn của bộ phận (chế độ 3)
+const PLANT_ANCHOR = {
+  nhienlieu: () => new V3(VX + 0.85, CORE_Y0 + 0.9, 0.95),
+  lamcham: () => new V3(VX - 1.75, -2.4, 0.9),
+  dieukhien: () => new V3(VX, rodGroup.position.y + CORE_H / 2 + 0.1, 0),
+  thunglo: () => new V3(VX - 2.15, 3.2, 0.3),
+  taiNhiet: () => new V3(-3.7, 1.4, 0),
+  bom: () => new V3(-3.1, -2.3, 1.7),
+  dieuap: () => new V3(-4.4, 4.4, -1.6),
+  sinhhoi: () => new V3(0.9, 6.4, 0.9),
+  tuabin: () => new V3(10.6, 5.25, 0),
+  mayphat: () => new V3(14.8, 4.65, 0),
+  ngung: () => new V3(11.6, -1.6, 1.6),
+  luoidien: () => new V3(19.5, -3.2, 0.8),
+  nhalo: () => new V3(-5.2, 10.4, 0),
+};
+
+
+// ================================================================== trạng thái + giao diện
+const S = {mode: 1, T: 0, playing: true, speed: 1, sel: null, tour: false, labels: true, sep: 0, autoCam: true, camOv: null, manualRod: false, step: -1};
+const $ = (q) => document.querySelector(q);
+const leftEl = $('#left');
+const infoEl = $('#info');
+const liveEl = $('#live');
+const stepsEl = $('#steps');
+const progEl = $('#prog');
+const progFill = progEl.querySelector('i');
+const capEl = $('#capT');
+const noteEl = $('#note');
+const scaleEl = $('#scale');
+const hintEl = $('#hint');
+const playBtn = $('#play');
+const clockEl = $('#clock');
+const spdEl = $('#spd');
+const spdV = $('#spdV');
+const tourBtn = $('#tourBtn');
+const fmtT = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const partsOf = (m) => PARTS.filter((p) => p.cheDo.includes(m));
+const isVis = (id) => (S.mode === 3 ? PLANTVIS[id] !== false : NUCVIS[id] !== false);
+
+// ---------------------------------------------------------------- bảng trái: bộ phận + các bước + hiển thị
+function renderLeft() {
+  const m = S.mode;
+  const eyeable = (id) => m === 3 || id in NUCVIS;
+  leftEl.innerHTML = `
+    <div class="hd">Bộ phận</div>
+    <div class="plist">${partsOf(m)
+      .map((p) => `<div class="prow" data-id="${p.id}"><i class="dot" style="background:${p.mau}"></i><span>${p.ten}</span>${eyeable(p.id) ? `<button class="eye" data-eye="${p.id}" title="Ẩn/hiện">👁</button>` : ''}</div>`)
+      .join('')}</div>
+    <div class="hd">Các bước</div>
+    <div class="slist">${STEPS[m].map((s, i) => `<div class="srow" data-step="${i}"><b>${i + 1}</b><span>${s.ten}</span></div>`).join('')}</div>
+    <div class="hd">Hiển thị</div>
+    <label class="tg"><input type="checkbox" id="tgLab" ${S.labels ? 'checked' : ''}> Nhãn tên <span style="color:var(--mute);font-size:12.5px">(L)</span></label>
+    ${m === 1 ? `<div class="rng">Tách hạt <input id="sepR" type="range" min="0" max="1" step="0.01" value="${S.sep}"><b id="sepV">${Math.round(S.sep * 100)} %</b></div>` : ''}
+    <div class="hd">Phím tắt</div>
+    <div class="keys"><span><kbd>Space</kbd></span><span>chạy / dừng</span><span><kbd>←</kbd><kbd>→</kbd></span><span>đổi bước</span><span><kbd>1</kbd>–<kbd>3</kbd></span><span>đổi chế độ</span><span><kbd>T</kbd></span><span>tour tự động</span><span><kbd>H</kbd></span><span>ẩn / hiện bảng</span><span><kbd>L</kbd></span><span>nhãn tên</span><span><kbd>Esc</kbd></span><span>bỏ chọn</span></div>`;
+  leftEl.querySelectorAll('.prow').forEach((r) =>
+    r.addEventListener('click', (e) => {
+      if (e.target.closest('.eye')) return;
+      userSelect(S.sel === r.dataset.id ? null : r.dataset.id);
+    }),
+  );
+  leftEl.querySelectorAll('.eye').forEach((b) =>
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = b.dataset.eye;
+      const V = S.mode === 3 ? PLANTVIS : NUCVIS;
+      V[id] = V[id] === false;
+      if (V[id] === false && S.sel === id) userSelect(null);
+      refreshLeft();
+    }),
+  );
+  leftEl.querySelectorAll('.srow').forEach((r) => r.addEventListener('click', () => goStep(+r.dataset.step)));
+  $('#tgLab').addEventListener('change', (e) => (S.labels = e.target.checked));
+  const sr = $('#sepR');
+  if (sr)
+    sr.addEventListener('input', () => {
+      S.sep = +sr.value;
+      $('#sepV').textContent = Math.round(S.sep * 100) + ' %';
+    });
+  refreshLeft();
+}
+function refreshLeft() {
+  leftEl.querySelectorAll('.prow').forEach((r) => {
+    r.classList.toggle('on', r.dataset.id === S.sel);
+    r.classList.toggle('off', !isVis(r.dataset.id));
+  });
+  const cur = S.step;
+  leftEl.querySelectorAll('.srow').forEach((r) => {
+    const i = +r.dataset.step;
+    r.classList.toggle('on', i === cur);
+    r.classList.toggle('done', i < cur);
+  });
+  const tg = $('#tgLab');
+  if (tg) tg.checked = S.labels;
+}
+
+// ---------------------------------------------------------------- bảng phải: thông tin
+function renderInfo() {
+  const p = S.sel && PART[S.sel];
+  if (p) {
+    infoEl.innerHTML = `<div class="ih"><div class="sw" style="background:${p.mau};color:${['#f3e2c0', '#e9c99a', '#f2c14e', '#d4d9df', '#c9ced6', '#b9c4cf', '#b8c4d0', '#9fd1b0', '#a9cdd5', '#9fc3e0'].includes(p.mau) ? '#1F2933' : '#fff'}">${p.kh || p.ten[0]}</div>
+      <div><h2>${p.ten}</h2><div class="sub">${p.nhom} · ${MODE_NAME[S.mode]}</div></div><button class="x" title="Bỏ chọn (Esc)">✕</button></div>
+      <div class="lbl">Chức năng</div><p>${p.chucNang}</p>
+      <div class="lbl">Cơ chế</div><p>${p.coChe}</p>
+      <div class="lbl">Số liệu</div><div class="kv">${Object.entries(p.soLieu).map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('')}</div>`;
+    infoEl.querySelector('.x').addEventListener('click', () => userSelect(null));
+  } else {
+    const st = STEPS[S.mode][Math.max(0, S.step)];
+    infoEl.innerHTML = `<div class="ih"><div class="sw" style="background:var(--blue)">${Math.max(0, S.step) + 1}</div>
+      <div><h2>${st.ten}</h2><div class="sub">${MODE_NAME[S.mode]} · bước ${Math.max(0, S.step) + 1}/${STEPS[S.mode].length}</div></div></div>
+      <p>${st.moTa || capAt(S.mode, st.t).replace(/^Bước \d · /, '')}</p>
+      <p class="mini">Bấm vào một hạt, một bộ phận hoặc một nhãn để xem chức năng và số liệu.</p>`;
+  }
+}
+
+// ---------------------------------------------------------------- bảng phải: số liệu trực tiếp
+let liveMode = 0;
+function renderLiveFrame() {
+  liveMode = S.mode;
+  if (S.mode === 1) {
+    liveEl.innerHTML = `<div class="tagline"><span class="t">Nguyên tử U-235</span><span class="live">trực tiếp</span></div>
+      <div class="big2"><div><b style="color:#c4513b">92</b><span>proton (Z)</span></div><div><b style="color:#a8834d">143</b><span>neutron (N)</span></div></div>
+      <div class="kv"><span>Số khối A = Z + N</span><b>235</b><span>Electron</span><b>92 · 7 lớp</b><span>Bán kính hạt nhân</span><b>≈ 7,4 fm</b><span>Bán kính nguyên tử</span><b>≈ 156 pm</b><span>Nguyên tử / hạt nhân</span><b>≈ 20.000 lần</b>
+      <span>Neutron tới</span><b>≈ 2.200 m/s</b><span>Tách hạt</span><b id="lvSep">0 %</b><span>Góc quay lớp K</span><b id="lvAng">0°</b></div>
+      <div class="lbl">Khối lượng nằm ở đâu</div>
+      <div class="bars"><div class="bar"><span>Hạt nhân</span><div><i style="width:99.98%;background:#e2725b"></i></div><b>99,98 %</b></div>
+      <div class="bar"><span>Electron</span><div><i style="width:1.5%;background:#7fa9d6"></i></div><b>0,02 %</b></div></div>
+      <p class="mini">Hình vẽ phóng to hạt nhân rất nhiều: theo đúng tỷ lệ, nếu hạt nhân to bằng hạt đậu thì nguyên tử to bằng sân vận động.</p>`;
+  } else if (S.mode === 2) {
+    const be = [['U-235', 7.59, '#c98b74'], ['Ba-141', 8.33, '#d9604c'], ['Kr-92', 8.51, '#e89a6a']];
+    const en = [['Động năng mảnh', 169, '#e8590c'], ['Neutron mới', 5, '#e9c99a'], ['Gamma tức thì', 7, '#9d6fd6'], ['β, γ về sau', 13, '#9fc3e0'], ['Phản neutrino', 10, '#c9ced6']];
+    liveEl.innerHTML = `<div class="tagline"><span class="t">Phân hạch</span><span class="live">trực tiếp</span></div>
+      <div class="eq" id="lvEq">n + U-235</div>
+      <div class="big2"><div><b id="lvFis">0</b><span>số phân hạch</span></div><div><b id="lvFree">1</b><span>neutron tự do</span></div></div>
+      <div class="kv"><span>Năng lượng</span><b id="lvE">0 MeV</b><span>Neutron sinh ra</span><b id="lvBorn">0</b><span>Bị hạt nhân bắt</span><b id="lvCaught">0</b><span>Thoát ra ngoài</span><b id="lvEsc">0</b><span>Theo thế hệ</span><b id="lvGen">–</b></div>
+      <div class="lbl">Liên kết, MeV/nucleon</div>
+      <div class="bars">${be.map(([n, v, c]) => `<div class="bar"><span>${n}</span><div><i style="width:${((v - 7) / 1.8) * 100}%;background:${c}"></i></div><b>${nf(v, 2)}</b></div>`).join('')}</div>
+      <div class="lbl">200 MeV đi đâu</div>
+      <div class="bars" id="lvEn">${en.map(([n, v, c]) => `<div class="bar"><span>${n}</span><div><i data-v="${v}" style="width:0;background:${c}"></i></div><b>${v}</b></div>`).join('')}</div>`;
+  } else {
+    liveEl.innerHTML = `<div class="tagline"><span class="t">Lò phản ứng</span><span class="st" id="lvSt">–</span></div>
+      <div class="lbl" style="margin-top:0">Thanh điều khiển</div>
+      <div class="ctl"><button class="btn pri" id="rodUp" title="Rút thanh điều khiển ra (công suất tăng)">▲ Rút ra</button><button class="btn pri" id="rodDn" title="Cắm thanh điều khiển sâu hơn (công suất giảm)">▼ Cắm vào</button>
+      <button class="btn warn" id="scram">⏻ Dập lò khẩn cấp (SCRAM)</button></div>
+      <div class="rng" style="margin:-2px 0 8px">Độ cắm <input id="rodR" type="range" min="0" max="1" step="0.01"><b id="rodV">40 %</b></div>
+      <div class="big2"><div><b id="lvPth">0</b><span>công suất nhiệt, MW</span></div><div><b id="lvPe" style="color:#15803D">0</b><span>công suất điện, MW</span></div></div>
+      <div class="kv"><span>Hệ số nhân k</span><b id="lvK">1,0000</b><span>Neutron / giây</span><b id="lvN">–</b><span>Phân hạch / giây</span><b id="lvF">–</b><span>Nước vào → ra</span><b id="lvT">–</b><span>Hơi nước</span><b id="lvSteam">–</b><span>Tua-bin</span><b id="lvRpm">–</b></div>
+      <canvas id="chart" width="472" height="148"></canvas>
+      <div class="leg"><span><i style="background:#e8590c"></i>Công suất</span><span><i style="background:#5b6470"></i>Độ cắm thanh</span><span style="margin-left:auto">30 giây</span></div>
+      <div class="alert" id="lvAlert"></div>`;
+    const bump = (d) => {
+      if (R.scram) return;
+      stopTour();
+      S.manualRod = true;
+      R.hT = clamp(Math.round((R.hT + d) * 100) / 100, 0, 1);
+      if (!S.playing) setPlaying(true);
+    };
+    $('#rodUp').addEventListener('click', () => bump(-0.1));
+    $('#rodDn').addEventListener('click', () => bump(0.1));
+    const rr = $('#rodR');
+    rr.addEventListener('input', () => {
+      if (R.scram) return;
+      stopTour();
+      S.manualRod = true;
+      R.hT = +rr.value;
+      if (!S.playing) setPlaying(true);
+    });
+    rr.addEventListener('change', () => rr.blur());
+    $('#scram').addEventListener('click', () => {
+      stopTour();
+      S.manualRod = true;
+      if (R.scram) {
+        R.scram = R.auto = false;
+        R.hT = 0.6;
+      } else {
+        R.scram = true;
+        R.auto = false;
+        R.hT = 1;
+      }
+      if (!S.playing) setPlaying(true);
+    });
+  }
+}
+let liveAcc = 1;
+function updateLive(dt) {
+  if (liveMode !== S.mode) renderLiveFrame();
+  liveAcc += dt;
+  if (liveAcc < 0.1) return;
+  liveAcc = 0;
+  const T = S.T;
+  if (S.mode === 1) {
+    $('#lvSep').textContent = Math.round(S.sep * 100) + ' %';
+    $('#lvAng').textContent = Math.round((((ORB[0].w * T * 180) / Math.PI) % 360 + 360) % 360) + '°';
+  } else if (S.mode === 2) {
+    const c = chainStats(T);
+    $('#lvEq').innerHTML =
+      T < T_ABS ? 'n + <sup>235</sup>U' : T < T_SPLIT ? '<sup>236</sup>U<sup>*</sup> (kích thích)' : T < T_REL ? '<sup>141</sup>Ba + <sup>92</sup>Kr + 3n' : c.fis > 1 ? `${c.fis} phân hạch × ≈ 200 MeV` : '<sup>141</sup>Ba + <sup>92</sup>Kr + 3n + ≈ 200 MeV';
+    $('#lvFis').textContent = c.fis;
+    $('#lvFree').textContent = c.free + (T < T_ABS ? 1 : 0);
+    $('#lvE').textContent = '≈ ' + nf(c.fis * 200) + ' MeV';
+    $('#lvBorn').textContent = c.born;
+    $('#lvCaught').textContent = c.caught;
+    $('#lvEsc').textContent = c.esc;
+    $('#lvGen').textContent = c.fis ? c.gen.filter((g) => g).join(' → ') : '–';
+    const k = seg(T, T_REL, T_REL + 2.5);
+    liveEl.querySelectorAll('#lvEn i').forEach((i) => (i.style.width = (k * (+i.dataset.v / 169) * 100).toFixed(1) + '%'));
+  } else {
+    const N = plantNums();
+    const st = $('#lvSt');
+    const [cls, txt] = R.scram ? ['sc', 'Đã dập lò'] : R.rho > 0.00025 ? ['up', 'Trên tới hạn ↑'] : R.rho < -0.00025 ? ['dn', 'Dưới tới hạn ↓'] : ['eq0', 'Tới hạn · ổn định'];
+    st.className = 'st ' + cls;
+    st.textContent = txt;
+    $('#lvPth').textContent = nf(N.Pth);
+    $('#lvPe').textContent = nf(N.Pe);
+    $('#lvK').textContent = nf(R.k, 4);
+    $('#lvK').className = R.rho > 0.00025 ? 'hot' : R.rho < -0.00025 ? 'cold' : 'ok';
+    $('#lvN').textContent = sci(N.neu);
+    $('#lvF').textContent = sci(N.fis);
+    $('#lvT').textContent = `${nf(N.Tin)} → ${nf(N.Tout)} °C`;
+    $('#lvSteam').textContent = `≈ ${nf(Math.round(N.steam / 10) * 10)} kg/s`;
+    $('#lvRpm').textContent = `${nf(N.rpm)} vòng/phút`;
+    const rr = $('#rodR');
+    if (document.activeElement !== rr) rr.value = R.hT;
+    $('#rodV').textContent = Math.round(R.h * 100) + ' %';
+    $('#scram').textContent = R.scram ? '↺ Khởi động lại lò' : '⏻ Dập lò khẩn cấp (SCRAM)';
+    $('#scram').className = R.scram ? 'btn warn' : 'btn warn';
+    const al = $('#lvAlert');
+    const msg = R.scram ? (R.auto ? '⚠ Công suất vượt 118 %: hệ thống bảo vệ tự động thả rơi toàn bộ thanh điều khiển.' : 'Mọi thanh điều khiển đã rơi vào lõi: phản ứng dây chuyền tắt dần.') : R.P > 105 ? '⚠ Công suất vượt định mức – cần cắm thanh vào.' : '';
+    al.textContent = msg;
+    al.classList.toggle('on', !!msg);
+    drawChart();
+  }
+}
+function drawChart() {
+  const c = $('#chart');
+  if (!c) return;
+  const g = c.getContext('2d');
+  const w = c.width;
+  const h = c.height;
+  g.clearRect(0, 0, w, h);
+  g.strokeStyle = '#E2E7ED';
+  g.lineWidth = 1;
+  g.font = '600 18px "Be Vietnam Pro", sans-serif';
+  g.fillStyle = '#94A0AD';
+  for (const v of [0, 50, 100]) {
+    const y = h - 8 - (v / 125) * (h - 16);
+    g.beginPath();
+    g.moveTo(0, y);
+    g.lineTo(w, y);
+    g.stroke();
+    g.fillText(v + '%', 4, y - 3);
+  }
+  const H = R.hist;
+  if (H.length < 2) return;
+  const X = (i) => w - (H.length - 1 - i) * (w / 299);
+  const line = (fn, col, lw) => {
+    g.strokeStyle = col;
+    g.lineWidth = lw;
+    g.beginPath();
+    H.forEach((d, i) => (i ? g.lineTo(X(i), fn(d)) : g.moveTo(X(i), fn(d))));
+    g.stroke();
+  };
+  line((d) => h - 8 - (clamp(d[1], 0, 1) * 100 / 125) * (h - 16), '#5b6470', 2.5);
+  line((d) => h - 8 - (clamp(d[0], 0, 125) / 125) * (h - 16), '#e8590c', 3.5);
+}
+
+// ---------------------------------------------------------------- thanh dưới
+function renderSteps() {
+  stepsEl.innerHTML = STEPS[S.mode].map((s, i) => `<button data-step="${i}" title="Bước ${i + 1}: ${s.ten}"><i>${i + 1}</i><span>${s.ten}</span></button>`).join('');
+  stepsEl.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => goStep(+b.dataset.step)));
+  progEl.querySelectorAll('s').forEach((x) => x.remove());
+  STEPS[S.mode].forEach((s, i) => {
+    if (!i) return;
+    const m = document.createElement('s');
+    m.style.left = (s.t / MODE_LEN[S.mode]) * 100 + '%';
+    progEl.appendChild(m);
+  });
+}
+function refreshSteps() {
+  stepsEl.querySelectorAll('button').forEach((b) => {
+    const i = +b.dataset.step;
+    b.classList.toggle('on', i === S.step);
+    b.classList.toggle('done', i < S.step);
+  });
+}
+const spdFromV = (v) => 0.1 * Math.pow(30, v);
+const vFromSpd = (s) => Math.log(s / 0.1) / Math.log(30);
+function setSpeed(s) {
+  S.speed = clamp(s, 0.1, 3);
+  spdEl.value = vFromSpd(S.speed);
+  spdV.textContent = nf(S.speed, 1) + '×';
+}
+spdEl.addEventListener('input', () => {
+  const s = spdFromV(+spdEl.value);
+  // bám các mốc tròn
+  const snaps = [0.1, 0.25, 0.5, 1, 1.5, 2, 3];
+  const near = snaps.find((x) => Math.abs(Math.log(x / s)) < 0.06);
+  setSpeed(near || s);
+});
+spdEl.addEventListener('change', () => spdEl.blur());
+setSpeed(1);
+function setPlaying(p) {
+  S.playing = p;
+  playBtn.textContent = p ? '❚❚' : '▶';
+}
+playBtn.addEventListener('click', () => togglePlay());
+function togglePlay() {
+  if (!S.playing && S.mode !== 3 && S.T >= MODE_LEN[S.mode] - 0.01) S.T = 0;
+  setPlaying(!S.playing);
+}
+$('#prev').addEventListener('click', () => goStep(S.step - 1));
+$('#next').addEventListener('click', () => goStep(S.step + 1));
+progEl.addEventListener('pointerdown', (e) => {
+  const seekAt = (x) => {
+    const r = progEl.getBoundingClientRect();
+    stopTour();
+    S.T = clamp((x - r.left) / r.width, 0, 1) * MODE_LEN[S.mode] * 0.999;
+    S.autoCam = true;
+    S.camOv = null;
+  };
+  seekAt(e.clientX);
+  const mv = (ev) => seekAt(ev.clientX);
+  const up = () => (window.removeEventListener('pointermove', mv), window.removeEventListener('pointerup', up));
+  window.addEventListener('pointermove', mv);
+  window.addEventListener('pointerup', up);
+});
+
+// ---------------------------------------------------------------- thanh trên: chế độ, tour
+document.querySelectorAll('.mb[data-mode]').forEach((b) =>
+  b.addEventListener('click', () => {
+    stopTour();
+    setMode(+b.dataset.mode);
+  }),
+);
+tourBtn.addEventListener('click', () => (S.tour ? stopTour() : startTour()));
+function refreshTop() {
+  document.querySelectorAll('.mb[data-mode]').forEach((b) => b.classList.toggle('on', +b.dataset.mode === S.mode));
+  tourBtn.classList.toggle('on', S.tour);
+  tourBtn.textContent = S.tour ? '■ Dừng tour' : '▶ Tour';
+}
+
+// ---------------------------------------------------------------- nhãn 3D có đường chỉ
+const svgNS = 'http://www.w3.org/2000/svg';
+const leadEl = $('#lead');
+const labsEl = $('#labs');
+const LB = new Map();
+const LINES = [];
+let labQ = [];
+const _pp = new V3();
+function lab(key, id, text, p3, dx = 0, dy = -30, big = false) {
+  labQ.push({key, id, text, p3: p3.clone(), dx, dy, big});
+}
+function project(v) {
+  _pp.copy(v).project(camera);
+  return {x: (_pp.x * 0.5 + 0.5) * VP.w, y: (-_pp.y * 0.5 + 0.5) * VP.h, ok: _pp.z < 1 && _pp.z > -1};
+}
+function lineEl(i) {
+  if (!LINES[i]) {
+    const g = document.createElementNS(svgNS, 'g');
+    const l = document.createElementNS(svgNS, 'line');
+    l.setAttribute('stroke', '#64748B');
+    l.setAttribute('stroke-width', '1.2');
+    const c = document.createElementNS(svgNS, 'circle');
+    c.setAttribute('r', '3');
+    c.setAttribute('fill', '#fff');
+    c.setAttribute('stroke-width', '1.4');
+    g.append(l, c);
+    leadEl.appendChild(g);
+    LINES[i] = {g, l, c};
+  }
+  return LINES[i];
+}
+function flushLabels() {
+  const SAFE = {x0: 8, x1: VP.w - 8, y0: 46, y1: VP.h - 72};
+  const used = new Set();
+  const boxes = [];
+  let li = 0;
+  const items = [];
+  if (S.labels)
+    for (const q of labQ) {
+      const pr = project(q.p3);
+      if (!pr.ok || pr.x < -20 || pr.x > VP.w + 20 || pr.y < 0 || pr.y > VP.h - 30) continue;
+      items.push({q, pr});
+    }
+  // nhãn của bộ phận đang chọn đặt trước để không bị đẩy đi
+  items.sort((a, b) => (b.q.id === S.sel) - (a.q.id === S.sel) || a.pr.y + a.q.dy - (b.pr.y + b.q.dy));
+  for (const {q, pr} of items) {
+    let d = LB.get(q.key);
+    if (!d) {
+      d = document.createElement('div');
+      d.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (d._id) userSelect(d._id === S.sel ? null : d._id);
+      });
+      labsEl.appendChild(d);
+      LB.set(q.key, d);
+    }
+    if (d._t !== q.text) (d.innerHTML = q.text), (d._t = q.text);
+    d._id = q.id;
+    const cls = 'lb' + (q.big ? ' big' : '') + (S.sel && q.id === S.sel ? ' sel' : '');
+    if (d.className !== cls) d.className = cls;
+    d.style.display = '';
+    if (d._tw !== cls + q.text) {
+      d._w = d.offsetWidth || q.text.length * 7.5 + 18;
+      d._h = d.offsetHeight || 24;
+      d._tw = cls + q.text;
+    }
+    const hh = d._h;
+    let x = pr.x + q.dx;
+    let y = pr.y + q.dy;
+    const ax = q.dx > 4 ? 0 : q.dx < -4 ? -1 : -0.5;
+    const ay = q.dx === 0 ? (q.dy > 0 ? 0 : -1) : -0.5;
+    const box = () => ({l: x + ax * d._w, t: y + ay * hh, r: x + ax * d._w + d._w, b: y + ay * hh + hh});
+    let bx = box();
+    if (bx.l < SAFE.x0) x += SAFE.x0 - bx.l;
+    if (bx.r > SAFE.x1) x -= bx.r - SAFE.x1;
+    if (bx.t < SAFE.y0) y += SAFE.y0 - bx.t;
+    if (bx.b > SAFE.y1) y -= bx.b - SAFE.y1;
+    bx = box();
+    for (let tries = 0; tries < 8; tries++) {
+      const hit = boxes.find((o) => bx.l < o.r + 4 && bx.r > o.l - 4 && bx.t < o.b + 3 && bx.b > o.t - 3);
+      if (!hit) break;
+      y = hit.b + 4 - ay * hh;
+      bx = box();
+    }
+    if (bx.b > SAFE.y1 + 30) {
+      d.style.display = 'none';
+      continue;
+    }
+    boxes.push(bx);
+    d.style.transform = `translate(${bx.l.toFixed(1)}px,${bx.t.toFixed(1)}px)`;
+    const L = lineEl(li++);
+    const ex = clamp(pr.x, bx.l, bx.r);
+    const ey = clamp(pr.y, bx.t, bx.b);
+    const show = Math.hypot(ex - pr.x, ey - pr.y) > 6;
+    L.g.style.display = show ? '' : 'none';
+    if (show) {
+      L.l.setAttribute('x1', pr.x.toFixed(1));
+      L.l.setAttribute('y1', pr.y.toFixed(1));
+      L.l.setAttribute('x2', ex.toFixed(1));
+      L.l.setAttribute('y2', ey.toFixed(1));
+      L.c.setAttribute('cx', pr.x.toFixed(1));
+      L.c.setAttribute('cy', pr.y.toFixed(1));
+      L.c.setAttribute('stroke', S.sel && q.id === S.sel ? '#e8590c' : '#475569');
+    }
+    used.add(q.key);
+  }
+  for (let i = li; i < LINES.length; i++) LINES[i].g.style.display = 'none';
+  for (const [k, d] of LB) if (!used.has(k) && d.style.display !== 'none') d.style.display = 'none';
+  labQ = [];
+}
+
+// ---------------------------------------------------------------- điều hướng
+function userSelect(id) {
+  S.sel = id;
+  if (S.mode === 3 && id && PART[id].cam) {
+    S.camOv = PART[id].cam;
+    S.autoCam = true;
+  } else if (!id) S.camOv = null;
+  renderInfo();
+  refreshLeft();
+}
+function goStep(i) {
+  const n = STEPS[S.mode].length;
+  if (i < 0 || i >= n) return;
+  stopTour();
+  S.T = STEPS[S.mode][i].t + 0.001;
+  S.step = -1; // buộc xử lý đổi bước
+  S.autoCam = true;
+  S.camOv = null;
+  setPlaying(true);
+}
+function setMode(m) {
+  S.mode = m;
+  S.T = 0;
+  S.step = -1;
+  S.sel = null;
+  S.camOv = null;
+  S.autoCam = true;
+  S.manualRod = false;
+  if (m === 3) reactorReset(0.4);
+  noteEl.textContent = m === 3 ? '⚠ Sơ đồ khái quát, không theo tỷ lệ · thời gian rút gọn' : '⚠ Không theo tỷ lệ kích thước · thời gian rút gọn';
+  hintEl.textContent = m === 3 ? 'Kéo để xoay · cuộn để phóng to · bấm vào bộ phận để xem' : 'Kéo để xoay · cuộn để phóng to · bấm vào hạt để xem';
+  hintEl.classList.remove('off');
+  clearTimeout(hintEl._t);
+  hintEl._t = setTimeout(() => hintEl.classList.add('off'), 5000);
+  setPlaying(true);
+  renderLeft();
+  renderSteps();
+  renderLiveFrame();
+  refreshTop();
+}
+function startTour() {
+  setMode(1);
+  S.tour = true;
+  refreshTop();
+}
+function stopTour() {
+  if (!S.tour) return;
+  S.tour = false;
+  refreshTop();
+}
+scaleEl.innerHTML = `<h3>Mô phỏng không theo tỷ lệ</h3><ul>
+  <li>Hạt nhân thật nhỏ hơn nguyên tử khoảng 20.000 lần: nếu hạt nhân to bằng hạt đậu, nguyên tử to bằng sân vận động.</li>
+  <li>Trong nhiên liệu, các hạt nhân U-235 cách nhau xa hơn nhiều so với hình vẽ.</li>
+  <li>Từ lúc hấp thụ neutron tới lúc đứt đôi chỉ khoảng 10⁻¹⁴ giây; ở đây kéo dài vài giây.</li>
+  <li>Neutron mới bay khoảng 20.000 km/s; một thế hệ neutron trong lò chỉ chừng 0,0001 giây.</li>
+  <li>Proton, neutron vẽ thành quả cầu cho dễ nhìn; thực tế chúng không có ranh giới rõ.</li></ul>`;
+
+
+// ================================================================== nhãn theo chế độ và thời gian
+const _cr = new V3();
+const _ct = new V3();
+const _la = new V3();
+function frontMost(filter, side) {
+  // nucleon gần camera nhất, lệch về một bên (để nhãn proton/neutron không trùng chỗ)
+  _ct.subVectors(camera.position, controls.target).normalize();
+  _cr.setFromMatrixColumn(camera.matrixWorld, 0);
+  let best = -1;
+  let bs = -1e9;
+  for (let i = 0; i < 235; i++) {
+    if (!VIS_M[i] || !filter(i)) continue;
+    const p = POS_M[i];
+    const s = p.dot(_ct) + side * 0.55 * p.dot(_cr) + 0.25 * p.y;
+    if (s > bs) (bs = s), (best = i);
+  }
+  return best;
+}
+const LOFF3 = {nhienlieu: [70, 18], lamcham: [-70, 26], dieukhien: [0, -30], thunglo: [-80, -10], taiNhiet: [0, -34], bom: [-70, 20], dieuap: [-60, -24], sinhhoi: [60, -30], tuabin: [0, -34], mayphat: [40, -34], ngung: [60, 26], luoidien: [0, -70], nhalo: [0, -24]};
+function queueLabels() {
+  const m = S.mode;
+  const T = S.T;
+  if (m === 1) {
+    const ex = 1 + 1.4 * ease(S.sep);
+    if (NUCVIS.hatnhan && (NUCVIS.proton || NUCVIS.neutron)) lab('hn', 'hatnhan', 'Hạt nhân U-235 · 92p + 143n', _la.set(0, RN * ex + 0.1, 0), 0, -34, true);
+    if (NUCVIS.hatnhan && NUCVIS.proton) {
+      const i = frontMost((i) => TYPE[i] === 1, 1);
+      if (i >= 0) lab('p', 'proton', 'Proton (+)', POS_M[i], 80, 10);
+    }
+    if (NUCVIS.hatnhan && NUCVIS.neutron) {
+      const i = frontMost((i) => TYPE[i] === 0, -1);
+      if (i >= 0) lab('n', 'neutron', 'Neutron (0)', POS_M[i], -80, 14);
+    }
+    if (ELEC.visible) {
+      if (S.sel === 'electron') {
+        for (const o of ORB) if (o === ORB.find((q) => q.k === o.k)) lab('sh' + o.k, 'electron', `Lớp ${SHELL_NAME[o.k]} · ${SHELLS[o.k]}e⁻`, POS_E[o.first], o.k % 2 ? 50 : -50, -12);
+      } else {
+        const o = ORB.find((q) => q.k === 4);
+        lab('e', 'electron', 'Electron (−)', POS_E[o.first], 60, -18);
+      }
+    }
+    if (NUCVIS.neutronToi) lab('in', 'neutronToi', 'Neutron chậm', inPos1(T, _la), 0, -26);
+    return;
+  }
+  if (m === 2) {
+    if (T < T_ABS) {
+      lab('in', 'neutronToi', 'Neutron chậm', inPos2(T, _la), 0, -26);
+      lab('hn', 'hatnhan', 'Hạt nhân U-235', _la.set(0, RN + 0.1, 0), 0, -34, true);
+    } else if (T < T_SPLIT) {
+      lab('u', 'u236', 'U-236* · kích thích', _la.set(0, RN * 0.95, 0), 0, -34, true);
+    } else {
+      lab('ba', 'ba141', 'Ba-141 · 56p + 85n', fragCenter(0, T, _la).add(new V3(0, MAIN.size[0] + 0.1, 0)), 0, -30, T < 26);
+      lab('kr', 'kr92', 'Kr-92 · 36p + 56n', fragCenter(1, T, _la).add(new V3(0, MAIN.size[1] + 0.1, 0)), 0, -30, T < 26);
+      if (T < MAIN_N[0].end - 0.3 && neutronPosOf('m0', T, _la)) lab('nm', 'neutronMoi', T < T_REL ? 'Neutron mới (3)' : 'Neutron mới', _la, 60, 26);
+      if (T > T_REL + 2 && T < 29.5 && neutronPosOf('m2', T, _la)) lab('ne', 'neutronMoi', 'Neutron thoát ra ngoài', _la, 60, 20);
+    }
+    if (T >= T_REL && T < T_REL + 6) lab('en', 'nangluong', '≈ 200 MeV năng lượng', _la.set(0, -1.2, 0), 0, 46, true);
+    if (T >= T_REL + 0.3 && T < T_REL + 2.6) {
+      const r = 1.2 + (T - T_REL) * 13 - 1;
+      lab('g', 'nangluong', 'Tia gamma', _la.copy(GDIR[0].d).multiplyScalar(r), 40, -16);
+    }
+    if (T >= 27) {
+      for (const s of SEC) {
+        if (SCL_S[s.j] < 0.6) continue;
+        const split = s.F && T >= s.F.times.s;
+        const txt = split ? `Phân hạch · thế hệ ${s.gen}` : s.F && T >= s.hit ? 'Hấp thụ neutron' : 'U-235';
+        if (!s.F && s.k !== 'G') continue;
+        lab('s' + s.k, 'hatnhanKhac', s.F ? txt : 'U-235 chưa phản ứng', _la.copy(s.c).add(new V3(0, RN + (split ? 1.4 : 0.2), 0)), 0, -24, split && T < s.F.times.s + 3);
+      }
+    }
+    return;
+  }
+  for (const p of partsOf(3)) {
+    if (PLANTVIS[p.id] === false) continue;
+    const o = LOFF3[p.id] || [0, -30];
+    lab('p3' + p.id, p.id, p.ten, PLANT_ANCHOR[p.id](), o[0], o[1]);
+  }
+}
+
+// ================================================================== chọn bằng chuột
+const ray = new THREE.Raycaster();
+const _nd = new THREE.Vector2();
+const PICK3 = [];
+PLANT.traverse((o) => o.isMesh && o.userData.part && PICK3.push(o));
+const visibleChain = (o) => {
+  for (let x = o; x; x = x.parent) if (!x.visible) return false;
+  return true;
+};
+const ENCL = {nhalo: 3, thunglo: 2, lamcham: 1, sinhhoi: 0.5};
+function mainId(i) {
+  if (S.mode === 1) return i === IN_I ? 'neutronToi' : TYPE[i] ? 'proton' : 'neutron';
+  const T = S.T;
+  if (T < T_ABS) return i === IN_I ? 'neutronToi' : 'hatnhan';
+  if (T < T_SPLIT) return 'u236';
+  return ['ba141', 'kr92', 'neutronMoi'][MAIN.grp[i]];
+}
+function pickList(cx, cy) {
+  const r = canvas.getBoundingClientRect();
+  _nd.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(_nd, camera);
+  const hits = [];
+  if (S.mode !== 3) {
+    const test = (p, rad, id) => {
+      if (ray.ray.distanceSqToPoint(p) < rad * rad) hits.push({id, d: ray.ray.origin.distanceTo(p)});
+    };
+    for (let i = 0; i < 236; i++) if (VIS_M[i]) test(POS_M[i], mainId(i).startsWith('neutron') && (i === IN_I || MAIN.grp[i] === 2) ? NR * 2.2 : NR * 1.05, mainId(i));
+    if (S.mode === 2) {
+      for (const s of SEC) if (SCL_S[s.j] > 0.5) for (let i = 0; i < 235; i++) test(POS_S[s.j * 235 + i], NR, 'hatnhanKhac');
+      for (let i = 0; i < NEUS.length; i++) if (VIS_N[i]) test(POS_N[i], NR * 2.5, 'neutronMoi');
+    }
+    if (S.mode === 1 && ELEC.visible) for (const p of POS_E) test(p, 0.38, 'electron');
+    hits.sort((a, b) => a.d - b.d);
+    return hits.length ? [hits[0].id] : [];
+  }
+  const hs = ray.intersectObjects(PICK3, false).filter((h) => visibleChain(h.object));
+  const best = new Map();
+  for (const h of hs) {
+    const id = h.object.userData.part;
+    if (!best.has(id)) best.set(id, h.distance);
+  }
+  return [...best.entries()].sort((a, b) => (ENCL[a[0]] || 0) - (ENCL[b[0]] || 0) || a[1] - b[1]).map((e) => e[0]);
+}
+let down = null;
+canvas.addEventListener('pointerdown', (e) => {
+  down = {x: e.clientX, y: e.clientY};
+  canvas.classList.add('drag');
+});
+window.addEventListener('pointerup', (e) => {
+  canvas.classList.remove('drag');
+  if (!down) return;
+  const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+  down = null;
+  if (moved > 5 || e.target !== canvas) return;
+  const L = pickList(e.clientX, e.clientY);
+  if (!L.length) return userSelect(null);
+  // bấm lại vào chỗ cũ → chuyển sang bộ phận kế tiếp nằm dưới con trỏ
+  const k = L.indexOf(S.sel);
+  userSelect(k >= 0 ? L[(k + 1) % L.length] : L[0]);
+});
+let hovQ = null;
+canvas.addEventListener('pointermove', (e) => {
+  if (down) return;
+  hovQ = [e.clientX, e.clientY];
+});
+controls.addEventListener('start', () => {
+  S.autoCam = false;
+  hintEl.classList.add('off');
+});
+
+// ================================================================== camera theo bước
+const _gp = new V3();
+const _gt = new V3();
+function camGoal() {
+  const st = STEPS[S.mode][Math.max(0, S.step)];
+  let a;
+  let b;
+  if (S.camOv) a = b = S.camOv;
+  else {
+    a = st.cam;
+    b = st.cam2 || st.cam;
+  }
+  const k = S.camOv ? 1 : ease(seg(S.T, st.t, stepEnd(S.mode, Math.max(0, S.step))));
+  _gt.set(lerp(a[1][0], b[1][0], k), lerp(a[1][1], b[1][1], k), lerp(a[1][2], b[1][2], k));
+  _gp.set(lerp(a[0][0], b[0][0], k), lerp(a[0][1], b[0][1], k), lerp(a[0][2], b[0][2], k)).sub(_gt).multiplyScalar(camFit()).add(_gt);
+}
+function snapCam() {
+  const keep = S.step;
+  S.step = stepIdx(S.mode, S.T);
+  camGoal();
+  S.step = keep;
+  camera.position.copy(_gp);
+  controls.target.copy(_gt);
+  controls.update();
+}
+
+// ================================================================== vòng lặp
+let lastCap = '';
+let hovAcc = 0;
+function frame(dt) {
+  const sdt = S.playing ? dt * S.speed : 0;
+  const prevT = S.T;
+  if (S.playing) {
+    S.T += sdt;
+    const L = MODE_LEN[S.mode];
+    if (S.T >= L) {
+      if (S.tour && S.mode < 3) setMode(S.mode + 1);
+      else if (S.mode === 3) {
+        S.T = L;
+        stopTour();
+      } else {
+        S.T = L;
+        setPlaying(false);
+        stopTour();
+      }
+    }
+  }
+  // đổi bước → chọn bộ phận của bước, camera bay tới
+  const si = stepIdx(S.mode, S.T);
+  if (si !== S.step) {
+    S.step = si;
+    S.sel = STEPS[S.mode][si].chon;
+    S.camOv = null;
+    S.autoCam = true;
+    renderInfo();
+    refreshLeft();
+    refreshSteps();
+  }
+  const st = STEPS[S.mode][si];
+  if (S.playing && S.T > prevT) {
+    const cross = (te) => prevT < te && S.T >= te;
+    if (S.mode === 3 && !S.manualRod) for (const [o, h] of st.rod || []) if (cross(st.t + o)) R.hT = h;
+    for (const [o, id] of st.chon2 || []) if (cross(st.t + o)) userSelect(id);
+  }
+  // mô hình
+  if (S.mode === 3) {
+    reactorStep(sdt);
+    NUC.visible = false;
+    updatePlant(sdt, S.sel);
+  } else {
+    PLANT.visible = false;
+    updateNucleus(S.mode, S.T, S.sel, S.sep);
+  }
+  // phụ đề, ghi chú
+  const c = capAt(S.mode, S.T);
+  if (c !== lastCap) (capEl.textContent = c), (lastCap = c);
+  scaleEl.classList.toggle('on', S.mode === 2 && si === 5);
+  // camera
+  if (S.autoCam) {
+    camGoal();
+    const k = 1 - Math.exp(-dt * 2.4);
+    camera.position.lerp(_gp, k);
+    controls.target.lerp(_gt, k);
+  }
+  controls.update();
+  // di chuột: đổi con trỏ khi trỏ vào vật chọn được
+  hovAcc += dt;
+  if (hovQ && hovAcc > 0.08) {
+    hovAcc = 0;
+    canvas.classList.toggle('hov', pickList(hovQ[0], hovQ[1]).length > 0);
+    hovQ = null;
+  }
+  camera.updateMatrixWorld();
+  queueLabels();
+  flushLabels();
+  renderer.render(scene, camera);
+  // thanh dưới, số liệu
+  const L = MODE_LEN[S.mode];
+  progFill.style.width = ((S.T / L) * 100).toFixed(2) + '%';
+  const ct = `${fmtT(S.T)} / ${fmtT(L)}`;
+  if (clockEl.textContent !== ct) clockEl.textContent = ct;
+  updateLive(dt);
+}
+let last = performance.now();
+let fpsN = 0;
+let fpsT = 0;
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  fpsN++;
+  fpsT += dt;
+  if (fpsT > 1) (APP.fps = fpsN / fpsT), (fpsN = 0), (fpsT = 0);
+  resize();
+  frame(dt);
+  requestAnimationFrame(loop);
+}
+
+// ================================================================== phím tắt
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = e.target.tagName;
+  const inRange = tag === 'INPUT' && e.target.type === 'range';
+  if (tag === 'INPUT' && !inRange) return;
+  const k = e.key;
+  if (k === ' ') {
+    e.preventDefault();
+    togglePlay();
+  } else if (k === 'ArrowRight' || k === 'ArrowLeft') {
+    if (inRange) e.target.blur();
+    e.preventDefault();
+    goStep(S.step + (k === 'ArrowRight' ? 1 : -1));
+  } else if (k === '1' || k === '2' || k === '3') {
+    stopTour();
+    setMode(+k);
+  } else if (k === 'h' || k === 'H') {
+    document.body.classList.toggle('nopanel');
+    hintEl.textContent = document.body.classList.contains('nopanel') ? 'Nhấn H để hiện bảng' : hintEl.textContent;
+    hintEl.classList.remove('off');
+    clearTimeout(hintEl._t);
+    hintEl._t = setTimeout(() => hintEl.classList.add('off'), 2000);
+  } else if (k === 'l' || k === 'L') {
+    S.labels = !S.labels;
+    refreshLeft();
+  } else if (k === 't' || k === 'T') {
+    S.tour ? stopTour() : startTour();
+  } else if (k === 'Escape') userSelect(null);
+});
+
+// ================================================================== API cho bảng điều khiển / quay video
+const APP = {
+  S,
+  R,
+  ready: false,
+  fps: 0,
+  seek(T) {
+    S.T = clamp(T, 0, MODE_LEN[S.mode]);
+  },
+  setMode,
+  select: userSelect,
+  goStep,
+  snap: snapCam,
+  setSep(v) {
+    S.sep = v;
+    const r = $('#sepR');
+    if (r) r.value = v;
+  },
+  labels: () => [...LB.values()].filter((d) => d.style.display !== 'none').map((d) => d.textContent),
+  screenOf(id) {
+    // vị trí màn hình (theo cửa sổ) của neo nhãn bộ phận
+    const d = [...LB.values()].find((x) => x._id === id && x.style.display !== 'none');
+    const r = canvas.getBoundingClientRect();
+    if (S.mode === 3 && PLANT_ANCHOR[id]) {
+      const p = project(PLANT_ANCHOR[id]());
+      return {x: r.left + p.x, y: r.top + p.y};
+    }
+    if (d) {
+      const b = d.getBoundingClientRect();
+      return {x: b.left + b.width / 2, y: b.top + b.height / 2};
+    }
+    return null;
+  },
+};
+window.APP = APP;
+const TOUR_STEPS = [1, 2, 3].flatMap((m) => STEPS[m].map((s, i) => ({mode: m, i, ten: s.ten, camera: s.cam[0], target: s.cam[1], chon: s.chon, chu: s.cap[0][1]})));
+window.tour = {
+  steps: TOUR_STEPS,
+  go(i) {
+    const s = TOUR_STEPS[clamp(i, 0, TOUR_STEPS.length - 1)];
+    if (S.mode !== s.mode) setMode(s.mode);
+    goStep(s.i);
+  },
+  cur: () => TOUR_STEPS.findIndex((s) => s.mode === S.mode && s.i === S.step),
+  next() {
+    this.go(this.cur() + 1);
+  },
+  prev() {
+    this.go(this.cur() - 1);
+  },
+  play: startTour,
+  stop: stopTour,
+};
+
+// ================================================================== khởi động
+setMode(1);
+snapCam();
+requestAnimationFrame((t) => {
+  last = t;
+  APP.ready = true;
+  requestAnimationFrame(loop);
+});
+
+</script>
+</body>
+</html>
